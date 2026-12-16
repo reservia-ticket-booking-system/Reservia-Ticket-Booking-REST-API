@@ -1,7 +1,19 @@
-import {Check,Column,CreateDateColumn,Entity,JoinColumn,ManyToOne,PrimaryGeneratedColumn,Unique,UpdateDateColumn,} from 'typeorm';
+import {
+  Check,
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+  Unique,
+  UpdateDateColumn,
+} from 'typeorm';
 import type { Resources } from '../../resources/entities/resources.entity.js';
 import { SeatStatus } from '../../common/enums/seat-status.enum.js';
 @Entity('seats')
+@Index('idx_seats_resource_status', ['resource', 'status'])
 @Unique(['resource', 'seatNumber'])
 @Check('"column_number" > 0')
 export class Seats {

@@ -47,10 +47,11 @@ workflows, Kubernetes manifests.
 
 - **Harden and extend, do not rewrite.** Keep existing modules, entities and
   API contracts unless an ADR says otherwise.
-- **Schema changes go through migrations** (`npm run migration:run` /
-  `migration:revert`, files in `reservia/src/database/migrations/`).
-  `synchronize: true` in `app.module.ts` is being switched off on Day 1; never
-  rely on it for new changes.
+- **Schema changes go through migrations** (`npm run migration:generate`,
+  `migration:run`, `migration:revert`, files in
+  `reservia/src/database/migrations/`). `synchronize` is off (ADR 0002); change
+  the entity, generate a migration, review it, commit both.
+  `npm run migration:check` must report no changes.
 - Every new env variable is added to `reservia/src/config/env.validation.ts`
   **and** `reservia/.env.example` in the same PR.
 - Before a PR: `npm run lint`, `npm test` and `npm run build` pass in

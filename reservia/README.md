@@ -44,6 +44,40 @@ $ npm run start:dev
 $ npm run start:prod
 ```
 
+## Database migrations
+
+The schema is managed only by TypeORM migrations in
+`src/database/migrations/`. `synchronize` is off, so changing an entity does
+nothing until a migration is added (see ADR 0002 in `docs/decisions/`).
+
+```bash
+# apply pending migrations (uses .env)
+$ npm run migration:run
+
+# list migrations and whether they ran
+$ npm run migration:show
+
+# undo the last migration
+$ npm run migration:revert
+
+# after changing an entity: generate a migration from the difference
+$ npm run migration:generate -- src/database/migrations/AddSomething
+
+# fail if the entities and the migrations disagree (used in CI)
+$ npm run migration:check
+
+# production/Docker: run the compiled migrations from dist/
+$ npm run build && npm run migration:run:prod
+```
+
+Set `DATABASE_MIGRATIONS_RUN=true` to apply pending migrations when the app
+starts instead of running them by hand.
+
+**Old local databases** that were created by `synchronize: true` already have
+the tables, so the first migration fails with "relation already exists". There
+is no production data yet: drop and recreate the local database, then run
+`npm run migration:run`.
+
 ## Run tests
 
 ```bash

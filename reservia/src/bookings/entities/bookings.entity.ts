@@ -3,6 +3,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   OneToMany,
@@ -15,9 +16,10 @@ import type { Tickets } from '../../tickets/entities/tickets.entity.js';
 import type { Payments } from '../../payments/entities/payments.entity.js';
 import { BookingStatus } from '../../common/enums/booking-status.enum.js';
 
-
-
 @Entity('bookings')
+@Index('idx_bookings_user_id', ['user'])
+@Index('idx_bookings_resource_id', ['resource'])
+@Index('idx_bookings_status', ['status'])
 @Check('"total_amount" >= 0')
 export class Bookings {
   @PrimaryGeneratedColumn()
@@ -31,7 +33,6 @@ export class Bookings {
     name: 'user_id',
   })
   user: Users;
-
 
   @ManyToOne('Resources', {
     nullable: false,
@@ -50,7 +51,6 @@ export class Bookings {
     nullable: false,
   })
   totalAmount: number;
-
 
   @Column({
     name: 'status',
@@ -72,7 +72,6 @@ export class Bookings {
     type: 'timestamptz',
   })
   createdAt: Date;
-
 
   @UpdateDateColumn({
     name: 'updated_at',

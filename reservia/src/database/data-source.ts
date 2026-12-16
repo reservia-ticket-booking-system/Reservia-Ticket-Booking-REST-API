@@ -1,9 +1,10 @@
 import 'dotenv/config';
 import { DataSource } from 'typeorm';
-import { Bookings } from '../bookings/entities/bookings.entity.js';
-import { Payments } from '../payments/entities/payments.entity.js';
-import { Tickets } from '../tickets/entities/tickets.entity.js';
+import { ENTITIES_GLOB, MIGRATIONS_GLOB } from './typeorm.paths.js';
 
+// Used by the TypeORM CLI (npm run migration:*). The app itself connects
+// through TypeOrmModule in app.module.ts with the same entities and
+// migrations.
 export default new DataSource({
   type: 'postgres',
   host: process.env.DATABASE_HOST ?? 'localhost',
@@ -11,7 +12,8 @@ export default new DataSource({
   username: process.env.DATABASE_USERNAME ?? 'postgres',
   password: process.env.DATABASE_PASSWORD ?? 'postgres',
   database: process.env.DATABASE_NAME ?? 'reservia_db',
-  entities: [Bookings, Tickets, Payments],
-  migrations: ['src/database/migrations/*.{ts,js}'],
+  entities: [ENTITIES_GLOB],
+  migrations: [MIGRATIONS_GLOB],
+  migrationsTableName: 'migrations',
   synchronize: false,
 });

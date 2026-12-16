@@ -3,6 +3,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
@@ -13,6 +14,7 @@ import { PaymentMethod } from '../../common/enums/payment-method.enum.js';
 import { PaymentStatus } from '../../common/enums/payment-status.enum.js';
 
 @Entity('payments')
+@Index('idx_payments_booking_status', ['booking', 'status'])
 @Check('"amount" >= 0')
 export class Payments {
   @PrimaryGeneratedColumn()

@@ -1,9 +1,25 @@
-import {Check,Column,CreateDateColumn,DeleteDateColumn,Entity,JoinColumn,ManyToOne,OneToMany,PrimaryGeneratedColumn,UpdateDateColumn,} from 'typeorm';
+import {
+  Check,
+  Column,
+  CreateDateColumn,
+  DeleteDateColumn,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  OneToMany,
+  PrimaryGeneratedColumn,
+  UpdateDateColumn,
+} from 'typeorm';
 import type { Locations } from '../../locations/entities/locations.entity.js';
 import type { Seats } from '../../seats/entities/seats.entity.js';
 import type { Users } from '../../users/entities/users.entity.js';
 
 @Entity('resources')
+@Index('idx_resources_organizer_id', ['organizer'])
+@Index('idx_resources_location_id', ['location'])
+@Index('idx_resources_starts_at', ['startsAt'])
+@Index('idx_resources_type', ['type'])
 @Check('"ends_at" > "starts_at"')
 @Check('"capacity" > 0')
 @Check('"seats_per_row" > 0')
@@ -90,7 +106,7 @@ export class Resources {
   })
   deletedAt: Date;
 
-    @ManyToOne('Users', { nullable: false, onDelete: 'RESTRICT' })
+  @ManyToOne('Users', { nullable: false, onDelete: 'RESTRICT' })
   @JoinColumn({
     name: 'organizer_id',
   })
@@ -104,6 +120,6 @@ export class Resources {
     name: 'location_id',
   })
   location: Locations;
-    @OneToMany('Seats', (seat: Seats) => seat.resource)
+  @OneToMany('Seats', (seat: Seats) => seat.resource)
   seats: Seats[];
 }

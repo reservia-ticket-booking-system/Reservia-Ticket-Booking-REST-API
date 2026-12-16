@@ -19,6 +19,8 @@ import { HoldStatus } from '../../common/enums/hold-status.enum.js';
   where: `"status" = 'active'`,
 })
 @Index('idx_seat_holds_user_status', ['user', 'status'])
+@Index('idx_seat_holds_booking_id', ['booking'])
+@Index('idx_seat_holds_status_expires_at', ['status', 'expiresAt'])
 export class SeatHolds {
   @PrimaryGeneratedColumn()
   id: number;
@@ -27,7 +29,7 @@ export class SeatHolds {
     nullable: false,
     onDelete: 'RESTRICT',
   })
-  @JoinColumn({name: 'user_id',})
+  @JoinColumn({ name: 'user_id' })
   user: Users;
 
   @ManyToOne('Seats', {
@@ -63,12 +65,12 @@ export class SeatHolds {
   })
   status: HoldStatus;
 
-  @Column({name:'expires_at', type: 'timestamptz', nullable:false,})
+  @Column({ name: 'expires_at', type: 'timestamptz', nullable: false })
   expiresAt: Date;
 
-  @CreateDateColumn({name: 'created_at',type:'timestamptz',})
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz',})
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt: Date;
 }
