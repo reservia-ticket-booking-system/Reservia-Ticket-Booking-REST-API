@@ -1,7 +1,8 @@
 
-import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn,} from 'typeorm';
+import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn,} from 'typeorm';
 
 @Entity('users')
+@Index('idx_users_role', ['role'])
 export class Users {
   @PrimaryGeneratedColumn()
   id: number;

@@ -1,8 +1,9 @@
-import { Column,CreateDateColumn,Entity,OneToMany,ManyToOne,JoinColumn,PrimaryGeneratedColumn,
+import { Column,CreateDateColumn,Entity,Index,OneToMany,ManyToOne,JoinColumn,PrimaryGeneratedColumn,
   Unique,UpdateDateColumn,DeleteDateColumn,} from 'typeorm';
 import type { Resources } from '../../resources/entities/resources.entity.js';
 import type { Users } from '../../users/entities/users.entity.js';
 @Entity('locations')
+@Index('idx_locations_created_by', ['createdBy'])
 @Unique(['name','address'])
 export class Locations {
   @PrimaryGeneratedColumn()

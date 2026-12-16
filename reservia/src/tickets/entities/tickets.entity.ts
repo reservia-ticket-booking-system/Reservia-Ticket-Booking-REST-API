@@ -14,6 +14,7 @@ import type { Seats } from '../../seats/entities/seats.entity.js';
 import { TicketStatus } from '../../common/enums/ticket-status.enum.js';
 
 @Entity('tickets')
+@Index('idx_tickets_booking_id', ['booking'])
 @Index('uq_valid_ticket_per_seat', ['seat'], {
   unique: true,
   where: `"status" IN ('issued', 'used')`,
