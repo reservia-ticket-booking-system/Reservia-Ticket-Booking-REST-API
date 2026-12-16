@@ -1,4 +1,7 @@
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { ConfigService } from '@nestjs/config';
+import helmet from 'helmet';
 import { AppModule } from './app.module.js';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -7,7 +10,33 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor.
 import { TimingInterceptor } from './common/interceptors/timing.interceptor.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const config = app.get(ConfigService);
+
+  app.set('trust proxy', Number(config.get('TRUST_PROXY') ?? 0));
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          'style-src': ["'self'", "'unsafe-inline'"],
+          'img-src': ["'self'", 'data:', 'validator.swagger.io'],
+        },
+      },
+    }),
+  );
+
+  const corsOrigins = (config.get<string>('CORS_ORIGINS') ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  app.enableCors({
+    origin: corsOrigins,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    exposedHeaders: ['X-Request-Id', 'Retry-After'],
+  });
+
   app.useGlobalPipes(
     new ValidationPipe({
       transform: true,
@@ -18,14 +47,14 @@ async function bootstrap() {
   app.useGlobalFilters(new AllExceptionsFilter());
   app.useGlobalInterceptors(new TimingInterceptor(), new ResponseInterceptor());
 
-  const config = new DocumentBuilder()
+  const swaggerConfig = new DocumentBuilder()
     .setTitle('Reservia API')
     .setDescription('Ticket booking REST API')
     .setVersion('1.0')
     .addBearerAuth()
     .addSecurityRequirements('bearer')
     .build();
-  const document = SwaggerModule.createDocument(app, config);
+  const document = SwaggerModule.createDocument(app, swaggerConfig);
   for (const [path, methods] of Object.entries(document.paths)) {
     const tag = path.split('/')[1] || 'app';
     for (const operation of Object.values(methods)) {
@@ -34,6 +63,6 @@ async function bootstrap() {
   }
   SwaggerModule.setup('api/docs', app, document);
 
-  await app.listen(process.env.PORT ?? 3000);
+  await app.listen(Number(config.get('PORT') ?? 3000));
 }
 await bootstrap();
