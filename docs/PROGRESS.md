@@ -9,7 +9,7 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | Task | Status | Branch | PR |
 | --- | --- | --- | --- |
 | Project setup docs (guide, brief, ADR 0001, changelog) | ✅ done | `chore/project-setup` | [#38](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/38) |
-| Repository structure: docs in `docs/`, code-only backend, `dev` branch flow | 🔄 PR open | `chore/project-structure` | – |
+| Repository structure: docs in `docs/`, code-only backend, `dev` branch flow | 🔄 PR open | `chore/project-structure` | [#41](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/41) |
 | Migrations (synchronize off) + database indexes | ⏳ next | `feature/database-migrations` | – |
 | Security: helmet, CORS, Redis rate limit and IP blocking | ⏳ next | `feature/security-hardening` | – |
 | Health check endpoint | ⏳ next | `feature/health-check` | – |
