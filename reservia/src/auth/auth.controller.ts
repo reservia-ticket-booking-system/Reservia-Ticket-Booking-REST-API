@@ -15,17 +15,20 @@ import { Users } from '../users/entities/users.entity.js';
 import { Public } from '../common/decorators/public.decorator.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import type { JwtPayload } from './jwt.strategy.js';
+import { StrictRateLimit } from '../security/strict-rate-limit.decorator.js';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @StrictRateLimit()
   @Public()
   @Post('register')
   async register(@Body() user: RegisterDto): Promise<Users> {
     return await this.authService.register(user);
   }
 
+  @StrictRateLimit()
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
@@ -33,16 +36,17 @@ export class AuthController {
     return await this.authService.login(loginDto);
   }
 
-  
   @Get('me')
   async getProfile(@CurrentUser() user: JwtPayload): Promise<Users> {
     return await this.authService.getProfile(user.id);
   }
 
+  @StrictRateLimit()
   @Patch('change-password')
-  async changePassword(@CurrentUser() user: JwtPayload,
+  async changePassword(
+    @CurrentUser() user: JwtPayload,
     @Body() passwords: ChangePasswordDto,
-  ):Promise<string>{
+  ): Promise<string> {
     return await this.authService.changePassword(user.id, passwords);
   }
 }

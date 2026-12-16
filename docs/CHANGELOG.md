@@ -8,6 +8,16 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Added
 
+- Security headers with `helmet` and a CORS allow-list (`CORS_ORIGINS`).
+- Redis-backed rate limiting: 100 requests/minute per IP on all routes and
+  10/minute on login, register and change-password. See ADR 0004.
+- IP blocking in Redis: automatic after repeated rate-limit hits, plus admin
+  endpoints `GET/POST /security/ip-blocks` and
+  `DELETE /security/ip-blocks/:ip`.
+- `TRUST_PROXY` so the real client IP is used behind nginx (rate limits,
+  blocks and the audit log).
+- New env variables: `CORS_ORIGINS`, `TRUST_PROXY`, `REDIS_*`,
+  `RATE_LIMIT_*`, `IP_BLOCK_*`, `IP_ALLOWLIST`.
 - Database migrations: `InitialSchema` (the current schema) and
   `AddQueryIndexes` (17 indexes on foreign keys and common filters). See ADR
   0003.

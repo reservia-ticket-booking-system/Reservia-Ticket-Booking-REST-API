@@ -153,3 +153,6 @@ dist/
 coverage/
 # macOS
 .DS_Store
+
+# Redis local dump
+dump.rdb
