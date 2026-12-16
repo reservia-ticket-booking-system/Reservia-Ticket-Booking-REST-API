@@ -12,6 +12,8 @@ const redis = new Redis({
   maxRetriesPerRequest: 0,
   retryStrategy: () => null,
 });
+// no Redis is fine: the tests are skipped, so keep the error quiet
+redis.on('error', () => undefined);
 const available = await redis
   .connect()
   .then(() => true)

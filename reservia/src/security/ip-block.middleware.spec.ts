@@ -4,7 +4,8 @@ import { IpBlockMiddleware } from './ip-block.middleware.js';
 import type { IpBlockService } from './ip-block.service.js';
 
 describe('IpBlockMiddleware', () => {
-  const res = { setHeader: vi.fn() } as unknown as Response;
+  const setHeader = vi.fn();
+  const res = { setHeader } as unknown as Response;
 
   it('lets a normal IP through', async () => {
     const ipBlocks = { getBlock: vi.fn(async () => null) };
@@ -30,7 +31,7 @@ describe('IpBlockMiddleware', () => {
     await expect(
       mw.use({ ip: '1.2.3.4' } as Request, res, next),
     ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(res.setHeader).toHaveBeenCalledWith('Retry-After', 60);
+    expect(setHeader).toHaveBeenCalledWith('Retry-After', 60);
     expect(next).not.toHaveBeenCalled();
   });
 });
