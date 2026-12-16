@@ -67,7 +67,9 @@ AI chatbot.
 - **Harden and extend, do not rewrite.** Keep existing modules, entities and
   API contracts unless an ADR says otherwise.
 - No comments in code. Explanations go into the ADRs and PR descriptions.
-- Schema changes go through migrations only (see the backend README).
+- Schema changes go through migrations only (ADR 0003, backend README):
+  change the entity, `npm run migration:generate`, review, commit both.
+  `npm run migration:check` must report no changes.
 - Every new env variable is added to `reservia/src/config/env.validation.ts`
   **and** `reservia/.env.example` in the same PR.
 - Before a PR: `npm run lint`, `npm test` and `npm run build` pass in

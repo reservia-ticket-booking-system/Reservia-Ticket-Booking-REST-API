@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
@@ -10,6 +11,9 @@ import type { Users } from '../../users/entities/users.entity.js';
 import { AuditAction } from '../../common/enums/audit-action.enum.js';
 
 @Entity('audit_logs')
+@Index('idx_audit_logs_entity', ['entityName', 'entityId'])
+@Index('idx_audit_logs_user_id', ['user'])
+@Index('idx_audit_logs_created_at', ['createdAt'])
 export class AuditLogs {
   @PrimaryGeneratedColumn()
   id: number;

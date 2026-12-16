@@ -3,6 +3,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   OneToMany,
@@ -18,6 +19,9 @@ import { BookingStatus } from '../../common/enums/booking-status.enum.js';
 
 
 @Entity('bookings')
+@Index('idx_bookings_user_id', ['user'])
+@Index('idx_bookings_resource_id', ['resource'])
+@Index('idx_bookings_status', ['status'])
 @Check('"total_amount" >= 0')
 export class Bookings {
   @PrimaryGeneratedColumn()

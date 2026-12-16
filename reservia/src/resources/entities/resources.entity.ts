@@ -1,9 +1,13 @@
-import {Check,Column,CreateDateColumn,DeleteDateColumn,Entity,JoinColumn,ManyToOne,OneToMany,PrimaryGeneratedColumn,UpdateDateColumn,} from 'typeorm';
+import {Check,Column,CreateDateColumn,DeleteDateColumn,Entity,Index,JoinColumn,ManyToOne,OneToMany,PrimaryGeneratedColumn,UpdateDateColumn,} from 'typeorm';
 import type { Locations } from '../../locations/entities/locations.entity.js';
 import type { Seats } from '../../seats/entities/seats.entity.js';
 import type { Users } from '../../users/entities/users.entity.js';
 
 @Entity('resources')
+@Index('idx_resources_organizer_id', ['organizer'])
+@Index('idx_resources_location_id', ['location'])
+@Index('idx_resources_starts_at', ['startsAt'])
+@Index('idx_resources_type', ['type'])
 @Check('"ends_at" > "starts_at"')
 @Check('"capacity" > 0')
 @Check('"seats_per_row" > 0')

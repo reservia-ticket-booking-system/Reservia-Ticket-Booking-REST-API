@@ -20,6 +20,7 @@ import { TicketsModule } from './tickets/tickets.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuditInterceptor } from './audit/audit.interceptor.js';
+import { MIGRATIONS_GLOB } from './database/typeorm.paths.js';
 
 @Module({
   imports: [
@@ -37,7 +38,9 @@ import { AuditInterceptor } from './audit/audit.interceptor.js';
         password: configService.getOrThrow<string>('DATABASE_PASSWORD'),
         database: configService.getOrThrow<string>('DATABASE_NAME'),
         autoLoadEntities: true,
-        synchronize: true,
+        synchronize: false,
+        migrations: [MIGRATIONS_GLOB],
+        migrationsRun: configService.get<boolean>('DATABASE_MIGRATIONS_RUN'),
       }),
     }),
     UsersModule,

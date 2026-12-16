@@ -8,6 +8,13 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Added
 
+- Database migrations: `InitialSchema` (the current schema) and
+  `AddQueryIndexes` (17 indexes on foreign keys and common filters). See ADR
+  0003.
+- npm scripts `migration:generate`, `migration:create`, `migration:show`,
+  `migration:check` and `migration:run:prod`.
+- Env variable `DATABASE_MIGRATIONS_RUN` (default `false`) to apply pending
+  migrations on start-up.
 - `docs/PROGRESS.md`: task status and PR links.
 - `docs/LAUNCH_BRIEF.md`: goal, 7-day plan, faculty requirements and working
   rules for the launch.
@@ -22,11 +29,20 @@ Newest changes go under **Unreleased** until a release is tagged.
 - Branching: work goes into `dev`; `main` is updated on launch day
   (ADR 0002).
 - Code comments removed from the backend.
+- TypeORM `synchronize` is off; the schema is managed by migrations only.
+  Old local databases must be dropped and recreated once.
+- The CLI data source now loads all entities (it listed only three).
+- `dotenv` is now a direct dependency.
 - `reservia/.env.example`: grouped variables by area, moved
   `PAYMENT_GRACE_MINUTES` under its own Payments section (note: no code reads
   it yet), added comments, and
   added commented-out placeholders for the planned Redis, rate-limit, CORS and
   NestJS Observe settings. No new variables are read by the app yet.
+
+### Fixed
+
+- The 12 failing scaffold unit tests now provide mocks for their
+  dependencies, so `npm test` passes.
 
 ## [0.0.1] - 2026-12-17
 
