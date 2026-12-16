@@ -21,6 +21,10 @@ import { PaymentsModule } from './payments/payments.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuditInterceptor } from './audit/audit.interceptor.js';
 import { MIGRATIONS_GLOB } from './database/typeorm.paths.js';
+import { RedisModule } from './redis/redis.module.js';
+import { SecurityModule } from './security/security.module.js';
+import { AppThrottlerGuard } from './security/app-throttler.guard.js';
+import { IpBlockMiddleware } from './security/ip-block.middleware.js';
 
 @Module({
   imports: [
@@ -43,6 +47,8 @@ import { MIGRATIONS_GLOB } from './database/typeorm.paths.js';
         migrationsRun: configService.get<boolean>('DATABASE_MIGRATIONS_RUN'),
       }),
     }),
+    RedisModule,
+    SecurityModule,
     UsersModule,
     LocationsModule,
     ResourcesModule,
@@ -59,6 +65,10 @@ import { MIGRATIONS_GLOB } from './database/typeorm.paths.js';
     AppService,
     {
       provide: APP_GUARD,
+      useClass: AppThrottlerGuard,
+    },
+    {
+      provide: APP_GUARD,
       useClass: JwtAuthGuard,
     },
     {
@@ -73,6 +83,8 @@ import { MIGRATIONS_GLOB } from './database/typeorm.paths.js';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(RequestIdMiddleware, RequestLoggerMiddleware).forRoutes('*');
+    consumer
+      .apply(RequestIdMiddleware, RequestLoggerMiddleware, IpBlockMiddleware)
+      .forRoutes('*');
   }
 }
