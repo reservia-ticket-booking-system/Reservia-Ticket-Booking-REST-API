@@ -20,8 +20,14 @@
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
-    "migration:run": "typeorm-ts-node-esm migration:run -d src/database/data-source.ts",
-    "migration:revert": "typeorm-ts-node-esm migration:revert -d src/database/data-source.ts"
+    "typeorm": "typeorm-ts-node-esm -d src/database/data-source.ts",
+    "migration:generate": "npm run typeorm -- migration:generate -p",
+    "migration:create": "typeorm-ts-node-esm migration:create",
+    "migration:run": "npm run typeorm -- migration:run",
+    "migration:revert": "npm run typeorm -- migration:revert",
+    "migration:show": "npm run typeorm -- migration:show",
+    "migration:check": "npm run typeorm -- migration:generate src/database/migrations/Pending --check",
+    "migration:run:prod": "typeorm migration:run -d dist/database/data-source.js"
   },
   "dependencies": {
     "@nestjs-modules/mailer": "^4.0.0",
@@ -37,6 +43,7 @@
     "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
+    "dotenv": "^18.0.3",
     "joi": "^18.3.2",
     "nodemailer": "^10.5.0",
     "passport": "^0.7.0",
