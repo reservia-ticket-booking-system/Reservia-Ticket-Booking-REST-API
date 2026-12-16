@@ -78,6 +78,24 @@ the tables, so the first migration fails with "relation already exists". There
 is no production data yet: drop and recreate the local database, then run
 `npm run migration:run`.
 
+## Security: rate limiting and IP blocking
+
+Redis is needed for rate limiting and IP blocking (`REDIS_HOST`,
+`REDIS_PORT`). If Redis is not running the API still works, without limits,
+and logs a warning. Details and defaults: ADR 0003 in `docs/decisions/`.
+
+- Every route: `RATE_LIMIT_MAX_REQUESTS` per `RATE_LIMIT_TTL_SECONDS` per IP.
+  Login, register and change-password: `RATE_LIMIT_AUTH_*` (stricter).
+  Over the limit the API answers `429` with a `Retry-After` header.
+- An IP that hits a limit `IP_BLOCK_AFTER_VIOLATIONS` times is blocked for
+  `IP_BLOCK_MINUTES` and gets `403` on every route.
+- Admin endpoints (Swagger tag `security`):
+  `GET /security/ip-blocks`, `POST /security/ip-blocks`
+  (`{ "ip": "203.0.113.7", "minutes": 60, "reason": "..." }`, leave out
+  `minutes` to block until removed), `DELETE /security/ip-blocks/:ip`.
+- Behind nginx set `TRUST_PROXY=1`, otherwise every client looks like the
+  proxy's IP.
+
 ## Run tests
 
 ```bash
