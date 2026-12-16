@@ -8,14 +8,20 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Added
 
+- `docs/PROGRESS.md`: task status and PR links.
 - `docs/LAUNCH_BRIEF.md`: goal, 7-day plan, faculty requirements and working
   rules for the launch.
-- `CLAUDE.md`: project rules and context for coding agents.
+- Project guide with the working rules (now `docs/PROJECT_GUIDE.md`).
 - `docs/decisions/` with ADR 0001 (decision records and launch baseline).
 - `CHANGELOG.md` (this file).
 
 ### Changed
 
+- All documents moved into `docs/`; `reservia/` holds code and config only
+  (ADR 0002).
+- Branching: work goes into `dev`; `main` is updated on launch day
+  (ADR 0002).
+- Code comments removed from the backend.
 - `reservia/.env.example`: grouped variables by area, moved
   `PAYMENT_GRACE_MINUTES` under its own Payments section (note: no code reads
   it yet), added comments, and

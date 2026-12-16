@@ -192,7 +192,7 @@ export class UsersService implements OnModuleInit {
   }
 
   private async isUserInUse(id: number): Promise<boolean> {
-    const manager = this.usersRepo.manager; //TypeORM entity manager jeta diye multiple database op kora jay
+    const manager = this.usersRepo.manager;
     return (
       (await manager.exists(Locations, {
         where: { createdBy: { id: id } },

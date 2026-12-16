@@ -59,7 +59,6 @@ export class AllExceptionsFilter implements ExceptionFilter {
     });
   }
 
-  // 404 -> 'Not Found', 409 -> 'Conflict'
   private errorName(statusCode: number): string {
     const name = HttpStatus[statusCode] ?? 'INTERNAL_SERVER_ERROR';
     return name

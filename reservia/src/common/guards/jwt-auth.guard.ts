@@ -22,7 +22,6 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
   canActivate(context: ExecutionContext) {
     if (this.isPublic(context)) {
       const request = context.switchToHttp().getRequest();
-      // public route without a token: let the guest in
       if (!request.headers.authorization) {
         return true;
       }
@@ -32,7 +31,6 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
 
   handleRequest(err: any, user: any, info: any, context: ExecutionContext) {
     if (this.isPublic(context)) {
-      // public route with a token: use it if valid, otherwise treat as guest
       return user || null;
     }
     if (err || !user) {

@@ -14,7 +14,6 @@ export class AuditLogs {
   @PrimaryGeneratedColumn()
   id: number;
 
-  // who made the change; empty for system actions
   @ManyToOne('Users', {
     nullable: true,
     onDelete: 'SET NULL',
@@ -32,7 +31,6 @@ export class AuditLogs {
   })
   action: AuditAction;
 
-  // table name, e.g. resources
   @Column({
     name: 'entity_name',
     type: 'varchar',
@@ -71,7 +69,6 @@ export class AuditLogs {
   })
   ipAddress: string | null;
 
-  // same value as the X-Request-Id header
   @Column({
     name: 'request_id',
     type: 'varchar',
