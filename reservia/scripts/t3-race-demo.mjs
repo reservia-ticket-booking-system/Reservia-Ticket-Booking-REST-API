@@ -35,7 +35,6 @@ async function newCustomer(name) {
 const first = await newCustomer('racer-one-');
 const second = await newCustomer('racer-two-');
 
-// both requests are sent at the same moment
 const [a, b] = await Promise.all([
   post('/holds/create-hold', { seatId }, first.token),
   post('/holds/create-hold', { seatId }, second.token),

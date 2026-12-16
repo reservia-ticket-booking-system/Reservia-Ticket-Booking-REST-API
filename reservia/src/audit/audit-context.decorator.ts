@@ -6,7 +6,6 @@ export type AuditContext = {
   requestId: string | null;
 };
 
-// gives a service the caller's IP and X-Request-Id for an audit row
 export const AuditInfo = createParamDecorator(
   (data: unknown, context: ExecutionContext): AuditContext => {
     const request = context.switchToHttp().getRequest<Request>();

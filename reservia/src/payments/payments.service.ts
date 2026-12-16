@@ -136,7 +136,6 @@ export class PaymentsService {
       });
       const savedPayment = await queryRunner.manager.save(newPayment);
 
-      // 5. one ticket per seat, at the price fixed in the booking
       const priceInCents = Math.round(
         (Number(booking.totalAmount) * 100) / holds.length,
       );

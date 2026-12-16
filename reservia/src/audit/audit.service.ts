@@ -27,7 +27,6 @@ export type AuditEntry = {
   context?: AuditContext;
 };
 
-// never stored in old_values / new_values
 const SECRET_KEYS = [
   'password',
   'passwordhash',
@@ -43,7 +42,6 @@ export class AuditService {
     private readonly auditRepo: Repository<AuditLogs>,
   ) {}
 
-  // pass the transaction's manager so the audit row commits or rolls back with the change
   async writeLog(entry: AuditEntry, manager?: EntityManager): Promise<void> {
     const repo = manager ? manager.getRepository(AuditLogs) : this.auditRepo;
     const log = repo.create({
