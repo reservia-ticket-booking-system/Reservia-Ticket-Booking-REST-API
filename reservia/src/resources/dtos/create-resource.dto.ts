@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import {IsBoolean,IsDate,IsEnum,IsInt,IsNotEmpty,IsNumber,IsOptional,IsString,Max,
   MaxLength,Min,MinLength,} from 'class-validator';
 import { ResourceType } from '../../common/enums/resource-type.enum.js';
+import { MayBeMissing } from '../../common/decorators/may-be-missing.decorator.js';
 
 export class CreateResourceDto {
   @IsInt()
@@ -42,7 +43,7 @@ export class CreateResourceDto {
   @IsInt()
   @Min(1)
   @Max(50)
-  @IsOptional()
+  @MayBeMissing()
   @Type(() => Number)
   seatsPerRow?: number;
 
@@ -53,6 +54,6 @@ export class CreateResourceDto {
   pricePerTicket: number;
 
   @IsBoolean()
-  @IsOptional()
+  @MayBeMissing()
   isAvailable?: boolean;
 }

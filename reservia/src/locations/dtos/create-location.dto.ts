@@ -1,4 +1,6 @@
 import {IsBoolean,IsNotEmpty,IsNumber,IsOptional,IsString,Max,MaxLength,Min,MinLength,} from 'class-validator';
+import { MayBeMissing } from '../../common/decorators/may-be-missing.decorator.js';
+
 export class CreateLocationDto {
   @IsString()
   @IsNotEmpty()
@@ -28,7 +30,7 @@ export class CreateLocationDto {
   @Max(180)
   longitude?: number;
 
-  @IsOptional()
+  @MayBeMissing()
   @IsBoolean()
   isActive?: boolean;
 }
