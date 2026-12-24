@@ -1,4 +1,4 @@
-import {BadRequestException,ConflictException,ForbiddenException,HttpException,Injectable,NotFoundException} from '@nestjs/common';
+import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, FindOptionsWhere, Repository } from 'typeorm';
 import { Seats } from './entities/seats.entity.js';
@@ -63,11 +63,10 @@ export class SeatsService {
       return savedSeat;
     } 
     catch (error) {
-      await queryRunner.rollbackTransaction();
-      if (error instanceof HttpException) {
-        throw error;
+      if (queryRunner.isTransactionActive) {
+        await queryRunner.rollbackTransaction();
       }
-      throw new BadRequestException('Failed to create seat');
+      throw error;
     } finally {
       await queryRunner.release();
     }
@@ -187,11 +186,10 @@ export class SeatsService {
       await queryRunner.commitTransaction();
       return `Seat deleted with id ${id}`;
     } catch (error) {
-      await queryRunner.rollbackTransaction();
-      if (error instanceof HttpException) {
-        throw error;
+      if (queryRunner.isTransactionActive) {
+        await queryRunner.rollbackTransaction();
       }
-      throw new BadRequestException('Failed to delete seat');
+      throw error;
     } finally {
       await queryRunner.release();
     }

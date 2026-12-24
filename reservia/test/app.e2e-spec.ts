@@ -26,4 +26,15 @@ describe('App', () => {
     expect(res.status).toBe(404);
     expect(res.body).toMatchObject({ success: false, statusCode: 404 });
   });
+
+  it('answers 400 to values the database cannot keep', async () => {
+    for (const path of [
+      '/resources/99999999999999',
+      '/resources?search=%00',
+      '/locations?city=%00',
+    ]) {
+      const res = await api.call('get', path);
+      expect([path, res.status]).toEqual([path, 400]);
+    }
+  });
 });

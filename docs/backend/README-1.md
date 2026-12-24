@@ -108,7 +108,7 @@ The project uses **three roles**. The course minimum is two; the organizer role 
 | --- | --- | --- | --- | --- |
 | 1 | Middleware | `RequestIdMiddleware` (sets `X-Request-Id`) and `RequestLoggerMiddleware` (method, path, status, duration) | Every request; the request id appears in error bodies and audit rows | Pronoy |
 | 2 | Custom decorators | `@Roles()`, `@Public()`, `@CurrentUser()` | Role checks, public browse routes and optional-token seat map, owner lookups in every write | Pronoy |
-| 3 | Mailer | `@nestjs-modules/mailer` + nodemailer + Handlebars templates, Mailtrap sandbox | Welcome email on register; booking confirmation with ticket numbers; cancellation notice | Rafsan |
+| 3 | Mailer | `nodemailer`, Mailtrap sandbox | Welcome email on register; booking confirmation with ticket numbers; cancellation notice | Rafsan |
 | 4 | Swagger UI | `@nestjs/swagger` at `/api/docs`, `@ApiTags`, `@ApiProperty`, bearer auth | All modules; the API table in §7 must match Swagger | Pronoy |
 | 5 | Interceptors | `ResponseInterceptor` (envelope) and `TimingInterceptor` (adds `X-Response-Time`, logs slow requests) | Every route | Walid |
 | 6 | Audit log | `audit_logs` table written by an `AuditInterceptor` for every create, update and delete | Price changes, role changes, cancellations, refunds, check-ins; read at `GET /audit-logs` | Rafsan |
@@ -490,6 +490,7 @@ Base URL: `http://localhost:3000` · Swagger: `http://localhost:3000/api/docs`
 | GET | `/resources/my` | A, O | Resources organized by the caller | 200 |
 | GET | `/resources/:id` | P | Get one, with its location | 200 |
 | GET | `/resources/:id/seat-map` | P (token optional) | Every seat with its availability for this viewer (BR-04) | 200 |
+| GET | `/resources/:id/seat-map/live` | P | Stream (SSE) with the seats that change | 200 |
 | PUT | `/resources/:id` | A, O (own) | Replace details (not capacity; BR-19) | 200 |
 | PATCH | `/resources/:id` | A, O (own) | Update some fields (not capacity; BR-19) | 200 |
 | PUT | `/resources/:id/poster` | A, O (own) | Upload or change the poster (JPG, PNG, WebP; 5 MB) | 200 |
@@ -529,13 +530,16 @@ Base URL: `http://localhost:3000` · Swagger: `http://localhost:3000/api/docs`
 | DELETE | `/bookings/:id` | C (own), A | Delete a **pending** booking: its holds are released (`cancelled`); 409 if not pending (BR-09) | 200 |
 | GET | `/tickets/me` | C | Own tickets | 200 |
 | GET | `/tickets/number/:ticketNumber` | C (own), O (own resource), A | Look up a ticket by its number | 200 |
-| PATCH | `/tickets/:id/use` | O (own resource), A | Check a ticket in at the gate (BR-12) | 200 |
+| GET | `/tickets/:id/code-key` | C (own) | Key for the code that changes every 30 seconds | 200 |
+| POST | `/tickets/scan` | O (own resource), A | Check a ticket in with its code; body `{ "resourceId": 1, "code": "RSV1..." }` | 200 |
+| PATCH | `/tickets/:id/use` | O (own resource), A | Check a ticket in by hand (BR-12) | 200 |
 
 ### 7.8 Payments (Rafsan)
 
 | Method | Path | Access | Purpose | Success |
 | --- | --- | --- | --- | --- |
 | POST | `/payments` | C | Pay for own pending booking; body `{ "bookingId": 5, "paymentMethod": "mobile" }` (§6.1, BR-13) | 201 |
+| POST | `/payments/bkash/match` | A | Confirm payments from pasted bKash messages | 200 |
 | GET | `/payments` | A | All payments; filter `status`, `search` by transaction ID or bKash number | 200 |
 | GET | `/payments/:id` | C (own), A | One payment | 200 |
 

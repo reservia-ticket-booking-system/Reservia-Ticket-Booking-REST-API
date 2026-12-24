@@ -43,6 +43,8 @@ import { IpBlockMiddleware } from './security/ip-block.middleware.js';
         username: configService.getOrThrow<string>('DATABASE_USERNAME'),
         password: configService.getOrThrow<string>('DATABASE_PASSWORD'),
         database: configService.getOrThrow<string>('DATABASE_NAME'),
+        poolSize: Number(configService.get('DATABASE_POOL_SIZE') ?? 10),
+        connectTimeoutMS: 10_000,
         autoLoadEntities: true,
         synchronize: false,
         migrations: configService.get<boolean>('DATABASE_MIGRATIONS_RUN')

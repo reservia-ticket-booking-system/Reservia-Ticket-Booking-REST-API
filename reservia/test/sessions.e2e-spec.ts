@@ -169,6 +169,11 @@ describe('Login sessions', () => {
   it('ends every login after a password change or a switched-off account', async () => {
     const person = await api.customer();
     const phone = await login(person.email);
+    const wrong = await api.call('patch', '/auth/change-password', person, {
+      currentPassword: 'Wrong@12345',
+      newPassword: 'Other@12345',
+    });
+    expect(wrong.status).toBe(400);
     const changed = await api.call('patch', '/auth/change-password', person, {
       currentPassword: PASSWORD,
       newPassword: 'Changed@123',

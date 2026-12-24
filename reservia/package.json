@@ -31,7 +31,6 @@
     "migration:run:prod": "typeorm migration:run -d dist/database/data-source.js"
   },
   "dependencies": {
-    "@nestjs-modules/mailer": "^4.0.0",
     "@nestjs/common": "^12.0.1",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.0.1",
@@ -72,6 +71,7 @@
     "@types/node": "^24.0.0",
     "@types/nodemailer": "^8.0.2",
     "@types/passport-jwt": "^4.0.1",
+    "@types/pg": "^8.23.1",
     "@types/supertest": "^7.0.0",
     "@vitest/coverage-v8": "^4.1.2",
     "oxlint": "^1.58.0",

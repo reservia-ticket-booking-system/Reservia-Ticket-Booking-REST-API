@@ -1,6 +1,10 @@
-import {Body,Controller,Delete,Get,Param,ParseIntPipe,Patch,Post,Put,Query,UploadedFile,UseInterceptors,} from '@nestjs/common';
+import {Body,Controller,Delete,Get,Ip,Param,ParseIntPipe,Patch,Post,Put,Query,Sse,UploadedFile,UseGuards,UseInterceptors,} from '@nestjs/common';
+import type { MessageEvent } from '@nestjs/common';
+import type { Observable } from 'rxjs';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes } from '@nestjs/swagger';
+import { LiveSeatsGuard } from './live-seats.guard.js';
+import { SeatFeed } from './seat-feed.service.js';
 import { ResourcesService } from './resources.service.js';
 import { CreateResourceDto } from './dtos/create-resource.dto.js';
 import { ReplaceResourceDto } from './dtos/replace-resource.dto.js';
@@ -15,7 +19,10 @@ import type { JwtPayload } from '../auth/jwt.strategy.js';
 
 @Controller('resources')
 export class ResourcesController {
-  constructor(private readonly resourcesService: ResourcesService) {}
+  constructor(
+    private readonly resourcesService: ResourcesService,
+    private readonly seatFeed: SeatFeed,
+  ) {}
 
   @Post()
   @Roles(Role.Admin, Role.Organizer)
@@ -47,6 +54,16 @@ export class ResourcesController {
     @CurrentUser() user: JwtPayload | null,
   ) {
     return await this.resourcesService.getSeatMap(id, user);
+  }
+
+  @Public()
+  @Sse(':id/seat-map/live')
+  @UseGuards(LiveSeatsGuard)
+  watchSeats(
+    @Param('id', ParseIntPipe) id: number,
+    @Ip() address: string,
+  ): Observable<MessageEvent> {
+    return this.seatFeed.watch(id, address);
   }
 
   @Put(':id')

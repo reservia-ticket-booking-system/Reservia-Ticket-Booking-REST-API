@@ -1,8 +1,15 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException,
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, Repository } from 'typeorm';
 import { Tickets } from './entities/tickets.entity.js';
+import { STEP_SECONDS, TicketCode } from './ticket-code.service.js';
+import { ScanTicketDto } from './dtos/scan-ticket.dto.js';
 import { TicketQueryDto } from './dtos/ticket-query.dto.js';
 import { TicketStatus } from '../common/enums/ticket-status.enum.js';
 import { AuditAction } from '../common/enums/audit-action.enum.js';
@@ -17,6 +24,8 @@ export class TicketsService {
     @InjectRepository(Tickets)
     private readonly ticketsRepo: Repository<Tickets>,
     private readonly auditService: AuditService,
+    private readonly ticketCode: TicketCode,
+    private readonly configService: ConfigService,
   ) {}
 
   async getMyTickets(
@@ -104,31 +113,122 @@ export class TicketsService {
       );
     }
 
-    const usedAt = new Date();
-    const result = await this.ticketsRepo
-      .createQueryBuilder()
-      .update(Tickets)
-      .set({ status: TicketStatus.Used, usedAt: usedAt })
-      .where('id = :id', { id: id })
-      .andWhere('status = :status', { status: TicketStatus.Issued })
-      .execute();
-    if (!result.affected) {
+    if (!(await this.checkIn(ticket, 'by hand', user, context))) {
       const current = await this.ticketsRepo.findOneBy({ id: id });
       throw new ConflictException(
         `Ticket ${ticket.ticketNumber} is ${current?.status ?? ticket.status} and cannot be checked in`,
       );
     }
+    return `Ticket ${ticket.ticketNumber} checked in`;
+  }
 
+  async getCodeKey(id: number, user: JwtPayload) {
+    const ticket = await this.ticketsRepo.findOne({
+      where: { id: id },
+      relations: { booking: { user: true, resource: true } },
+      withDeleted: true,
+    });
+    if (!ticket) {
+      throw new NotFoundException(`Ticket with id ${id} not found`);
+    }
+    if (ticket.booking.user.id !== user.id) {
+      throw new ForbiddenException('You can only view your own tickets');
+    }
+    if (ticket.status !== TicketStatus.Issued) {
+      throw new ConflictException(
+        `Ticket ${ticket.ticketNumber} is ${ticket.status} and has no code`,
+      );
+    }
+    if (new Date(ticket.booking.resource.endsAt) <= new Date()) {
+      throw new ConflictException('This event is over');
+    }
+    return {
+      ticketNumber: ticket.ticketNumber,
+      key: this.ticketCode.keyOf(ticket.ticketNumber),
+      stepSeconds: STEP_SECONDS,
+      serverTime: Date.now(),
+    };
+  }
+
+  async scanTicket(
+    scan: ScanTicketDto,
+    user: JwtPayload,
+    context: AuditContext,
+  ) {
+    const ticketNumber = this.ticketCode.read(scan.code);
+    const ticket = await this.ticketsRepo.findOne({
+      where: { ticketNumber: ticketNumber },
+      relations: {
+        seat: true,
+        booking: { user: true, resource: { organizer: true } },
+      },
+      withDeleted: true,
+    });
+    if (!ticket) {
+      throw new NotFoundException(`Ticket ${ticketNumber} not found`);
+    }
+    const event = ticket.booking.resource;
+    if (user.role !== Role.Admin && event.organizer.id !== user.id) {
+      throw new ForbiddenException(
+        'You can only check in tickets for your own resources',
+      );
+    }
+    if (event.id !== scan.resourceId) {
+      throw new ConflictException(`This ticket is for ${event.name}`);
+    }
+    const usedAt = await this.checkIn(ticket, 'code', user, context);
+    if (!usedAt) {
+      const current = await this.ticketsRepo.findOneByOrFail({ id: ticket.id });
+      throw new ConflictException(
+        current.usedAt
+          ? `This ticket was already used at ${this.timeOf(current.usedAt)}`
+          : `This ticket is ${current.status}`,
+      );
+    }
+    return {
+      ticketNumber: ticketNumber,
+      seatNumber: ticket.seat.seatNumber,
+      customerName: ticket.booking.user.name,
+      usedAt: usedAt,
+    };
+  }
+
+  private async checkIn(
+    ticket: Tickets,
+    method: 'code' | 'by hand',
+    user: JwtPayload,
+    context: AuditContext,
+  ): Promise<Date | null> {
+    const usedAt = new Date();
+    const result = await this.ticketsRepo
+      .createQueryBuilder()
+      .update(Tickets)
+      .set({ status: TicketStatus.Used, usedAt: usedAt })
+      .where('id = :id', { id: ticket.id })
+      .andWhere('status = :status', { status: TicketStatus.Issued })
+      .execute();
+    if (!result.affected) {
+      return null;
+    }
     await this.auditService.writeLog({
       userId: user.id,
       action: AuditAction.CheckIn,
       entityName: 'tickets',
-      entityId: id,
+      entityId: ticket.id,
       oldValues: { status: TicketStatus.Issued, usedAt: null },
-      newValues: { status: TicketStatus.Used, usedAt: usedAt },
+      newValues: { status: TicketStatus.Used, usedAt: usedAt, method: method },
       context: context,
     });
+    return usedAt;
+  }
 
-    return `Ticket ${ticket.ticketNumber} checked in`;
+  private timeOf(date: Date): string {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: this.configService.get<string>('APP_TIMEZONE', 'Asia/Dhaka'),
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(date);
   }
 }

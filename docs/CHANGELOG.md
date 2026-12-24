@@ -6,8 +6,35 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Fixed
+
+- The whole API stopped answering when 10 or more people held seats, booked or
+  paid in the same moment. Each request kept its database connection and waited
+  for a second one.
+- `GET /bookings?status=pending` also gave bookings whose time was over. The
+  filter now follows the state that is shown. A booking counts as expired as soon
+  as one of its seats is lost, like the payment always did.
+- Releasing a hold in the same moment as booking it could free a booked seat.
+- Unexpected errors came back as `400 Failed to ...` and were not in the log. Now
+  they are `500` and logged. Values that are too large or not readable are `400`,
+  a busy database is `503`.
+- A wrong current password in `PATCH /auth/change-password` is `400`, not `401`.
+  `401` means the login is over.
+
+### Changed
+
+- The seat map needs one query instead of four, about twice as fast.
+- Mails share up to five connections to the mail server. When the API stops, it
+  first sends the mails it has started (at most 8 seconds).
+- New env variable `DATABASE_POOL_SIZE` (default 10).
+
 ### Added
 
+- Live seat map: `GET /resources/:id/seat-map/live`. See ADR 0008.
+- The admin pastes bKash messages and matching payments are confirmed:
+  `POST /payments/bkash/match`.
+- Ticket code that changes every 30 seconds: `GET /tickets/:id/code-key` and
+  `POST /tickets/scan`. The audit log says if a check-in was by code or by hand.
 - Event list: price filter, five ways to sort, and the number of free seats.
 - Payment search by transaction ID or bKash number for the admin.
 - Dashboard data for a busy-hours chart and a price and sales scatter chart.
@@ -63,6 +90,9 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Changed
 
+- `/api/docs` is closed in production. `SWAGGER_ENABLED=true` opens it.
+- Mails are sent with `nodemailer` directly. `@nestjs-modules/mailer` is gone, and
+  with it the last `npm audit` warnings of the production packages.
 - The access token works for 15 minutes, it was an hour. Tokens from before this
   change stop working, so everybody logs in once more.
 - Shorter routes: `POST /bookings` instead of `POST /bookings/create-booking`,

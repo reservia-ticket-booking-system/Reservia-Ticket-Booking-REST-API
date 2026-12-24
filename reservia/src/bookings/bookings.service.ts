@@ -1,9 +1,7 @@
 
 import {
-  BadRequestException,
   ConflictException,
   ForbiddenException,
-  HttpException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -13,8 +11,8 @@ import {
   DataSource,
   FindOptionsWhere,
   In,
-  MoreThan,
   QueryRunner,
+  Raw,
   Repository,
 } from 'typeorm';
 import { Bookings } from './entities/bookings.entity.js';
@@ -38,6 +36,12 @@ import type { JwtPayload } from '../auth/jwt.strategy.js';
 
 export type BookingDetails = Bookings & { holds: SeatHolds[] };
 
+const seatsAreKept = (bookingId: string) =>
+  `COALESCE((
+     SELECT bool_and(h.status = 'active' AND h.expires_at > now())
+     FROM seat_holds h WHERE ${bookingId} = h.booking_id
+   ), false)`;
+
 @Injectable()
 export class BookingsService {
   constructor(
@@ -53,6 +57,7 @@ export class BookingsService {
     booking: CreateBookingDto,
     user: JwtPayload,
   ): Promise<BookingDetails> {
+    let bookingId: number;
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
@@ -130,18 +135,16 @@ export class BookingsService {
       );
 
       await queryRunner.commitTransaction();
-      return await this.findBookingDetails(saved.id);
+      bookingId = saved.id;
     } catch (error) {
       if (queryRunner.isTransactionActive) {
         await queryRunner.rollbackTransaction();
       }
-      if (error instanceof HttpException) {
-        throw error;
-      }
-      throw new BadRequestException('Failed to create booking');
+      throw error;
     } finally {
       await queryRunner.release();
     }
+    return await this.findBookingDetails(bookingId);
   }
 
   async getMyBookings(
@@ -348,10 +351,7 @@ export class BookingsService {
       if (queryRunner.isTransactionActive) {
         await queryRunner.rollbackTransaction();
       }
-      if (error instanceof HttpException) {
-        throw error;
-      }
-      throw new BadRequestException('Failed to cancel booking');
+      throw error;
     } finally {
       await queryRunner.release();
     }
@@ -400,10 +400,7 @@ export class BookingsService {
       if (queryRunner.isTransactionActive) {
         await queryRunner.rollbackTransaction();
       }
-      if (error instanceof HttpException) {
-        throw error;
-      }
-      throw new BadRequestException('Failed to delete booking');
+      throw error;
     } finally {
       await queryRunner.release();
     }
@@ -418,12 +415,9 @@ export class BookingsService {
   }> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
-    if (query.status) {
-      where.status = query.status;
-    }
 
     const [data, total] = await this.bookingsRepo.findAndCount({
-      where: where,
+      where: query.status ? this.withStatus(where, query.status) : where,
       relations: { user: true, resource: true },
       withDeleted: true,
       order: { id: 'DESC' },
@@ -468,22 +462,45 @@ export class BookingsService {
     if (pendingIds.length === 0) {
       return;
     }
-    const validHolds = await this.dataSource.getRepository(SeatHolds).find({
-      where: {
-        bookingId: In(pendingIds),
-        status: HoldStatus.Active,
-        expiresAt: MoreThan(new Date()),
-      },
-    });
-    const stillValid = new Set(validHolds.map((hold) => hold.bookingId));
+    const holds = await this.dataSource
+      .getRepository(SeatHolds)
+      .findBy({ bookingId: In(pendingIds) });
+    const now = new Date();
     for (const booking of bookings) {
-      if (
-        booking.status === BookingStatus.Pending &&
-        !stillValid.has(booking.id)
-      ) {
+      if (booking.status !== BookingStatus.Pending) {
+        continue;
+      }
+      const own = holds.filter((hold) => hold.bookingId === booking.id);
+      const isKept =
+        own.length > 0 &&
+        own.every(
+          (hold) =>
+            hold.status === HoldStatus.Active && new Date(hold.expiresAt) > now,
+        );
+      if (!isKept) {
         booking.status = BookingStatus.Expired;
       }
     }
+  }
+
+  private withStatus(
+    where: FindOptionsWhere<Bookings>,
+    status: BookingStatus,
+  ): FindOptionsWhere<Bookings> | FindOptionsWhere<Bookings>[] {
+    if (status === BookingStatus.Pending) {
+      return { ...where, status: status, id: Raw(seatsAreKept) };
+    }
+    if (status === BookingStatus.Expired) {
+      return [
+        { ...where, status: status },
+        {
+          ...where,
+          status: BookingStatus.Pending,
+          id: Raw((id) => `NOT ${seatsAreKept(id)}`),
+        },
+      ];
+    }
+    return { ...where, status: status };
   }
 
   private async lockBooking(

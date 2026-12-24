@@ -16,15 +16,12 @@ export class LocationsService {
 
   async createLocation(location: CreateLocationDto,user: JwtPayload): Promise<Locations> {
     await this.checkDuplicate(location.name, location.address);
-    try {
-      const locationEntity = this.locationsRepo.create({
+    return await this.locationsRepo.save(
+      this.locationsRepo.create({
         ...location,
         createdBy: { id: user.id },
-      });
-      return await this.locationsRepo.save(locationEntity);
-    } catch {
-      throw new BadRequestException('Failed to create location');
-    }
+      }),
+    );
   }
 
   async getAllLocations(query: LocationQueryDto,createdById?: number): Promise<{

@@ -112,9 +112,9 @@ export class StatsService {
            COUNT(*) FILTER (WHERE b.status = 'confirmed' AND r.starts_at > now())::int AS "upcoming",
            COUNT(*) FILTER (WHERE b.status = 'confirmed')::int AS "confirmed",
            COUNT(*) FILTER (
-             WHERE b.status = 'review' OR b.status = 'pending' AND EXISTS (
-               SELECT 1 FROM seat_holds h
-               WHERE h.booking_id = b.id AND h.status = 'active' AND h.expires_at > now()
+             WHERE b.status = 'review' OR b.status = 'pending' AND (
+               SELECT bool_and(h.status = 'active' AND h.expires_at > now())
+               FROM seat_holds h WHERE h.booking_id = b.id
              )
            )::int AS "pending",
            COALESCE(SUM(b.total_amount) FILTER (WHERE b.status = 'confirmed'), 0)::float AS "spent"
