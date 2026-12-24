@@ -4,7 +4,6 @@ import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { UsersService } from '../users/users.service.js';
-import { Users } from '../users/entities/users.entity.js';
 
 export type JwtPayload = {
   id: number;
@@ -22,17 +21,21 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  
-  async validate(payloads: JwtPayload): Promise<JwtPayload> {
-    let user: Users;
-    try {
-      user = await this.usersService.getUserById(payloads.id);
-    } catch {
+  async validate(payloads: JwtPayload & { iat: number }): Promise<JwtPayload> {
+    const user = await this.usersService.getUserForToken(payloads.id);
+    if (!user) {
       throw new UnauthorizedException('This account no longer exists');
     }
-    if (!user.isActive) 
-    {
+    if (!user.isActive) {
       throw new UnauthorizedException('This account is deactivated');
+    }
+    if (
+      user.passwordChangedAt &&
+      payloads.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)
+    ) {
+      throw new UnauthorizedException(
+        'The password was changed, please log in again',
+      );
     }
     return {
       id: user.id,

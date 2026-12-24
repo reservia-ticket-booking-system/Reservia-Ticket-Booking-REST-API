@@ -25,7 +25,7 @@ import type { JwtPayload } from '../auth/jwt.strategy.js';
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  @Post('create-user')
+  @Post()
   async createUser(@Body() user: CreateUserDto): Promise<Users> {
     return await this.usersService.createUser(user);
   }
@@ -40,7 +40,7 @@ export class UsersController {
     return await this.usersService.getUserById(id);
   }
 
-   @Put('updateUserFully/:id')
+   @Put(':id')
     async updateUserFully(
     @Param('id', ParseIntPipe) id: number,
     @Body() user: ReplaceUserDto,
@@ -49,7 +49,7 @@ export class UsersController {
     return await this.usersService.replaceUser(id, user, currentUser.id);
   }
 
-  @Patch('updateUserPartially/:id')
+  @Patch(':id')
   async updateUserPartially(
     @Param('id', ParseIntPipe) id: number,
     @Body() user: UpdateUserDto,

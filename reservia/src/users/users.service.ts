@@ -23,7 +23,9 @@ export class UsersService implements OnModuleInit {
   }
 
   async onModuleInit(): Promise<void> {
-    const email = this.configService.getOrThrow<string>('SEED_ADMIN_EMAIL');
+    const email = this.configService
+      .getOrThrow<string>('SEED_ADMIN_EMAIL')
+      .toLowerCase();
     const usr = await this.usersRepo.findOneBy({ email: email });
     if (usr) {
       return;
@@ -36,11 +38,12 @@ export class UsersService implements OnModuleInit {
         this.configService.getOrThrow<string>('SEED_ADMIN_PASSWORD'),
       ),
       role: Role.Admin,
+      emailVerifiedAt: new Date(),
     });
     await this.usersRepo.save(admin);
   }
 
-  private async hashPassword(password: string): Promise<string> {
+  async hashPassword(password: string): Promise<string> {
     const rounds = Number(this.configService.get('BCRYPT_SALT_ROUNDS') ?? 10);
     return await bcrypt.hash(password, rounds);
   }
@@ -61,6 +64,7 @@ export class UsersService implements OnModuleInit {
       const userEntity = this.usersRepo.create({
         ...rest,
         passwordHash: await this.hashPassword(password),
+        emailVerifiedAt: new Date(),
       });
       saved = await this.usersRepo.save(userEntity);
     } catch {
@@ -109,6 +113,19 @@ export class UsersService implements OnModuleInit {
     return usr;
   }
 
+  async getUserForToken(id: number): Promise<Users | null> {
+    return await this.usersRepo.findOne({
+      where: { id: id },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        isActive: true,
+        passwordChangedAt: true,
+      },
+    });
+  }
+
   async getUserByEmailWithPassword(email: string): Promise<Users | null> {
     return await this.usersRepo.findOne({
       where: { email: email },
@@ -118,6 +135,7 @@ export class UsersService implements OnModuleInit {
         email: true,
         role: true,
         isActive: true,
+        emailVerifiedAt: true,
         passwordHash: true,
       },
     });
@@ -155,6 +173,7 @@ export class UsersService implements OnModuleInit {
     const updateData: Partial<Users> = { ...rest };
     if (password) {
       updateData.passwordHash = await this.hashPassword(password);
+      updateData.passwordChangedAt = new Date();
     }
 
     if (Object.keys(updateData).length === 0) {

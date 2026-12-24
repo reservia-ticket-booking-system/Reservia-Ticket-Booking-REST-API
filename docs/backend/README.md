@@ -78,18 +78,107 @@ the tables, so the first migration fails with "relation already exists". There
 is no production data yet: drop and recreate the local database, then run
 `npm run migration:run`.
 
+## Security: rate limiting and IP blocking
+
+Redis is needed for rate limiting and IP blocking (`REDIS_HOST`,
+`REDIS_PORT`). If Redis is not running the API still works, without limits,
+and logs a warning. Details and defaults: ADR 0004.
+
+- Every route: `RATE_LIMIT_MAX_REQUESTS` per `RATE_LIMIT_TTL_SECONDS` per IP.
+  Login, register and change-password: `RATE_LIMIT_AUTH_*` (stricter).
+  Over the limit the API answers `429` with a `Retry-After` header.
+- An IP that hits a limit `IP_BLOCK_AFTER_VIOLATIONS` times within
+  `IP_BLOCK_WINDOW_MINUTES` is blocked for `IP_BLOCK_MINUTES` and gets `403`
+  on every route. `IP_ALLOWLIST` IPs are never limited or blocked.
+- Admin endpoints (Swagger tag `security`):
+  `GET /security/ip-blocks`, `POST /security/ip-blocks`
+  (`{ "ip": "203.0.113.7", "minutes": 60, "reason": "..." }`, leave out
+  `minutes` to block until removed), `DELETE /security/ip-blocks/:ip`.
+- `CORS_ORIGINS`: comma-separated browser origins allowed to call the API.
+- Behind nginx set `TRUST_PROXY=1`, otherwise every client looks like the
+  proxy's IP.
+
+## Email code and Google login
+
+- `POST /auth/register` creates the account and mails a 6-digit code. Login
+  answers `403` until the code is entered.
+- `POST /auth/verify-email` `{ "email", "code" }` opens the account and returns
+  the access token. A code works for `EMAIL_CODE_MINUTES` and stops after 5
+  wrong tries.
+- `POST /auth/resend-code` `{ "email" }`, once a minute, same answer for every
+  email.
+- Accounts made by an admin and the demo accounts need no code. Accounts from
+  before this change count as verified.
+- With `NODE_ENV=development` the code is printed in the terminal when the mail
+  could not be sent.
+- `POST /auth/google` `{ "idToken" }` logs in with Google and needs
+  `GOOGLE_CLIENT_ID`. It answers `503` while that is empty. A Google account has
+  no password until the user sets one with forgot password.
+
+## bKash payment
+
+1. `GET /payments/methods` gives the number, `Send Money` or `Payment`, and how
+   long the check can take. The customer sends the exact amount.
+2. `POST /payments/bkash` `{ "bookingId", "transactionId", "senderNumber" }`.
+   The booking goes to `review` and the seats are kept for
+   `PAYMENT_REVIEW_HOURS`, but not past the start of the event.
+3. The admin opens `GET /payments?status=pending` and compares it with bKash.
+   - `PATCH /payments/:id/confirm` issues the tickets.
+   - `PATCH /payments/:id/reject` `{ "reason" }` for a wrong transaction ID. The
+     customer can send it again.
+   - `PATCH /payments/:id/reject` `{ "reason", "moneyReceived": true }` when the
+     money came but the booking cannot go on. The payment becomes `refund_due`.
+4. Cancelling a paid bKash booking also gives `refund_due`. After sending the
+   money back: `PATCH /payments/:id/refunded`.
+
+`seatsHeld: false` in the answer of step 2 means that the hold had run out and
+the seats were already gone, so the money probably has to go back.
+
+Settings: `BKASH_NUMBER` (empty switches it off), `BKASH_ACCOUNT_TYPE`
+(`personal` or `merchant`), `PAYMENT_REVIEW_HOURS`, `PAYMENT_ALERT_EMAIL` (gets a
+mail for every new payment), `MOCK_PAYMENTS` (`POST /payments`, off in production
+unless set to `true`). See ADR 0005.
+
+## Password reset
+
+- `POST /auth/forgot-password` `{ "email" }` always gives the same answer, so
+  nobody can find out which emails are registered. One mail per minute per user.
+- The mail links to `FRONTEND_URL/reset-password?token=...`. The link works
+  once, for `PASSWORD_RESET_MINUTES`. Only a hash of the token is stored.
+- `POST /auth/reset-password` `{ "token", "newPassword" }`.
+- After a reset or a password change the older tokens of that user stop working.
+- With `NODE_ENV=development` the link is printed in the terminal when the mail
+  could not be sent.
+
+## Dashboard numbers
+
+- `GET /stats/admin?days=14`, `GET /stats/organizer?days=14`, `GET /stats/me`.
+- Revenue counts completed payments only, refunds are left out. Days follow
+  `APP_TIMEZONE`.
+
+## Health check
+
+`GET /health`: `ok`, `degraded` when Redis is down, `503` when the database is
+down.
+
+## Demo data
+
+`npm run seed:demo` adds 8 events, 6 customers and their bookings. Log in as
+`organizer@reservia.test` or `customer1@reservia.test` with `Demo@1234`. It does
+nothing when the data is already there and refuses to run in production.
+
 ## Run tests
 
 ```bash
 # unit tests
 $ npm run test
 
-# e2e tests
+# e2e tests, need PostgreSQL and Redis
 $ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
 ```
+
+The e2e tests use their own database, `<DATABASE_NAME>_test`. It is dropped and
+created again on every run. The normal database is not touched.
 
 ## Deployment
 

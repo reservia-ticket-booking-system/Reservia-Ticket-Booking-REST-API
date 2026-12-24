@@ -1,40 +1,42 @@
-import {BadRequestException,Injectable,UnauthorizedException,} from '@nestjs/common';
+import {BadRequestException,ForbiddenException,Injectable,UnauthorizedException,} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { UsersService } from '../users/users.service.js';
 import { Users } from '../users/entities/users.entity.js';
-import { Role } from '../common/enums/role.enum.js';
-import { RegisterDto } from './dtos/register.dto.js';
 import { LoginDto } from './dtos/login.dto.js';
 import { ChangePasswordDto } from './dtos/change-password.dto.js';
-import { MailService } from '../mail/mail.service.js';
+import { EmailVerificationService } from './email-verification.service.js';
+import { GoogleLoginService } from './google-login.service.js';
 import { JwtPayload } from './jwt.strategy.js';
 
 @Injectable()
 export class AuthService {
   constructor( private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
-    private readonly mailService: MailService,
+    private readonly emailVerificationService: EmailVerificationService,
+    private readonly googleLoginService: GoogleLoginService,
   ) {}
 
-  async register(user: RegisterDto): Promise<Users> {
-    const saved = await this.usersService.createUser({
-      name: user.name,
-      email: user.email,
-      password: user.password,
-      phoneNumber: user.phoneNumber,
-      role: Role.Customer,
-    });
+  async verifyEmail(
+    email: string,
+    code: string,
+  ): Promise<{ accessToken: string }> {
+    return await this.newToken(
+      await this.emailVerificationService.verify(email, code),
+    );
+  }
 
-    void this.mailService.sendWelcome(saved.email, saved.name);
-    return saved;
+  async loginWithGoogle(idToken: string): Promise<{ accessToken: string }> {
+    return await this.newToken(
+      await this.googleLoginService.findOrCreateUser(idToken),
+    );
   }
 
   async login(loginDto: LoginDto): Promise<{ accessToken: string }> {
     const user = await this.usersService.getUserByEmailWithPassword(
       loginDto.email,
     );
-    if (!user) {
+    if (!user?.passwordHash) {
       throw new UnauthorizedException('Invalid email or password');
     }
 
@@ -43,20 +45,27 @@ export class AuthService {
       user.passwordHash,
     );
     if (!passMatch) {
-      throw new UnauthorizedException('Invalid email or pass');
+      throw new UnauthorizedException('Invalid email or password');
     }
 
     if (!user.isActive) {
       throw new UnauthorizedException('This account is deactivated');
     }
 
-    const payloads: JwtPayload ={
+    if (!user.emailVerifiedAt) {
+      throw new ForbiddenException('Please verify your email first');
+    }
+
+    return await this.newToken(user);
+  }
+
+  private async newToken(user: Users): Promise<{ accessToken: string }> {
+    const payloads: JwtPayload = {
       id: user.id,
       email: user.email,
       role: user.role,
     };
-    const accessToken = await this.jwtService.signAsync(payloads);
-    return { accessToken: accessToken };
+    return { accessToken: await this.jwtService.signAsync(payloads) };
   }
 
   async getProfile(id: number): Promise<Users> {
@@ -69,6 +78,12 @@ export class AuthService {
     const user = await this.usersService.getUserByEmailWithPassword(usr.email);
     if (!user) {
       throw new UnauthorizedException('This account no longer exists');
+    }
+
+    if (!user.passwordHash) {
+      throw new BadRequestException(
+        'This account uses Google login; set a password with forgot password',
+      );
     }
 
     const passMatch = await bcrypt.compare(

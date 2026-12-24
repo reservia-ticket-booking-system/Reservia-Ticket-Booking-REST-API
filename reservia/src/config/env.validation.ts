@@ -17,6 +17,27 @@ export const envValidationSchema = Joi.object({
   JWT_EXPIRES_IN: Joi.string().default('1h'),
   BCRYPT_SALT_ROUNDS: Joi.number().integer().min(8).max(14).default(10),
 
+  EMAIL_CODE_MINUTES: Joi.number().integer().min(1).default(10),
+  GOOGLE_CLIENT_ID: Joi.string().allow('').default(''),
+
+  BKASH_NUMBER: Joi.string()
+    .pattern(/^01[3-9]\d{8}$/)
+    .allow('')
+    .default(''),
+  BKASH_ACCOUNT_TYPE: Joi.string()
+    .valid('personal', 'merchant')
+    .default('personal'),
+  PAYMENT_REVIEW_HOURS: Joi.number().integer().min(1).default(12),
+  PAYMENT_ALERT_EMAIL: Joi.string()
+    .email({ tlds: { allow: false } })
+    .allow('')
+    .default(''),
+  MOCK_PAYMENTS: Joi.boolean().optional(),
+
+  PASSWORD_RESET_MINUTES: Joi.number().integer().min(1).default(15),
+  FRONTEND_URL: Joi.string().uri().default('http://localhost:3001'),
+  APP_TIMEZONE: Joi.string().default('Asia/Dhaka'),
+
   HOLD_DURATION_MINUTES: Joi.number().integer().min(1).default(15),
   MAX_SEATS_PER_CUSTOMER: Joi.number().integer().min(1).default(4),
   CANCELLATION_CUTOFF_HOURS: Joi.number().integer().min(0).default(24),
@@ -33,6 +54,25 @@ export const envValidationSchema = Joi.object({
   MAIL_USER: Joi.string().optional(),
   MAIL_PASSWORD: Joi.string().optional(),
   MAIL_FROM: Joi.string().optional(),
+
+  CORS_ORIGINS: Joi.string().allow('').default('http://localhost:3001'),
+  TRUST_PROXY: Joi.number().integer().min(0).default(0),
+
+  REDIS_HOST: Joi.string().default('localhost'),
+  REDIS_PORT: Joi.number().default(6379),
+  REDIS_PASSWORD: Joi.string().allow('').optional(),
+  REDIS_DB: Joi.number().integer().min(0).default(0),
+  REDIS_KEY_PREFIX: Joi.string().default('reservia:'),
+
+  RATE_LIMIT_TTL_SECONDS: Joi.number().integer().min(1).default(60),
+  RATE_LIMIT_MAX_REQUESTS: Joi.number().integer().min(1).default(100),
+  RATE_LIMIT_AUTH_TTL_SECONDS: Joi.number().integer().min(1).default(60),
+  RATE_LIMIT_AUTH_MAX_REQUESTS: Joi.number().integer().min(1).default(10),
+
+  IP_BLOCK_AFTER_VIOLATIONS: Joi.number().integer().min(0).default(5),
+  IP_BLOCK_WINDOW_MINUTES: Joi.number().integer().min(1).default(10),
+  IP_BLOCK_MINUTES: Joi.number().integer().min(1).default(15),
+  IP_ALLOWLIST: Joi.string().allow('').default(''),
 
   DEMO_FAIL_AFTER_TICKET_INSERT: Joi.boolean().default(false),
 });

@@ -8,6 +8,30 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Added
 
+- Email verification with a 6-digit code, and Google login. See ADR 0005.
+- bKash payment with a transaction ID: an admin confirms, rejects or marks the
+  refund. Every decision is in the audit log.
+- New env variables: `EMAIL_CODE_MINUTES`, `GOOGLE_CLIENT_ID`, `BKASH_NUMBER`,
+  `BKASH_ACCOUNT_TYPE`, `PAYMENT_REVIEW_HOURS`, `PAYMENT_ALERT_EMAIL`,
+  `MOCK_PAYMENTS`.
+- Forgot and reset password. Older tokens stop working after a password change.
+- Dashboard numbers: `/stats/admin`, `/stats/organizer` and `/stats/me`.
+- `GET /health` and `npm run seed:demo`.
+- e2e tests on real PostgreSQL and Redis: booking flow, same-seat race, double
+  payment, expiry, refund, password reset, stats and rate limit.
+- Payments and cancellations no longer wait for the mail server.
+- `/security/ip-blocks` answers `503` instead of `500` when Redis is down.
+- New env variables: `PASSWORD_RESET_MINUTES`, `FRONTEND_URL`, `APP_TIMEZONE`.
+- Security headers with `helmet` and a CORS allow-list (`CORS_ORIGINS`).
+- Redis-backed rate limiting: 100 requests/minute per IP on all routes and
+  10/minute on login, register and change-password. See ADR 0004.
+- IP blocking in Redis: automatic after repeated rate-limit hits, plus admin
+  endpoints `GET/POST /security/ip-blocks` and
+  `DELETE /security/ip-blocks/:ip`.
+- `TRUST_PROXY` so the real client IP is used behind nginx (rate limits,
+  blocks and the audit log).
+- New env variables: `CORS_ORIGINS`, `TRUST_PROXY`, `REDIS_*`,
+  `RATE_LIMIT_*`, `IP_BLOCK_*`, `IP_ALLOWLIST`.
 - Database migrations: `InitialSchema` (the current schema) and
   `AddQueryIndexes` (17 indexes on foreign keys and common filters). See ADR
   0003.
@@ -24,6 +48,11 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Changed
 
+- Shorter routes: `POST /bookings` instead of `POST /bookings/create-booking`,
+  `PATCH /locations/:id` instead of `PATCH /locations/updateLocationPartially/:id`,
+  and the same for users, resources, seats, holds and payments.
+- Emails are saved and compared in lower case.
+- The unused `PAYMENT_GRACE_MINUTES` is gone from `.env.example`.
 - All documents moved into `docs/`; `reservia/` holds code and config only
   (ADR 0002).
 - Branching: work goes into `dev`; `main` is updated on launch day

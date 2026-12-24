@@ -1,7 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../users/users.service.js';
-import { MailService } from '../mail/mail.service.js';
+import { EmailVerificationService } from './email-verification.service.js';
+import { GoogleLoginService } from './google-login.service.js';
 import { AuthService } from './auth.service.js';
 
 describe('AuthService', () => {
@@ -13,7 +14,8 @@ describe('AuthService', () => {
         AuthService,
         { provide: UsersService, useValue: {} },
         { provide: JwtService, useValue: {} },
-        { provide: MailService, useValue: {} },
+        { provide: EmailVerificationService, useValue: {} },
+        { provide: GoogleLoginService, useValue: {} },
       ],
     }).compile();
 

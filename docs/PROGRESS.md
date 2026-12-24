@@ -10,9 +10,10 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | --- | --- | --- | --- |
 | Project setup docs (guide, brief, ADR 0001, changelog) | ✅ done | `chore/project-setup` | [#38](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/38) |
 | Repository structure: docs in `docs/`, code-only backend, `dev` branch flow | ✅ done | `chore/project-structure` | [#41](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/41) |
-| Migrations (synchronize off) + database indexes | 🔄 PR open | `feature/database-migrations` | [#42](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/42) |
-| Security: helmet, CORS, Redis rate limit and IP blocking | ⏳ next | `feature/security-hardening` | [#43](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/43) |
-| Health check endpoint | ⏳ next | `feature/health-check` | – |
+| Migrations (synchronize off) + database indexes | ✅ done | `feature/database-migrations` | [#42](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/42) |
+| Security: helmet, CORS, Redis rate limit and IP blocking | 🔄 PR open | `feature/security-hardening` | [#43](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/43) |
+| Password reset, dashboard stats, health check, demo data, e2e tests | 🔄 waiting for review | `walid` | – |
+| Email code, Google login, bKash by transaction ID, shorter routes | 🔄 waiting for review | `walid` | – |
 | Dockerfile + docker-compose (api, postgres, redis, nginx) | ⏳ next | `chore/docker` | – |
 | GitHub Actions CI (lint, test, build, migration check, Docker build) | ⏳ next | `ci/github-actions` | – |
 
@@ -21,7 +22,42 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 See the plan in [LAUNCH_BRIEF.md](LAUNCH_BRIEF.md). Rows are added here as
 work starts.
 
-## Blocked / waiting for the Product Owner
+## Daily log
 
-- Hosting provider (needed for the Day 2 deploy).
-- Payment gateway sandbox account (Day 3).
+### 2026-12-24
+
+- Work goes to `walid` first, then into `dev` after Walid checks it.
+- Backend work before the frontend is finished on `walid`: see the changelog.
+- Payments go to a personal bKash number for now and an admin confirms them. A
+  merchant account comes later.
+- GitHub Actions waits until Walid is ready for it.
+
+### 2026-12-16
+
+What happened today:
+
+- #41 merged into `dev`: all docs moved to `docs/`, comments removed from the
+  backend, `dev` branch flow written down.
+- #42 merged into `dev`: schema now managed by migrations (`synchronize` off),
+  17 indexes for the common queries, scaffold tests fixed (13/13 passing).
+- #43 open, waiting for review: helmet, CORS allow-list, Redis rate limiting,
+  IP blocking and the admin API under `/security/ip-blocks`.
+- #39 and #40 closed; they were replaced by #42 and #43.
+
+First thing tomorrow:
+
+1. Walid reviews #43 (checks need Redis running). Merge into `dev` after his OK.
+2. Delete the old branches on GitHub: `feat/migrations`, `feat/security`,
+   `chore/project-setup`. The merged `chore/project-structure` and
+   `feature/database-migrations` can go too.
+3. Start `feature/health-check` (`GET /health` for API, database and Redis),
+   then `chore/docker`, then `ci/github-actions`, one small PR at a time.
+
+## Decisions waiting for the Product Owner
+
+1. Hosting provider (needed for the Day 2 deploy). Recommended: DigitalOcean.
+2. Domain name.
+3. Google OAuth Client ID and the bKash number for `.env`.
+4. AI chatbot provider.
+5. Figma design plan.
+6. Trello board setup.
