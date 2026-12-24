@@ -1,6 +1,7 @@
 import {CallHandler,ExecutionContext,Injectable,Logger,NestInterceptor} from '@nestjs/common';
 import { Observable, tap } from 'rxjs';
 import type { Request, Response } from 'express';
+import { isEventStream } from './is-event-stream.js';
 
 const SLOW_REQUEST_MS = 500;
 
@@ -9,6 +10,9 @@ export class TimingInterceptor implements NestInterceptor {
   private readonly logger = new Logger('Timing');
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
+    if (isEventStream(context)) {
+      return next.handle();
+    }
     const start = Date.now();
     const request = context.switchToHttp().getRequest<Request>();
     const response = context.switchToHttp().getResponse<Response>();

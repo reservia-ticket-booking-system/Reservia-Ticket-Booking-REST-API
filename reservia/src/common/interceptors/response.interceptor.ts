@@ -1,5 +1,6 @@
 import {CallHandler,ExecutionContext,Injectable,NestInterceptor} from '@nestjs/common';
 import { Observable, map } from 'rxjs';
+import { isEventStream } from './is-event-stream.js';
 
 export type ApiResponse = {
   success: true;
@@ -14,6 +15,9 @@ export class ResponseInterceptor implements NestInterceptor {
     context: ExecutionContext,
     next: CallHandler,
   ): Observable<ApiResponse> {
+    if (isEventStream(context)) {
+      return next.handle() as Observable<ApiResponse>;
+    }
     return next.handle().pipe(
       map((result: unknown) => {
         if (typeof result === 'string') {
