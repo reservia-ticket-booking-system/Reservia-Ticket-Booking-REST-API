@@ -12,6 +12,7 @@ import {
 import type { Bookings } from '../../bookings/entities/bookings.entity.js';
 import type { Seats } from '../../seats/entities/seats.entity.js';
 import { TicketStatus } from '../../common/enums/ticket-status.enum.js';
+import { decimalAsNumber } from '../../common/decimal.transformer.js';
 
 @Entity('tickets')
 @Index('idx_tickets_booking_id', ['booking'])
@@ -57,6 +58,7 @@ export class Tickets {
     type: 'decimal',
     precision: 10,
     scale: 2,
+    transformer: decimalAsNumber,
     nullable: false,
   })
   price: number;

@@ -6,6 +6,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 import { ResourcesService } from './resources.service.js';
 import { SeatFeed } from './seat-feed.service.js';
 
@@ -22,6 +23,7 @@ export class LiveSeatsGuard implements CanActivate {
       throw new HttpException(
         'Too many live seat maps are open from this address',
         HttpStatus.TOO_MANY_REQUESTS,
+        { errorCode: ErrorCode.TooManyLiveMaps },
       );
     }
     const id = Number(request.params.id);

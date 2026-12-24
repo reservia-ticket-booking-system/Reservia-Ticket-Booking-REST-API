@@ -28,6 +28,7 @@ import { PaymentStatus } from '../common/enums/payment-status.enum.js';
 import { Role } from '../common/enums/role.enum.js';
 import { MailService } from '../mail/mail.service.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 @Injectable()
 export class PaymentsService {
@@ -73,16 +74,20 @@ export class PaymentsService {
       }
 
       if (booking.user.id !== user.id) {
-        throw new ForbiddenException('You can only pay for your own bookings');
+        throw new ForbiddenException('You can only pay for your own bookings', {
+          errorCode: ErrorCode.NotYours,
+        });
       }
       if (Number(booking.totalAmount) > 0 && !this.isMockAllowed()) {
         throw new ForbiddenException(
           'Mock payments are switched off, pay with bKash',
+          { errorCode: ErrorCode.MockPaymentOff },
         );
       }
       if (booking.status !== BookingStatus.Pending) {
         throw new ConflictException(
           `Booking with id ${booking.id} is ${booking.status}; only a pending booking can be paid`,
+          { errorCode: ErrorCode.BookingNotPayable },
         );
       }
 
@@ -114,6 +119,7 @@ export class PaymentsService {
         await queryRunner.commitTransaction();
         throw new ConflictException(
           `A hold of booking ${booking.id} has expired; the booking is now expired and nothing was charged`,
+          { errorCode: ErrorCode.BookingExpired },
         );
       }
 
@@ -180,6 +186,7 @@ export class PaymentsService {
       ) {
         throw new ConflictException(
           'A seat of this booking already has a valid ticket',
+          { errorCode: ErrorCode.SeatSold },
         );
       }
       throw error;
@@ -210,7 +217,7 @@ export class PaymentsService {
 
     const [data, total] = await this.paymentsRepo.findAndCount({
       where: where,
-      relations: { booking: { user: true, resource: true } },
+      relations: { booking: { user: true, resource: { location: true } } },
       withDeleted: true,
       order: { id: 'DESC' },
       skip: (page - 1) * limit,
@@ -226,7 +233,9 @@ export class PaymentsService {
   async getPaymentById(id: number, user: JwtPayload): Promise<Payments> {
     const payment = await this.findPayment(id);
     if (user.role !== Role.Admin && payment.booking.user.id !== user.id) {
-      throw new ForbiddenException('You can only view your own payments');
+      throw new ForbiddenException('You can only view your own payments', {
+        errorCode: ErrorCode.NotYours,
+      });
     }
     return payment;
   }
@@ -243,7 +252,11 @@ export class PaymentsService {
     const payment = await this.paymentsRepo.findOne({
       where: { id: id },
       relations: {
-        booking: { user: true, resource: true, tickets: { seat: true } },
+        booking: {
+          user: true,
+          resource: { location: true },
+          tickets: { seat: true },
+        },
       },
       withDeleted: true,
     });

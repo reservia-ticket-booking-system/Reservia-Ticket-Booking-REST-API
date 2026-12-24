@@ -17,6 +17,7 @@ import { Role } from '../common/enums/role.enum.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuditContext } from '../audit/audit-context.decorator.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 @Injectable()
 export class TicketsService {
@@ -47,7 +48,7 @@ export class TicketsService {
 
     const [data, total] = await this.ticketsRepo.findAndCount({
       where: where,
-      relations: { seat: true, booking: { resource: true } },
+      relations: { seat: true, booking: { resource: { location: true } } },
       withDeleted: true,
       order: { id: 'DESC' },
       skip: (page - 1) * limit,
@@ -86,7 +87,9 @@ export class TicketsService {
       !(user.role === Role.Customer && isOwner) &&
       !(user.role === Role.Organizer && isOrganizer)
     ) {
-      throw new ForbiddenException('You can only view your own tickets');
+      throw new ForbiddenException('You can only view your own tickets', {
+        errorCode: ErrorCode.NotYours,
+      });
     }
     return ticket;
   }
@@ -110,13 +113,16 @@ export class TicketsService {
     ) {
       throw new ForbiddenException(
         'You can only check in tickets for your own resources',
+        { errorCode: ErrorCode.NotYours },
       );
     }
 
     if (!(await this.checkIn(ticket, 'by hand', user, context))) {
       const current = await this.ticketsRepo.findOneBy({ id: id });
+      const status = current?.status ?? ticket.status;
       throw new ConflictException(
-        `Ticket ${ticket.ticketNumber} is ${current?.status ?? ticket.status} and cannot be checked in`,
+        `Ticket ${ticket.ticketNumber} is ${status} and cannot be checked in`,
+        { errorCode: this.reasonOf(status) },
       );
     }
     return `Ticket ${ticket.ticketNumber} checked in`;
@@ -132,15 +138,20 @@ export class TicketsService {
       throw new NotFoundException(`Ticket with id ${id} not found`);
     }
     if (ticket.booking.user.id !== user.id) {
-      throw new ForbiddenException('You can only view your own tickets');
+      throw new ForbiddenException('You can only view your own tickets', {
+        errorCode: ErrorCode.NotYours,
+      });
     }
     if (ticket.status !== TicketStatus.Issued) {
       throw new ConflictException(
         `Ticket ${ticket.ticketNumber} is ${ticket.status} and has no code`,
+        { errorCode: ErrorCode.TicketNotValid },
       );
     }
     if (new Date(ticket.booking.resource.endsAt) <= new Date()) {
-      throw new ConflictException('This event is over');
+      throw new ConflictException('This event is over', {
+        errorCode: ErrorCode.EventOver,
+      });
     }
     return {
       ticketNumber: ticket.ticketNumber,
@@ -171,10 +182,13 @@ export class TicketsService {
     if (user.role !== Role.Admin && event.organizer.id !== user.id) {
       throw new ForbiddenException(
         'You can only check in tickets for your own resources',
+        { errorCode: ErrorCode.NotYours },
       );
     }
     if (event.id !== scan.resourceId) {
-      throw new ConflictException(`This ticket is for ${event.name}`);
+      throw new ConflictException(`This ticket is for ${event.name}`, {
+        errorCode: ErrorCode.WrongEvent,
+      });
     }
     const usedAt = await this.checkIn(ticket, 'code', user, context);
     if (!usedAt) {
@@ -183,6 +197,7 @@ export class TicketsService {
         current.usedAt
           ? `This ticket was already used at ${this.timeOf(current.usedAt)}`
           : `This ticket is ${current.status}`,
+        { errorCode: this.reasonOf(current.status) },
       );
     }
     return {
@@ -191,6 +206,12 @@ export class TicketsService {
       customerName: ticket.booking.user.name,
       usedAt: usedAt,
     };
+  }
+
+  private reasonOf(status: TicketStatus): ErrorCode {
+    return status === TicketStatus.Used
+      ? ErrorCode.TicketUsed
+      : ErrorCode.TicketCancelled;
   }
 
   private async checkIn(

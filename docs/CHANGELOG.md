@@ -6,8 +6,34 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Changed for the website (see ADR 0009)
+
+- Amounts and prices are numbers in every answer, `800` instead of `"800.00"`.
+- `GET /resources` shows only events that are on sale and have not started.
+- An answer has only the fields the page needs. Customers no longer get the email
+  and phone number of the organizer, and `deletedAt` is gone everywhere.
+- An old or broken token is `401` on open pages too. Before, the visitor silently
+  became a stranger and their own seats looked taken.
+- Request limits count by account for people who are logged in, by IP for others.
+  New env variable `RATE_LIMIT_MAX_REQUESTS_PER_IP` (300). Only the login and code
+  routes lead to an automatic block.
+
+### Added for the website
+
+- An event can have up to 5000 seats, before 260. Rows go on with `AA` after `Z`.
+  See ADR 0010.
+- Every error has a `code` that does not change and `fields` for forms.
+- Swagger describes the answer and the errors of every route.
+- `GET /resources/all` for the admin, and the filters `isAvailable` and `time` for
+  the own events.
+- `GET /resources/:id` has `availableSeats` and the name of the organizer.
+- Booking lists have seat numbers, the time left and the last payment. Bookings,
+  tickets, payments and holds have the place of the event.
+
 ### Fixed
 
+- Visitors of the website could block each other: they all share its address.
+- `Retry-After` was missing under that name when the login limit was reached.
 - The whole API stopped answering when 10 or more people held seats, booked or
   paid in the same moment. Each request kept its database connection and waited
   for a second one.

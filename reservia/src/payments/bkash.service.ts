@@ -29,6 +29,7 @@ import { SeatStatus } from '../common/enums/seat-status.enum.js';
 import { TicketStatus } from '../common/enums/ticket-status.enum.js';
 import { MailService } from '../mail/mail.service.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 const MAX_WAITING_PAYMENTS = 3;
 const SOLD = In([TicketStatus.Issued, TicketStatus.Used]);
@@ -64,13 +65,17 @@ export class BkashService {
     user: JwtPayload,
   ): Promise<Payments & { seatsHeld: boolean }> {
     if (!this.number()) {
-      throw new ServiceUnavailableException('bKash payment is not set up');
+      throw new ServiceUnavailableException('bKash payment is not set up', {
+        errorCode: ErrorCode.BkashOff,
+      });
     }
 
     const { paymentId, seatsHeld } = await this.run(async (manager) => {
       const booking = await this.lockBooking(manager, details.bookingId);
       if (booking.user.id !== user.id) {
-        throw new ForbiddenException('You can only pay for your own bookings');
+        throw new ForbiddenException('You can only pay for your own bookings', {
+          errorCode: ErrorCode.NotYours,
+        });
       }
       if (
         booking.status !== BookingStatus.Pending &&
@@ -78,10 +83,14 @@ export class BkashService {
       ) {
         throw new ConflictException(
           `Booking with id ${booking.id} is ${booking.status} and cannot be paid`,
+          { errorCode: ErrorCode.BookingNotPayable },
         );
       }
       if (Number(booking.totalAmount) <= 0) {
-        throw new ConflictException('This booking is free, no money is needed');
+        throw new ConflictException(
+          'This booking is free, no money is needed',
+          { errorCode: ErrorCode.BookingFree },
+        );
       }
       await manager.findOne(Users, {
         where: { id: user.id },
@@ -96,6 +105,7 @@ export class BkashService {
       if (waiting >= MAX_WAITING_PAYMENTS) {
         throw new ConflictException(
           `You already have ${waiting} payments waiting for a check`,
+          { errorCode: ErrorCode.TooManyWaitingPayments },
         );
       }
 
@@ -147,6 +157,7 @@ export class BkashService {
       if (!holds) {
         throw new ConflictException(
           'The seats of this booking are no longer free; reject the payment with moneyReceived and send the money back',
+          { errorCode: ErrorCode.SeatsLost },
         );
       }
       await this.keepSeats(manager, holds, new Date(Date.now() + 60_000));
@@ -435,6 +446,7 @@ export class BkashService {
     ) {
       throw new ConflictException(
         `Payment with id ${payment.id} is ${payment.status}, not ${wanted}`,
+        { errorCode: ErrorCode.PaymentAlreadyChecked },
       );
     }
   }
@@ -451,7 +463,9 @@ export class BkashService {
         failed.code === '23505' &&
         failed.constraint === 'uq_payments_transaction_id'
       ) {
-        throw new ConflictException('This transaction ID was already used');
+        throw new ConflictException('This transaction ID was already used', {
+          errorCode: ErrorCode.TransactionIdUsed,
+        });
       }
       throw error;
     }

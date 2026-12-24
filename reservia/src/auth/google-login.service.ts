@@ -9,6 +9,7 @@ import { GoogleTokenVerifier } from './google-token.verifier.js';
 import { Users } from '../users/entities/users.entity.js';
 import { MailService } from '../mail/mail.service.js';
 import { Role } from '../common/enums/role.enum.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 @Injectable()
 export class GoogleLoginService {
@@ -72,6 +73,7 @@ export class GoogleLoginService {
         if (!profile.googleOwnsEmail || hasOtherGoogle) {
           throw new ConflictException(
             'This email already has an account, please log in with the password',
+            { errorCode: ErrorCode.UsePasswordLogin },
           );
         }
         await manager.update(Users, sameEmail.id, {
@@ -82,7 +84,9 @@ export class GoogleLoginService {
     );
 
     if (!user.isActive) {
-      throw new UnauthorizedException('This account is deactivated');
+      throw new UnauthorizedException('This account is deactivated', {
+        errorCode: ErrorCode.AccountDisabled,
+      });
     }
     if (isNew) {
       void this.mailService.sendWelcome(profile.email, profile.name);

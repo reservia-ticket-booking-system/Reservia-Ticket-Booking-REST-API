@@ -2,28 +2,18 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
 import { IpBlockService } from '../security/ip-block.service.js';
-
-type Totals = { revenue: number; bookings: number; tickets: number };
-type Day = Totals & { date: string };
-type TypeCount = { type: string; tickets: number };
-type StatusCount = { status: string; count: number; amount: number };
-type BusyHour = { weekday: number; hour: number; bookings: number };
-type PricePoint = {
-  id: number;
-  name: string;
-  type: string;
-  price: number;
-  capacity: number;
-  ticketsSold: number;
-};
-type EventRow = {
-  id: number;
-  name: string;
-  startsAt: Date;
-  capacity: number;
-  ticketsSold: number;
-  revenue: number;
-};
+import type {
+  AdminStats,
+  BusyHour,
+  CustomerStats,
+  EventSales,
+  OrganizerStats,
+  PricePoint,
+  SalesDay,
+  SalesTotals,
+  StatusCount,
+  TypeCount,
+} from './responses/stats.response.js';
 
 @Injectable()
 export class StatsService {
@@ -37,7 +27,7 @@ export class StatsService {
     this.timezone = config.get<string>('APP_TIMEZONE', 'Asia/Dhaka');
   }
 
-  async getAdminStats(days: number) {
+  async getAdminStats(days: number): Promise<AdminStats> {
     const [
       salesPerDay,
       previous,
@@ -75,7 +65,10 @@ export class StatsService {
     };
   }
 
-  async getOrganizerStats(organizerId: number, days: number) {
+  async getOrganizerStats(
+    organizerId: number,
+    days: number,
+  ): Promise<OrganizerStats> {
     const [salesPerDay, previous, byType, upcoming, live, busyHours, prices] =
       await Promise.all([
         this.salesPerDay(days, organizerId),
@@ -100,7 +93,7 @@ export class StatsService {
     };
   }
 
-  async getCustomerStats(userId: number) {
+  async getCustomerStats(userId: number): Promise<CustomerStats> {
     const [[totals], ticketsByType] = await Promise.all([
       this.query<{
         upcoming: number;
@@ -140,8 +133,8 @@ export class StatsService {
   private async salesPerDay(
     days: number,
     organizerId: number | null,
-  ): Promise<Day[]> {
-    return await this.query<Day>(
+  ): Promise<SalesDay[]> {
+    return await this.query<SalesDay>(
       `WITH bounds AS (
          SELECT (now() AT TIME ZONE $2)::date AS today
        ), list AS (
@@ -175,8 +168,8 @@ export class StatsService {
   private async previousTotals(
     days: number,
     organizerId: number | null,
-  ): Promise<Totals> {
-    const [row] = await this.query<Totals>(
+  ): Promise<SalesTotals> {
+    const [row] = await this.query<SalesTotals>(
       `WITH bounds AS (
          SELECT (now() AT TIME ZONE $2)::date AS today
        )
@@ -275,8 +268,8 @@ export class StatsService {
   private async events(
     organizerId: number | null,
     upcomingOnly: boolean,
-  ): Promise<EventRow[]> {
-    return await this.query<EventRow>(
+  ): Promise<EventSales[]> {
+    return await this.query<EventSales>(
       `SELECT r.id AS "id",
               r.name AS "name",
               r.starts_at AS "startsAt",
@@ -360,7 +353,7 @@ export class StatsService {
     }
   }
 
-  private sum(days: Day[]): Totals {
+  private sum(days: SalesDay[]): SalesTotals {
     const totals = { revenue: 0, bookings: 0, tickets: 0 };
     for (const day of days) {
       totals.revenue += Math.round(day.revenue * 100);

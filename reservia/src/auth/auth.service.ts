@@ -11,6 +11,7 @@ import { UpdateProfileDto } from './dtos/update-profile.dto.js';
 import { ChangePasswordDto } from './dtos/change-password.dto.js';
 import { EmailVerificationService } from './email-verification.service.js';
 import { GoogleLoginService } from './google-login.service.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 @Injectable()
 export class AuthService {
@@ -53,16 +54,22 @@ export class AuthService {
           minutes: this.loginAttempts.lockMinutes,
         });
       }
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException('Invalid email or password', {
+        errorCode: ErrorCode.WrongLogin,
+      });
     }
     await this.loginAttempts.succeed(loginDto.email, ip);
 
     if (!user.isActive) {
-      throw new UnauthorizedException('This account is deactivated');
+      throw new UnauthorizedException('This account is deactivated', {
+        errorCode: ErrorCode.AccountDisabled,
+      });
     }
 
     if (!user.emailVerifiedAt) {
-      throw new ForbiddenException('Please verify your email first');
+      throw new ForbiddenException('Please verify your email first', {
+        errorCode: ErrorCode.EmailNotVerified,
+      });
     }
 
     return await this.sessionsService.open(user);
@@ -81,12 +88,15 @@ export class AuthService {
     const usr = await this.usersService.getUserById(id);
     const user = await this.usersService.getUserByEmailWithPassword(usr.email);
     if (!user) {
-      throw new UnauthorizedException('This account no longer exists');
+      throw new UnauthorizedException('This account no longer exists', {
+        errorCode: ErrorCode.SessionEnded,
+      });
     }
 
     if (!user.passwordHash) {
       throw new BadRequestException(
         'This account uses Google login; set a password with forgot password',
+        { errorCode: ErrorCode.NoPasswordSet },
       );
     }
 
@@ -95,11 +105,14 @@ export class AuthService {
       user.passwordHash,
     );
     if (!passMatch) {
-      throw new BadRequestException('Current password is incorrect');
+      throw new BadRequestException('Current password is incorrect', {
+        errorCode: ErrorCode.WrongPassword,
+      });
     }
     if (passwords.currentPassword === passwords.newPassword) {
       throw new BadRequestException(
         'newPassword must be different from currentPassword',
+        { errorCode: ErrorCode.SamePassword },
       );
     }
 

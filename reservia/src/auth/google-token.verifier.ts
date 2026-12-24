@@ -6,6 +6,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { OAuth2Client } from 'google-auth-library';
 import type { TokenPayload } from 'google-auth-library';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 export type GoogleProfile = {
   googleId: string;
@@ -25,7 +26,9 @@ export class GoogleTokenVerifier {
 
   async verify(idToken: string): Promise<GoogleProfile> {
     if (!this.clientId) {
-      throw new ServiceUnavailableException('Google login is not set up');
+      throw new ServiceUnavailableException('Google login is not set up', {
+        errorCode: ErrorCode.GoogleLoginOff,
+      });
     }
     let payload: TokenPayload | undefined;
     try {
@@ -35,10 +38,14 @@ export class GoogleTokenVerifier {
       });
       payload = ticket.getPayload();
     } catch {
-      throw new UnauthorizedException('Google login failed');
+      throw new UnauthorizedException('Google login failed', {
+        errorCode: ErrorCode.GoogleLoginFailed,
+      });
     }
     if (!payload?.email || !payload.email_verified) {
-      throw new UnauthorizedException('Google did not confirm this email');
+      throw new UnauthorizedException('Google did not confirm this email', {
+        errorCode: ErrorCode.GoogleLoginFailed,
+      });
     }
     const email = payload.email.toLowerCase();
     return {

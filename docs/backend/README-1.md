@@ -239,7 +239,7 @@ The two many-to-many relationships satisfy the course guide's request for at lea
 | starts_at | timestamptz | NOT NULL |
 | ends_at | timestamptz | NOT NULL, CHECK `ends_at > starts_at` |
 | seats_per_row | int | NOT NULL, default `10`, CHECK `> 0` |
-| capacity | int | NOT NULL, CHECK `> 0`, max `260`; always equals the number of seat rows |
+| capacity | int | NOT NULL, CHECK `> 0`, max `5000`; always equals the number of seat rows |
 | price_per_ticket | numeric(10,2) | NOT NULL, CHECK `>= 0` |
 | is_available | boolean | NOT NULL, default `true`; `false` closes sales |
 | created_at / updated_at | timestamptz | NOT NULL |
@@ -247,7 +247,7 @@ The two many-to-many relationships satisfy the course guide's request for at lea
 
 Indexes: `(organizer_id)`, `(location_id)`, `(starts_at)`, `(type)`.
 
-`capacity` max 260 keeps seat rows within `A`–`Z` (26 rows × up to 10 seats per row at the default).
+`capacity` max 5000. Rows are `A`–`Z`, then `AA`–`ZZ` (ADR 0010).
 
 #### Table 4: `seats` (Walid)
 
@@ -1206,7 +1206,7 @@ The report follows the course guide's seven parts:
 | D1 | A resource is a scheduled offering with `starts_at` and `ends_at` | Without a date, a seat sold once could never be sold for a later show. |
 | D2 | Seat `status` holds only `available` / `blocked`; held and sold are calculated | Storing "reserved" on the seat duplicates `seat_holds` and goes stale when a hold expires. |
 | D3 | UNIQUE `(resource_id, seat_number)` on seats | Prevents two "A1" seats in one resource. |
-| D4 | `capacity` maintained by the server, equal to the seat count; max 260 | Prevents capacity and real seats from disagreeing; keeps rows within A–Z. |
+| D4 | `capacity` maintained by the server, equal to the seat count; max 5000 | Prevents capacity and real seats from disagreeing. |
 | D5 | Three roles: `admin`, `organizer`, `customer` | Organizers own events, which allows real ownership checks (403) beyond the course minimum of two roles. |
 | D6 | Partial unique indexes on active holds and valid tickets | The database itself stops double holding and double selling, even under concurrent requests. |
 | D7 | 404 / 409 instead of 400 for "not found" and "conflict" | Required by the course guide's minimum requirements. |

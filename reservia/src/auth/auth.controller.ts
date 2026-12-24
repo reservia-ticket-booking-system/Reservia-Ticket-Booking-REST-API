@@ -30,10 +30,17 @@ import { LoginDto } from './dtos/login.dto.js';
 import { UpdateProfileDto } from './dtos/update-profile.dto.js';
 import { ChangePasswordDto } from './dtos/change-password.dto.js';
 import { Users } from '../users/entities/users.entity.js';
+import { IgnoreBadLogin } from '../common/decorators/ignore-bad-login.decorator.js';
 import { Public } from '../common/decorators/public.decorator.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import type { JwtPayload } from './jwt.strategy.js';
 import { StrictRateLimit } from '../security/strict-rate-limit.decorator.js';
+import {
+  Returns,
+  ReturnsMessage,
+} from '../common/decorators/returns.decorator.js';
+import { AccessToken } from './responses/access-token.response.js';
+import { UserResponse } from '../users/responses/user.response.js';
 
 @Controller('auth')
 export class AuthController {
@@ -44,15 +51,19 @@ export class AuthController {
     private readonly sessionsService: SessionsService,
   ) {}
 
+  @Returns(UserResponse)
   @StrictRateLimit()
   @Public()
+  @IgnoreBadLogin()
   @Post('register')
   async register(@Body() user: RegisterDto): Promise<Users> {
     return await this.emailVerificationService.register(user);
   }
 
+  @Returns(AccessToken)
   @StrictRateLimit()
   @Public()
+  @IgnoreBadLogin()
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
@@ -66,7 +77,9 @@ export class AuthController {
     );
   }
 
+  @Returns(AccessToken)
   @Public()
+  @IgnoreBadLogin()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(
@@ -84,7 +97,9 @@ export class AuthController {
     }
   }
 
+  @ReturnsMessage()
   @Public()
+  @IgnoreBadLogin()
   @Post('logout')
   @HttpCode(HttpStatus.OK)
   async logout(
@@ -100,6 +115,7 @@ export class AuthController {
     return 'Logged out';
   }
 
+  @ReturnsMessage()
   @Post('logout-all')
   @HttpCode(HttpStatus.OK)
   async logoutAll(
@@ -111,8 +127,10 @@ export class AuthController {
     return 'Logged out on every device';
   }
 
+  @Returns(AccessToken)
   @StrictRateLimit()
   @Public()
+  @IgnoreBadLogin()
   @Post('verify-email')
   @HttpCode(HttpStatus.OK)
   async verifyEmail(
@@ -125,16 +143,20 @@ export class AuthController {
     );
   }
 
+  @ReturnsMessage()
   @StrictRateLimit()
   @Public()
+  @IgnoreBadLogin()
   @Post('resend-code')
   @HttpCode(HttpStatus.OK)
   resendCode(@Body() body: ForgotPasswordDto): string {
     return this.emailVerificationService.resend(body.email);
   }
 
+  @Returns(AccessToken)
   @StrictRateLimit()
   @Public()
+  @IgnoreBadLogin()
   @Post('google')
   @HttpCode(HttpStatus.OK)
   async loginWithGoogle(
@@ -147,16 +169,20 @@ export class AuthController {
     );
   }
 
+  @ReturnsMessage()
   @StrictRateLimit()
   @Public()
+  @IgnoreBadLogin()
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
   forgotPassword(@Body() body: ForgotPasswordDto): string {
     return this.passwordResetService.requestReset(body.email);
   }
 
+  @ReturnsMessage()
   @StrictRateLimit()
   @Public()
+  @IgnoreBadLogin()
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
   async resetPassword(
@@ -170,11 +196,13 @@ export class AuthController {
     );
   }
 
+  @Returns(UserResponse)
   @Get('me')
   async getProfile(@CurrentUser() user: JwtPayload): Promise<Users> {
     return await this.authService.getProfile(user.id);
   }
 
+  @Returns(UserResponse)
   @Patch('me')
   async updateProfile(
     @CurrentUser() user: JwtPayload,
@@ -183,6 +211,7 @@ export class AuthController {
     return await this.authService.updateProfile(user.id, profile);
   }
 
+  @ReturnsMessage()
   @StrictRateLimit()
   @Patch('change-password')
   async changePassword(

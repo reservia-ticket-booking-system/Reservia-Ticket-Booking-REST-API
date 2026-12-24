@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHmac, timingSafeEqual } from 'crypto';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 export const STEP_SECONDS = 30;
 const PATTERN = /^RSV1\.([A-Z0-9-]{4,30})\.(\d{1,12})\.([\w-]{22})$/;
@@ -37,11 +38,14 @@ export class TicketCode {
         Buffer.from(this.sign(ticketNumber, Number(step))),
       )
     ) {
-      throw new BadRequestException('This is not a Reservia ticket');
+      throw new BadRequestException('This is not a Reservia ticket', {
+        errorCode: ErrorCode.NotATicket,
+      });
     }
     if (Math.abs(this.stepAt(now) - Number(step)) > 1) {
       throw new ConflictException(
         'This code is old, it may be a screenshot; ask to open the ticket again',
+        { errorCode: ErrorCode.TicketCodeOld },
       );
     }
     return ticketNumber;

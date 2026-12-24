@@ -13,17 +13,24 @@ import { Roles } from '../common/decorators/roles.decorator.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Role } from '../common/enums/role.enum.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
+import {
+  Returns,
+  ReturnsList,
+} from '../common/decorators/returns.decorator.js';
+import { IpBlockResponse, UnblockedIp } from './responses/ip-block.response.js';
 
 @Controller('security')
 @Roles(Role.Admin)
 export class SecurityController {
   constructor(private readonly ipBlocks: IpBlockService) {}
 
+  @ReturnsList(IpBlockResponse)
   @Get('ip-blocks')
   async listBlocks(): Promise<IpBlock[]> {
     return await this.ipBlocks.list();
   }
 
+  @Returns(IpBlockResponse)
   @Post('ip-blocks')
   async blockIp(
     @Body() body: BlockIpDto,
@@ -37,6 +44,7 @@ export class SecurityController {
     );
   }
 
+  @Returns(UnblockedIp)
   @Delete('ip-blocks/:ip')
   async unblockIp(@Param('ip') ip: string): Promise<{ ip: string }> {
     const removed = await this.ipBlocks.unblock(ip);

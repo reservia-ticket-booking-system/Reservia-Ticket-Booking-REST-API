@@ -6,6 +6,12 @@ import type { JwtPayload } from '../auth/jwt.strategy.js';
 import { StatsQueryDto } from './dtos/stats-query.dto.js';
 import { StatsCache } from './stats-cache.service.js';
 import { StatsService } from './stats.service.js';
+import { Returns } from '../common/decorators/returns.decorator.js';
+import {
+  AdminStats,
+  CustomerStats,
+  OrganizerStats,
+} from './responses/stats.response.js';
 
 @Controller('stats')
 export class StatsController {
@@ -14,6 +20,7 @@ export class StatsController {
     private readonly cache: StatsCache,
   ) {}
 
+  @Returns(AdminStats)
   @Get('admin')
   @Roles(Role.Admin)
   async getAdminStats(@Query() query: StatsQueryDto) {
@@ -23,6 +30,7 @@ export class StatsController {
     );
   }
 
+  @Returns(OrganizerStats)
   @Get('organizer')
   @Roles(Role.Organizer)
   async getOrganizerStats(
@@ -35,6 +43,7 @@ export class StatsController {
     );
   }
 
+  @Returns(CustomerStats)
   @Get('me')
   @Roles(Role.Customer)
   async getMyStats(@CurrentUser() user: JwtPayload) {

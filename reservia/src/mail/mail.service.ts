@@ -48,13 +48,13 @@ export class MailService implements OnApplicationShutdown {
     const text =
       `Hello ${mail.name},\n\n` +
       `Your booking #${mail.bookingId} for ${mail.resourceName} (${startsAt}) is confirmed.\n` +
-      `Amount paid: ${mail.amount}\n` +
+      `Amount paid: ${this.money(mail.amount)}\n` +
       `Ticket numbers: ${mail.ticketNumbers.join(', ')}\n\n` +
       `Open My tickets on your phone at the entrance and show the code there.\n\nReservia`;
     const html =
       `<p>Hello ${this.escape(mail.name)},</p>` +
       `<p>Your booking <b>#${mail.bookingId}</b> for <b>${this.escape(mail.resourceName)}</b> (${startsAt}) is confirmed.</p>` +
-      `<p>Amount paid: <b>${mail.amount}</b></p>` +
+      `<p>Amount paid: <b>${this.money(mail.amount)}</b></p>` +
       `<p>Ticket numbers:</p><ul>` +
       mail.ticketNumbers.map((number) => `<li>${number}</li>`).join('') +
       `</ul><p>Open My tickets on your phone at the entrance and show the code there.</p><p>Reservia</p>`;
@@ -68,8 +68,8 @@ export class MailService implements OnApplicationShutdown {
     const subject = `Reservia booking #${mail.bookingId} cancelled`;
     const refundLine = mail.refunded
       ? mail.refundLater
-        ? `A full refund of ${mail.amount} will be sent to your bKash number.`
-        : `A full refund of ${mail.amount} has been issued.`
+        ? `A full refund of ${this.money(mail.amount)} will be sent to your bKash number.`
+        : `A full refund of ${this.money(mail.amount)} has been issued.`
       : 'No payment was taken for this booking.';
     const ticketLine =
       mail.ticketNumbers.length > 0
@@ -110,7 +110,7 @@ export class MailService implements OnApplicationShutdown {
       ? 'The seats are kept until you decide or the time runs out.'
       : 'The seats could not be kept, the money may have to go back.';
     const lines = [
-      `Booking #${mail.bookingId}: ${mail.amount} taka by bKash.`,
+      `Booking #${mail.bookingId}: ${this.money(mail.amount)} taka by bKash.`,
       `Transaction ID: ${mail.transactionId}`,
       `Sender: ${mail.senderNumber}`,
       seats,
@@ -133,7 +133,7 @@ export class MailService implements OnApplicationShutdown {
     refund: boolean;
   }): Promise<void> {
     const next = mail.refund
-      ? `The booking is cancelled and ${mail.amount} taka will be sent back to your bKash number.`
+      ? `The booking is cancelled and ${this.money(mail.amount)} taka will be sent back to your bKash number.`
       : 'Check the transaction ID and send it again from your booking.';
     const lines = [
       `Hello ${mail.name},`,
@@ -213,6 +213,10 @@ export class MailService implements OnApplicationShutdown {
     if (!sent && this.configService.get<string>('NODE_ENV') === 'development') {
       this.logger.warn(`Development only, reset link: ${mail.link}`);
     }
+  }
+
+  private money(amount: number | string): string {
+    return Number(amount).toFixed(2);
   }
 
   private async send(

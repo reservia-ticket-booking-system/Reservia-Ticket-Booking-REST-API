@@ -9,7 +9,12 @@ import type { Locations } from '../locations/entities/locations.entity.js';
 import { CreateResourceDto } from './dtos/create-resource.dto.js';
 import { ReplaceResourceDto } from './dtos/replace-resource.dto.js';
 import { UpdateResourceDto } from './dtos/update-resource.dto.js';
+import { OwnResourceQueryDto } from './dtos/own-resource-query.dto.js';
 import { ResourceQueryDto } from './dtos/resource-query.dto.js';
+import type {
+  SeatMapResponse,
+  SeatMapSeat,
+} from './responses/seat-map.response.js';
 import { LocationsService } from '../locations/locations.service.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
 import { Role } from '../common/enums/role.enum.js';
@@ -20,19 +25,16 @@ import { HoldStatus } from '../common/enums/hold-status.enum.js';
 import { BookingStatus } from '../common/enums/booking-status.enum.js';
 import { TicketStatus } from '../common/enums/ticket-status.enum.js';
 import { ResourceSort } from '../common/enums/resource-sort.enum.js';
+import { ResourceTime } from '../common/enums/resource-time.enum.js';
 import { SeatAvailability } from '../common/enums/seat-availability.enum.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
+import { MAX_ROWS, inSeatOrder, rowName } from '../seats/seat-rows.js';
 
 export type ResourceListItem = Resources & { availableSeats: number };
 
-export type SeatMapSeat = {
-  id: number;
-  seatNumber: string;
-  rowLetter: string;
-  columnNumber: number;
-  isAccessible: boolean;
-  availability: SeatAvailability;
-  holdId?: number;
-  remainingSeconds?: number;
+type ResourcePage = {
+  data: ResourceListItem[];
+  meta: { page: number; limit: number; total: number; totalPages: number };
 };
 
 type SeatRow = Pick<
@@ -56,16 +58,20 @@ export class ResourcesService {
     private readonly posterStorage: PosterStorage,
   ) {}
 
-  async createResource(resource: CreateResourceDto,user: JwtPayload,): Promise<Resources> {
+  async createResource(resource: CreateResourceDto,user: JwtPayload,): Promise<ResourceListItem> {
+    let resourceId: number;
     if (resource.startsAt <= new Date()) {
-      throw new BadRequestException('startsAt must be in the future');
+      throw new BadRequestException('startsAt must be in the future', {
+        errorCode: ErrorCode.StartInPast,
+      });
     }
     this.checkDates(resource.startsAt, resource.endsAt);
 
     const seatsPerRow = resource.seatsPerRow ?? 10;
-    if (Math.ceil(resource.capacity / seatsPerRow) > 26) {
+    if (Math.ceil(resource.capacity / seatsPerRow) > MAX_ROWS) {
       throw new BadRequestException(
         'Put more seats in each row or lower the capacity.',
+        { errorCode: ErrorCode.TooManyRows },
       );
     }
 
@@ -73,6 +79,7 @@ export class ResourcesService {
     if (!location.isActive) {
       throw new ConflictException(
         `Location with id ${location.id} is not active`,
+        { errorCode: ErrorCode.LocationNotActive },
       );
     }
 
@@ -88,22 +95,20 @@ export class ResourcesService {
       });
       const savedResource = await queryRunner.manager.save(resourceEntity);
 
-      const seats: Seats[] = [];
-      for (let i = 0; i < resource.capacity; i++) {
-        const rowLetter = String.fromCharCode(65 + Math.floor(i / seatsPerRow));
+      const seats = Array.from({ length: resource.capacity }, (_, i) => {
+        const rowLetter = rowName(Math.floor(i / seatsPerRow));
         const columnNumber = (i % seatsPerRow) + 1;
-        seats.push(queryRunner.manager.create(Seats, 
-          {resource: savedResource,
-            seatNumber: `${rowLetter}${columnNumber}`,
-            rowLetter: rowLetter,
-            columnNumber: columnNumber,
-          }),
-        );
-      }
-      await queryRunner.manager.save(seats);
+        return {
+          resource: { id: savedResource.id },
+          seatNumber: `${rowLetter}${columnNumber}`,
+          rowLetter: rowLetter,
+          columnNumber: columnNumber,
+        };
+      });
+      await queryRunner.manager.insert(Seats, seats);
 
       await queryRunner.commitTransaction();
-      return savedResource;
+      resourceId = savedResource.id;
     } catch (error) {
       if (queryRunner.isTransactionActive) {
         await queryRunner.rollbackTransaction();
@@ -112,15 +117,43 @@ export class ResourcesService {
     } finally {
       await queryRunner.release();
     }
+    return await this.getResourceDetails(resourceId);
+  }
+
+  async getOpenResources(query: ResourceQueryDto): Promise<ResourcePage> {
+    return await this.findPage(query, (list) => {
+      list
+        .andWhere('resource.isAvailable = true')
+        .andWhere('resource.startsAt > now()');
+    });
   }
 
   async getAllResources(
-    query: ResourceQueryDto,
+    query: OwnResourceQueryDto,
     organizerId?: number,
-  ): Promise<{
-    data: ResourceListItem[];
-    meta: { page: number; limit: number; total: number; totalPages: number };
-  }> {
+  ): Promise<ResourcePage> {
+    return await this.findPage(query, (list) => {
+      if (organizerId) {
+        list.andWhere('resource.organizer = :organizerId', { organizerId });
+      }
+      if (query.isAvailable !== undefined) {
+        list.andWhere('resource.isAvailable = :isAvailable', {
+          isAvailable: query.isAvailable,
+        });
+      }
+      if (query.time === ResourceTime.Upcoming) {
+        list.andWhere('resource.endsAt > now()');
+      }
+      if (query.time === ResourceTime.Past) {
+        list.andWhere('resource.endsAt <= now()');
+      }
+    });
+  }
+
+  private async findPage(
+    query: ResourceQueryDto,
+    narrow: (list: SelectQueryBuilder<Resources>) => void,
+  ): Promise<ResourcePage> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
     if (
@@ -128,15 +161,13 @@ export class ResourcesService {
       query.maxPrice !== undefined &&
       query.minPrice > query.maxPrice
     ) {
-      throw new BadRequestException('minPrice cannot be more than maxPrice');
+      throw new BadRequestException('minPrice cannot be more than maxPrice', {
+        errorCode: ErrorCode.WrongPriceRange,
+      });
     }
 
-    const list = this.resourcesRepo
-      .createQueryBuilder('resource')
-      .leftJoinAndSelect('resource.location', 'location');
-    if (organizerId) {
-      list.andWhere('resource.organizer = :organizerId', { organizerId });
-    }
+    const list = this.withPlaceAndOrganizer();
+    narrow(list);
     if (query.type) {
       list.andWhere('resource.type = :type', { type: query.type });
     }
@@ -192,6 +223,14 @@ export class ResourcesService {
     };
   }
 
+  private withPlaceAndOrganizer(): SelectQueryBuilder<Resources> {
+    return this.resourcesRepo
+      .createQueryBuilder('resource')
+      .leftJoinAndSelect('resource.location', 'location')
+      .leftJoin('resource.organizer', 'organizer')
+      .addSelect(['organizer.id', 'organizer.name']);
+  }
+
   private sortList(
     list: SelectQueryBuilder<Resources>,
     sort: ResourceSort,
@@ -232,19 +271,24 @@ export class ResourcesService {
       return new Map();
     }
     const rows: { id: number; free: number }[] = await this.dataSource.query(
-      `SELECT s.resource_id AS "id", COUNT(*)::int AS "free"
-       FROM seats s
-       WHERE s.resource_id = ANY($1::int[])
-         AND s.status <> 'blocked'
-         AND NOT EXISTS (
-           SELECT 1 FROM tickets t
-           WHERE t.seat_id = s.id AND t.status IN ('issued', 'used')
-         )
-         AND NOT EXISTS (
-           SELECT 1 FROM seat_holds h
-           WHERE h.seat_id = s.id AND h.status = 'active' AND h.expires_at > now()
-         )
-       GROUP BY s.resource_id`,
+      `SELECT r.id AS "id", (r.capacity - COUNT(taken.seat_id))::int AS "free"
+       FROM resources r
+       LEFT JOIN (
+         SELECT s.resource_id, s.id AS seat_id
+         FROM seats s
+         WHERE s.resource_id = ANY($1::int[]) AND s.status = 'blocked'
+         UNION
+         SELECT b.resource_id, t.seat_id
+         FROM bookings b JOIN tickets t ON t.booking_id = b.id
+         WHERE b.resource_id = ANY($1::int[]) AND t.status IN ('issued', 'used')
+         UNION
+         SELECT s.resource_id, h.seat_id
+         FROM seat_holds h JOIN seats s ON s.id = h.seat_id
+         WHERE h.status = 'active' AND h.expires_at > now()
+           AND s.resource_id = ANY($1::int[])
+       ) taken ON taken.resource_id = r.id
+       WHERE r.id = ANY($1::int[])
+       GROUP BY r.id`,
       [ids],
     );
     return new Map(rows.map((row) => [row.id, row.free]));
@@ -269,16 +313,14 @@ export class ResourcesService {
        LEFT JOIN seat_holds h
          ON h.seat_id = s.id AND h.status = 'active' AND h.expires_at > now()
        WHERE s.resource_id = $1
-       ORDER BY s.row_letter, s.column_number`,
+       ORDER BY ${inSeatOrder('s')}`,
       [resourceId],
     );
   }
 
   async getResourceById(id: number): Promise<Resources> {
-    const resource = await this.resourcesRepo
-      .createQueryBuilder('resource')
+    const resource = await this.withPlaceAndOrganizer()
       .addSelect('resource.description')
-      .leftJoinAndSelect('resource.location', 'location')
       .where('resource.id = :id', { id: id })
       .getOne();
     if (!resource) {
@@ -287,23 +329,18 @@ export class ResourcesService {
     return resource;
   }
 
-  async getSeatMap(id: number,user?: JwtPayload | null,): Promise<{
-    resource: {
-      id: number;
-      name: string;
-      startsAt: Date;
-      pricePerTicket: number;
-      capacity: number;
-      location: string;
-    };
-    summary: {
-      available: number;
-      heldByYou: number;
-      unavailable: number;
-      blocked: number;
-    };
-    seats: SeatMapSeat[];
-  }> {
+  async getResourceDetails(id: number): Promise<ResourceListItem> {
+    const [resource, freeSeats] = await Promise.all([
+      this.getResourceById(id),
+      this.countFreeSeats([id]),
+    ]);
+    return Object.assign(resource, { availableSeats: freeSeats.get(id) ?? 0 });
+  }
+
+  async getSeatMap(
+    id: number,
+    user?: JwtPayload | null,
+  ): Promise<SeatMapResponse> {
     const [resource, rows] = await Promise.all([
       this.getResourceById(id),
       this.loadSeats(id),
@@ -379,7 +416,9 @@ export class ResourcesService {
     user: JwtPayload,
   ): Promise<string> {
     if (Object.keys(resource).length === 0) {
-      throw new BadRequestException('Nothing to update');
+      throw new BadRequestException('Nothing to update', {
+        errorCode: ErrorCode.NothingToChange,
+      });
     }
     const oldResource = await this.getOwnedResource(id, user);
     await this.checkLockedFields(oldResource, resource);
@@ -403,10 +442,12 @@ export class ResourcesService {
     id: number,
     image: Buffer | undefined,
     user: JwtPayload,
-  ): Promise<Resources> {
+  ): Promise<ResourceListItem> {
     const resource = await this.getOwnedResource(id, user);
     if (!image?.length) {
-      throw new BadRequestException('Send the image in the field "poster"');
+      throw new BadRequestException('Send the image in the field "poster"', {
+        errorCode: ErrorCode.PosterMissing,
+      });
     }
     const posterUrl = await this.posterStorage.save(image);
     try {
@@ -416,7 +457,7 @@ export class ResourcesService {
       throw error;
     }
     await this.posterStorage.remove(resource.posterUrl);
-    return await this.getResourceById(id);
+    return await this.getResourceDetails(id);
   }
 
   async deletePoster(id: number, user: JwtPayload): Promise<string> {
@@ -442,6 +483,7 @@ export class ResourcesService {
     if (activeHolds > 0) {
       throw new ConflictException(
         `Resource with id ${id} has ${activeHolds} active hold(s) and cannot be deleted; set isAvailable to false instead`,
+        { errorCode: ErrorCode.ResourceHasHolds },
       );
     }
 
@@ -451,6 +493,7 @@ export class ResourcesService {
     if (bookings > 0) {
       throw new ConflictException(
         `Resource with id ${id} has ${bookings} booking(s) and cannot be deleted; set isAvailable to false instead`,
+        { errorCode: ErrorCode.ResourceHasBookings },
       );
     }
 
@@ -474,7 +517,9 @@ export class ResourcesService {
       throw new NotFoundException(`Resource with id ${id} not found`);
     }
     if (user.role !== Role.Admin && resource.organizer.id !== user.id) {
-      throw new ForbiddenException('You can only change your own resources');
+      throw new ForbiddenException('You can only change your own resources', {
+        errorCode: ErrorCode.NotYours,
+      });
     }
     return resource;
   }
@@ -511,6 +556,7 @@ export class ResourcesService {
     if (bookings > 0) {
       throw new ConflictException(
         `Resource with id ${oldResource.id} has bookings; startsAt, endsAt, locationId and pricePerTicket cannot change`,
+        { errorCode: ErrorCode.ResourceHasBookings },
       );
     }
   }
@@ -522,7 +568,9 @@ export class ResourcesService {
     const changed =
       startsAt.getTime() !== new Date(oldResource.startsAt).getTime();
     if (changed && startsAt <= new Date()) {
-      throw new BadRequestException('startsAt must be in the future');
+      throw new BadRequestException('startsAt must be in the future', {
+        errorCode: ErrorCode.StartInPast,
+      });
     }
   }
 
@@ -537,12 +585,17 @@ export class ResourcesService {
     if (!location.isActive) {
       throw new ConflictException(
         `Location with id ${location.id} is not active`,
+        { errorCode: ErrorCode.LocationNotActive },
       );
     }
     return location;
   }
 
   private checkDates(startsAt: Date, endsAt: Date): void {
-    if (endsAt <= startsAt) {throw new BadRequestException('endsAt must be after startsAt');}
+    if (endsAt <= startsAt) {
+      throw new BadRequestException('endsAt must be after startsAt', {
+        errorCode: ErrorCode.EndBeforeStart,
+      });
+    }
   }
 }

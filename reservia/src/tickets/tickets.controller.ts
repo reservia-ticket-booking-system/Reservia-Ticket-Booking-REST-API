@@ -11,11 +11,23 @@ import { SkipAudit } from '../audit/skip-audit.decorator.js';
 import { AuditInfo } from '../audit/audit-context.decorator.js';
 import type { AuditContext } from '../audit/audit-context.decorator.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
+import {
+  Returns,
+  ReturnsMessage,
+  ReturnsPage,
+} from '../common/decorators/returns.decorator.js';
+import {
+  ScanResponse,
+  TicketCodeKey,
+  TicketDetails,
+  TicketRow,
+} from './responses/ticket.response.js';
 
 @Controller('tickets')
 export class TicketsController {
   constructor(private readonly ticketsService: TicketsService) {}
 
+  @ReturnsPage(TicketRow)
   @Get('me')
   @Roles(Role.Customer)
   async getMyTickets(
@@ -24,6 +36,7 @@ export class TicketsController {
   ) {
     return await this.ticketsService.getMyTickets(query, user);}
 
+  @Returns(TicketDetails)
   @Get('number/:ticketNumber')
   @Roles(Role.Customer, Role.Organizer, Role.Admin)
   async getTicketByNumber(
@@ -32,6 +45,7 @@ export class TicketsController {
   ): Promise<Tickets> {
     return await this.ticketsService.getTicketByNumber(ticketNumber, user);}
 
+  @Returns(TicketCodeKey)
   @Get(':id/code-key')
   @Roles(Role.Customer)
   async getCodeKey(
@@ -41,6 +55,7 @@ export class TicketsController {
     return await this.ticketsService.getCodeKey(id, user);
   }
 
+  @Returns(ScanResponse)
   @Post('scan')
   @HttpCode(HttpStatus.OK)
   @Roles(Role.Organizer, Role.Admin)
@@ -53,6 +68,7 @@ export class TicketsController {
     return await this.ticketsService.scanTicket(scan, user, context);
   }
 
+  @ReturnsMessage()
   @Patch(':id/use')
   @Roles(Role.Organizer, Role.Admin)
   @SkipAudit()

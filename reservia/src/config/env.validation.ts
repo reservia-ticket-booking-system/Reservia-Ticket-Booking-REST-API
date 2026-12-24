@@ -77,6 +77,7 @@ export const envValidationSchema = Joi.object({
 
   RATE_LIMIT_TTL_SECONDS: Joi.number().integer().min(1).default(60),
   RATE_LIMIT_MAX_REQUESTS: Joi.number().integer().min(1).default(100),
+  RATE_LIMIT_MAX_REQUESTS_PER_IP: Joi.number().integer().min(1).default(300),
   RATE_LIMIT_AUTH_TTL_SECONDS: Joi.number().integer().min(1).default(60),
   RATE_LIMIT_AUTH_MAX_REQUESTS: Joi.number().integer().min(1).default(10),
 

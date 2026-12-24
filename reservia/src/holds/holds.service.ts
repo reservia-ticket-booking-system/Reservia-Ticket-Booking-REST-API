@@ -18,6 +18,10 @@ import { SeatStatus } from '../common/enums/seat-status.enum.js';
 import { TicketStatus } from '../common/enums/ticket-status.enum.js';
 import { Role } from '../common/enums/role.enum.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
+import { secondsUntil } from '../common/seconds-until.js';
+
+export type HoldWithTimer = SeatHolds & { remainingSeconds: number };
 
 @Injectable()
 export class HoldsService {
@@ -27,7 +31,7 @@ export class HoldsService {
     private readonly dataSource: DataSource,
     private readonly configService: ConfigService,
   ) {}
-  async createHold(hold: CreateHoldDto, userId: number): Promise<SeatHolds> {
+  async createHold(hold: CreateHoldDto, userId: number): Promise<HoldWithTimer> {
     let holdId: number;
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
@@ -63,14 +67,20 @@ export class HoldsService {
 
       const resource = seat.resource;
       if (resource.deletedAt || !resource.isAvailable) {
-        throw new ConflictException('This resource is not open for booking');
+        throw new ConflictException('This resource is not open for booking', {
+          errorCode: ErrorCode.ResourceNotOpen,
+        });
       }
       if (new Date(resource.startsAt) <= new Date()) {
-        throw new ConflictException('This resource has already started');
+        throw new ConflictException('This resource has already started', {
+          errorCode: ErrorCode.ResourceStarted,
+        });
       }
 
       if (seat.status === SeatStatus.Blocked) {
-        throw new ConflictException(`Seat ${seat.seatNumber} is blocked`);
+        throw new ConflictException(`Seat ${seat.seatNumber} is blocked`, {
+          errorCode: ErrorCode.SeatBlocked,
+        });
       }
       const activeHold = await queryRunner.manager.findOne(SeatHolds, {
         where: {
@@ -80,7 +90,9 @@ export class HoldsService {
         },
       });
       if (activeHold) {
-        throw new ConflictException(`Seat ${seat.seatNumber} is already held`);
+        throw new ConflictException(`Seat ${seat.seatNumber} is already held`, {
+          errorCode: ErrorCode.SeatHeld,
+        });
       }
       const soldTicket = await queryRunner.manager.findOne(Tickets, {
         where: {
@@ -89,7 +101,9 @@ export class HoldsService {
         },
       });
       if (soldTicket) {
-        throw new ConflictException(`Seat ${seat.seatNumber} is already sold`);
+        throw new ConflictException(`Seat ${seat.seatNumber} is already sold`, {
+          errorCode: ErrorCode.SeatSold,
+        });
       }
 
       const maxSeats = Number(
@@ -112,6 +126,7 @@ export class HoldsService {
       if (myHolds + myTickets >= maxSeats) {
         throw new ConflictException(
           `You can hold at most ${maxSeats} seats for this resource`,
+          { errorCode: ErrorCode.SeatLimit },
         );
       }
 
@@ -134,7 +149,7 @@ export class HoldsService {
     } finally {
       await queryRunner.release();
     }
-    return await this.findHold(holdId);
+    return this.withTimer(await this.findHold(holdId));
   }
 
   async getMyActiveHolds(userId: number) {
@@ -142,17 +157,14 @@ export class HoldsService {
       where: {user: { id: userId },status: HoldStatus.Active,
         expiresAt: MoreThan(new Date()),
       },
-      relations: { seat: { resource: true } },
+      relations: { seat: { resource: { location: true } } },
       order: { expiresAt: 'ASC' },
     });
-    return holds.map((hold) => ({
-      ...hold,
-      remainingSeconds: this.remainingSeconds(hold.expiresAt),
-    }));
+    return holds.map((hold) => this.withTimer(hold));
   }
 
   async getAllHolds(query: HoldQueryDto): Promise<{
-    data: SeatHolds[];
+    data: HoldWithTimer[];
     meta: { page: number; limit: number; total: number; totalPages: number };
   }> {
     const page = query.page ?? 1;
@@ -171,22 +183,22 @@ export class HoldsService {
 
     const [data, total] = await this.holdsRepo.findAndCount({
       where: where,
-      relations: { user: true, seat: { resource: true } },
+      relations: { user: true, seat: { resource: { location: true } } },
       order: { id: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,
     });
 
     return {
-      data: data,
+      data: data.map((hold) => this.withTimer(hold)),
       meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };
   }
 
-  async getHoldById(id: number, user: JwtPayload): Promise<SeatHolds> {
+  async getHoldById(id: number, user: JwtPayload): Promise<HoldWithTimer> {
     const hold = await this.findHold(id);
     this.checkOwner(hold, user);
-    return hold;
+    return this.withTimer(hold);
   }
 
   async releaseHold(id: number, user: JwtPayload): Promise<string> {
@@ -194,10 +206,15 @@ export class HoldsService {
     this.checkOwner(hold, user);
 
     if (hold.bookingId){
-      throw new ConflictException('This hold belongs to a booking; cancel or delete the booking instead');
+      throw new ConflictException(
+        'This hold belongs to a booking; cancel or delete the booking instead',
+        { errorCode: ErrorCode.HoldInBooking },
+      );
     }
     if (hold.status !== HoldStatus.Active ||new Date(hold.expiresAt) <= new Date()) {
-      throw new ConflictException('Only an active hold can be released');
+      throw new ConflictException('Only an active hold can be released', {
+        errorCode: ErrorCode.HoldEnded,
+      });
     }
 
     const released = await this.holdsRepo.update(
@@ -205,7 +222,9 @@ export class HoldsService {
       { status: HoldStatus.Cancelled },
     );
     if (!released.affected) {
-      throw new ConflictException('Only an active hold can be released');
+      throw new ConflictException('Only an active hold can be released', {
+        errorCode: ErrorCode.HoldEnded,
+      });
     }
     return `Hold with id ${id} released`;
   }
@@ -213,7 +232,7 @@ export class HoldsService {
   private async findHold(id: number):Promise<SeatHolds> {
     const hold = await this.holdsRepo.findOne({
       where: { id: id },
-      relations: { user: true, seat: { resource: true } },
+      relations: { user: true, seat: { resource: { location: true } } },
     });
     if (!hold) {
       throw new NotFoundException(`Hold with id ${id} not found`);
@@ -223,12 +242,17 @@ export class HoldsService {
 
   private checkOwner(hold: SeatHolds, user: JwtPayload): void {
     if (user.role !== Role.Admin && hold.user.id !== user.id) {
-      throw new ForbiddenException('You can only access your own holds');
+      throw new ForbiddenException('You can only access your own holds', {
+        errorCode: ErrorCode.NotYours,
+      });
     }
   }
 
-  private remainingSeconds(expiresAt: Date): number {
-    return Math.max( 0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000) );
+  private withTimer(hold: SeatHolds): HoldWithTimer {
+    const isActive = hold.status === HoldStatus.Active;
+    return Object.assign(hold, {
+      remainingSeconds: isActive ? secondsUntil(hold.expiresAt) : 0,
+    });
   }
 
   

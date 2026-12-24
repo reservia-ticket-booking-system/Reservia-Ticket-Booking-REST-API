@@ -8,6 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'crypto';
 import { Redis } from 'ioredis';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 import { REDIS_CLIENT } from '../redis/redis.constants.js';
 
 const START_SCRIPT = `
@@ -43,6 +44,7 @@ export class TooManyLoginAttempts extends HttpException {
     super(
       `Too many wrong passwords, try again in ${minutes} minute(s) or reset your password`,
       HttpStatus.TOO_MANY_REQUESTS,
+      { errorCode: ErrorCode.TooManyLoginTries },
     );
   }
 }
