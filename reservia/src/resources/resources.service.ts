@@ -28,6 +28,7 @@ import { ResourceSort } from '../common/enums/resource-sort.enum.js';
 import { ResourceTime } from '../common/enums/resource-time.enum.js';
 import { SeatAvailability } from '../common/enums/seat-availability.enum.js';
 import { ErrorCode } from '../common/enums/error-code.enum.js';
+import { MAX_ROWS, inSeatOrder, rowName } from '../seats/seat-rows.js';
 
 export type ResourceListItem = Resources & { availableSeats: number };
 
@@ -67,7 +68,7 @@ export class ResourcesService {
     this.checkDates(resource.startsAt, resource.endsAt);
 
     const seatsPerRow = resource.seatsPerRow ?? 10;
-    if (Math.ceil(resource.capacity / seatsPerRow) > 26) {
+    if (Math.ceil(resource.capacity / seatsPerRow) > MAX_ROWS) {
       throw new BadRequestException(
         'Put more seats in each row or lower the capacity.',
         { errorCode: ErrorCode.TooManyRows },
@@ -94,19 +95,17 @@ export class ResourcesService {
       });
       const savedResource = await queryRunner.manager.save(resourceEntity);
 
-      const seats: Seats[] = [];
-      for (let i = 0; i < resource.capacity; i++) {
-        const rowLetter = String.fromCharCode(65 + Math.floor(i / seatsPerRow));
+      const seats = Array.from({ length: resource.capacity }, (_, i) => {
+        const rowLetter = rowName(Math.floor(i / seatsPerRow));
         const columnNumber = (i % seatsPerRow) + 1;
-        seats.push(queryRunner.manager.create(Seats, 
-          {resource: savedResource,
-            seatNumber: `${rowLetter}${columnNumber}`,
-            rowLetter: rowLetter,
-            columnNumber: columnNumber,
-          }),
-        );
-      }
-      await queryRunner.manager.save(seats);
+        return {
+          resource: { id: savedResource.id },
+          seatNumber: `${rowLetter}${columnNumber}`,
+          rowLetter: rowLetter,
+          columnNumber: columnNumber,
+        };
+      });
+      await queryRunner.manager.insert(Seats, seats);
 
       await queryRunner.commitTransaction();
       resourceId = savedResource.id;
@@ -272,19 +271,24 @@ export class ResourcesService {
       return new Map();
     }
     const rows: { id: number; free: number }[] = await this.dataSource.query(
-      `SELECT s.resource_id AS "id", COUNT(*)::int AS "free"
-       FROM seats s
-       WHERE s.resource_id = ANY($1::int[])
-         AND s.status <> 'blocked'
-         AND NOT EXISTS (
-           SELECT 1 FROM tickets t
-           WHERE t.seat_id = s.id AND t.status IN ('issued', 'used')
-         )
-         AND NOT EXISTS (
-           SELECT 1 FROM seat_holds h
-           WHERE h.seat_id = s.id AND h.status = 'active' AND h.expires_at > now()
-         )
-       GROUP BY s.resource_id`,
+      `SELECT r.id AS "id", (r.capacity - COUNT(taken.seat_id))::int AS "free"
+       FROM resources r
+       LEFT JOIN (
+         SELECT s.resource_id, s.id AS seat_id
+         FROM seats s
+         WHERE s.resource_id = ANY($1::int[]) AND s.status = 'blocked'
+         UNION
+         SELECT b.resource_id, t.seat_id
+         FROM bookings b JOIN tickets t ON t.booking_id = b.id
+         WHERE b.resource_id = ANY($1::int[]) AND t.status IN ('issued', 'used')
+         UNION
+         SELECT s.resource_id, h.seat_id
+         FROM seat_holds h JOIN seats s ON s.id = h.seat_id
+         WHERE h.status = 'active' AND h.expires_at > now()
+           AND s.resource_id = ANY($1::int[])
+       ) taken ON taken.resource_id = r.id
+       WHERE r.id = ANY($1::int[])
+       GROUP BY r.id`,
       [ids],
     );
     return new Map(rows.map((row) => [row.id, row.free]));
@@ -309,7 +313,7 @@ export class ResourcesService {
        LEFT JOIN seat_holds h
          ON h.seat_id = s.id AND h.status = 'active' AND h.expires_at > now()
        WHERE s.resource_id = $1
-       ORDER BY s.row_letter, s.column_number`,
+       ORDER BY ${inSeatOrder('s')}`,
       [resourceId],
     );
   }

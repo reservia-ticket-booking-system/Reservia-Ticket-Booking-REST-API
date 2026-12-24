@@ -12,6 +12,7 @@ import { Role } from '../common/enums/role.enum.js';
 import { SeatHolds } from '../holds/entities/seat-holds.entity.js';
 import { Tickets } from '../tickets/entities/tickets.entity.js';
 import { ErrorCode } from '../common/enums/error-code.enum.js';
+import { MAX_SEATS } from './seat-rows.js';
 
 @Injectable()
 export class SeatsService {
@@ -35,10 +36,11 @@ export class SeatsService {
       if (!resource) {
         throw new NotFoundException(`Resource with id ${seat.resourceId} not found`,);
       }
-      if (resource.capacity >= 260) {
-        throw new ConflictException('A resource can have at most 260 seats', {
-          errorCode: ErrorCode.ResourceFull,
-        });
+      if (resource.capacity >= MAX_SEATS) {
+        throw new ConflictException(
+          `A resource can have at most ${MAX_SEATS} seats`,
+          { errorCode: ErrorCode.ResourceFull },
+        );
       }
 
       const seatNumber = `${seat.rowLetter}${seat.columnNumber}`;

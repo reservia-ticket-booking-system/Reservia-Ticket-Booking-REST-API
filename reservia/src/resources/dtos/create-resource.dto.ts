@@ -4,6 +4,7 @@ import {IsBoolean,IsDate,IsEnum,IsInt,IsNotEmpty,IsNumber,IsOptional,IsString,Ma
 import { Trim } from '../../common/decorators/trim.decorator.js';
 import { ResourceType } from '../../common/enums/resource-type.enum.js';
 import { MayBeMissing } from '../../common/decorators/may-be-missing.decorator.js';
+import { MAX_SEATS, MAX_SEATS_PER_ROW } from '../../seats/seat-rows.js';
 
 export class CreateResourceDto {
   @IsInt()
@@ -42,14 +43,14 @@ export class CreateResourceDto {
 
   @IsInt()
   @Min(1)
-  @Max(260)
+  @Max(MAX_SEATS)
   @IsNotEmpty()
   @Type(() => Number)
   capacity: number;
 
   @IsInt()
   @Min(1)
-  @Max(50)
+  @Max(MAX_SEATS_PER_ROW)
   @MayBeMissing()
   @Type(() => Number)
   seatsPerRow?: number;

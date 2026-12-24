@@ -34,6 +34,7 @@ import { AuditService } from '../audit/audit.service.js';
 import type { AuditContext } from '../audit/audit-context.decorator.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
 import { ErrorCode } from '../common/enums/error-code.enum.js';
+import { inSeatOrder } from '../seats/seat-rows.js';
 import { secondsUntil } from '../common/seconds-until.js';
 
 type BookingExtras = {
@@ -493,7 +494,7 @@ export class BookingsService {
       `SELECT b.id AS "id",
               ${seatsAreKept('b.id')} AS "isKept",
               (
-                SELECT array_agg(s.seat_number ORDER BY s.row_letter, s.column_number)
+                SELECT array_agg(s.seat_number ORDER BY ${inSeatOrder('s')})
                 FROM seat_holds h JOIN seats s ON s.id = h.seat_id
                 WHERE h.booking_id = b.id
               ) AS "seatNumbers",
