@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseIntPipe,
   Patch,
@@ -12,12 +14,15 @@ import { PaymentsService } from './payments.service.js';
 import { CreatePaymentDto } from './dtos/create-payment.dto.js';
 import { PaymentQueryDto } from './dtos/payment-query.dto.js';
 import { BkashService } from './bkash.service.js';
+import { BkashMatcher } from './bkash-matcher.service.js';
+import { MatchSmsDto } from './dtos/match-sms.dto.js';
 import { BkashPaymentDto } from './dtos/bkash-payment.dto.js';
 import { RejectPaymentDto } from './dtos/reject-payment.dto.js';
 import { Payments } from './entities/payments.entity.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Role } from '../common/enums/role.enum.js';
+import { SkipAudit } from '../audit/skip-audit.decorator.js';
 import { AuditInfo } from '../audit/audit-context.decorator.js';
 import type { AuditContext } from '../audit/audit-context.decorator.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
@@ -27,6 +32,7 @@ export class PaymentsController {
   constructor(
     private readonly paymentsService: PaymentsService,
     private readonly bkashService: BkashService,
+    private readonly bkashMatcher: BkashMatcher,
   ) {}
 
   @Post()
@@ -50,6 +56,18 @@ export class PaymentsController {
     @CurrentUser() user: JwtPayload,
   ): Promise<Payments & { seatsHeld: boolean }> {
     return await this.bkashService.submit(payment, user);
+  }
+
+  @Post('bkash/match')
+  @HttpCode(HttpStatus.OK)
+  @Roles(Role.Admin)
+  @SkipAudit()
+  async matchMessages(
+    @Body() body: MatchSmsDto,
+    @CurrentUser() user: JwtPayload,
+    @AuditInfo() context: AuditContext,
+  ) {
+    return await this.bkashMatcher.match(body.messages, user, context);
   }
 
   @Patch(':id/confirm')
