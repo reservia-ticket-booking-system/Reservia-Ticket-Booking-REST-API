@@ -21,6 +21,7 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | Live seat map, bKash messages, changing ticket code | ✅ done | `walid` | [#47](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/47) |
 | Test with 500 users at the same time, fixes from it | ✅ done | `walid` | [#47](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/47) |
 | Check of the backend for the website, 1 critical and 7 high points fixed | 🔄 waiting for review | `walid` | – |
+| Events with up to 5000 seats | 🔄 waiting for review | `walid` | – |
 | Dockerfile + docker-compose (api, postgres, redis, nginx) | ⏳ next | `chore/docker` | – |
 | GitHub Actions CI (lint, test, build, migration check, Docker build) | ⏳ next | `ci/github-actions` | – |
 

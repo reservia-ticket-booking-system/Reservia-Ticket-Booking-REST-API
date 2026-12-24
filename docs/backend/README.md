@@ -283,6 +283,16 @@ live.addEventListener('changed', (e) => update(JSON.parse(e.data).seats));
 
 See ADR 0008 for all three.
 
+## Size of an event
+
+- `capacity` is 1 to 5000, `seatsPerRow` 1 to 50 (10 when it is left out), at most
+  702 rows.
+- Rows are `A` to `Z`, then `AA`, `AB` and so on. The seat map comes in that order.
+  Sorting `rowLetter` as text in the website puts `AA` before `B`: keep the order of
+  the answer.
+- A map of 5000 seats is 557 KB. Switch on gzip in nginx and draw it in parts. See
+  ADR 0010.
+
 ## Event list and payment search
 
 - `GET /resources` shows events that are on sale and have not started. The page of
@@ -374,6 +384,15 @@ means one request every second or so per person.
 | 500 people want the same 260 seats, everybody pays twice | 260 seats sold in 14 s, none twice, one payment per booking |
 | Holding a seat during that rush | Half within 0.65 s, 95 % within 3.1 s |
 | Memory | At most 465 MB |
+
+The same with one event of 5000 seats and five of 260:
+
+| Test | Result |
+| --- | --- |
+| 500 people look around for 15 s | 442 requests a second, half answered within 0.1 s, 95 % within 0.7 s |
+| 500 people open the big seat map in the same moment | Half have it after 3.1 s, all after 6.3 s |
+| 500 people want the same 260 seats of it | 260 seats sold in 16 s, none twice |
+| Memory | At most 715 MB |
 
 Rules that keep it working:
 

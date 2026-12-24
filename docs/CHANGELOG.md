@@ -20,6 +20,8 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Added for the website
 
+- An event can have up to 5000 seats, before 260. Rows go on with `AA` after `Z`.
+  See ADR 0010.
 - Every error has a `code` that does not change and `fields` for forms.
 - Swagger describes the answer and the errors of every route.
 - `GET /resources/all` for the admin, and the filters `isAvailable` and `time` for
