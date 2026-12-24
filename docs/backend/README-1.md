@@ -1212,7 +1212,7 @@ The report follows the course guide's seven parts:
 
 ## 19. Rules for contributors and AI assistants
 
-Anyone (a team member or an AI assistant such as Claude) working on this repository follows these rules:
+Anyone (a team member or an AI assistant) working on this repository follows these rules:
 
 1. **This README decides *what* to build** (tables, columns, routes, status codes, business rules). The instructor's `sample-proj` (NestJS tutorial folder) and lecture slides decide *how* the code looks (§9).
 2. **Read the current code first.** Check the branch (`git status`, `git log --oneline -5`) and the files you will touch before writing anything.
