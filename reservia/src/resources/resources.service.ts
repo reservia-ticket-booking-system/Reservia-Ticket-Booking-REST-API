@@ -17,7 +17,6 @@ import { SeatHolds } from '../holds/entities/seat-holds.entity.js';
 import { Bookings } from '../bookings/entities/bookings.entity.js';
 import { Tickets } from '../tickets/entities/tickets.entity.js';
 import { HoldStatus } from '../common/enums/hold-status.enum.js';
-import { SeatStatus } from '../common/enums/seat-status.enum.js';
 import { BookingStatus } from '../common/enums/booking-status.enum.js';
 import { TicketStatus } from '../common/enums/ticket-status.enum.js';
 import { ResourceSort } from '../common/enums/resource-sort.enum.js';
@@ -34,6 +33,17 @@ export type SeatMapSeat = {
   availability: SeatAvailability;
   holdId?: number;
   remainingSeconds?: number;
+};
+
+type SeatRow = Pick<
+  SeatMapSeat,
+  'id' | 'seatNumber' | 'rowLetter' | 'columnNumber' | 'isAccessible'
+> & {
+  blocked: boolean;
+  sold: boolean;
+  holdId: number | null;
+  holderId: number | null;
+  remainingSeconds: number | null;
 };
 
 @Injectable()
@@ -94,9 +104,11 @@ export class ResourcesService {
 
       await queryRunner.commitTransaction();
       return savedResource;
-    } catch {
-      await queryRunner.rollbackTransaction();
-      throw new BadRequestException('Failed to create resource with seats');
+    } catch (error) {
+      if (queryRunner.isTransactionActive) {
+        await queryRunner.rollbackTransaction();
+      }
+      throw error;
     } finally {
       await queryRunner.release();
     }
@@ -238,6 +250,30 @@ export class ResourcesService {
     return new Map(rows.map((row) => [row.id, row.free]));
   }
 
+  private async loadSeats(resourceId: number): Promise<SeatRow[]> {
+    return await this.dataSource.query(
+      `SELECT s.id AS "id",
+              s.seat_number AS "seatNumber",
+              s.row_letter AS "rowLetter",
+              s.column_number AS "columnNumber",
+              s.is_accessible AS "isAccessible",
+              s.status = 'blocked' AS "blocked",
+              EXISTS (
+                SELECT 1 FROM tickets t
+                WHERE t.seat_id = s.id AND t.status IN ('issued', 'used')
+              ) AS "sold",
+              h.id AS "holdId",
+              h.user_id AS "holderId",
+              FLOOR(EXTRACT(EPOCH FROM h.expires_at - now()))::int AS "remainingSeconds"
+       FROM seats s
+       LEFT JOIN seat_holds h
+         ON h.seat_id = s.id AND h.status = 'active' AND h.expires_at > now()
+       WHERE s.resource_id = $1
+       ORDER BY s.row_letter, s.column_number`,
+      [resourceId],
+    );
+  }
+
   async getResourceById(id: number): Promise<Resources> {
     const resource = await this.resourcesRepo
       .createQueryBuilder('resource')
@@ -268,77 +304,39 @@ export class ResourcesService {
     };
     seats: SeatMapSeat[];
   }> {
-    const resource = await this.getResourceById(id);
-
-    const seats = await this.dataSource.getRepository(Seats).find({
-      where: { resource: { id: id } },
-      order: { rowLetter: 'ASC', columnNumber: 'ASC' },
-    });
-
-    const activeHolds = await this.dataSource.getRepository(SeatHolds).find({
-      where: {
-        seat: { resource: { id: id } },
-        status: HoldStatus.Active,
-        expiresAt: MoreThan(new Date()),
-      },
-      relations: { seat: true, user: true },
-    });
-    const holdBySeatId = new Map<number, SeatHolds>();
-    for (const hold of activeHolds) {
-      holdBySeatId.set(hold.seat.id, hold);
-    }
-
-    const soldTickets = await this.dataSource.getRepository(Tickets).find({
-      where: {
-        seat: { resource: { id: id } },
-        status: In([TicketStatus.Issued, TicketStatus.Used]),
-      },
-      relations: { seat: true },
-    });
-    const soldSeatIds = new Set(soldTickets.map((ticket) => ticket.seat.id));
+    const [resource, rows] = await Promise.all([
+      this.getResourceById(id),
+      this.loadSeats(id),
+    ]);
 
     const summary = { available: 0, heldByYou: 0, unavailable: 0, blocked: 0 };
-    const seatMap: SeatMapSeat[] = seats.map((seat) => {
-      const base = {
-        id: seat.id,
-        seatNumber: seat.seatNumber,
-        rowLetter: seat.rowLetter,
-        columnNumber: seat.columnNumber,
-        isAccessible: seat.isAccessible,
+    const seatMap = rows.map((row): SeatMapSeat => {
+      const seat = {
+        id: row.id,
+        seatNumber: row.seatNumber,
+        rowLetter: row.rowLetter,
+        columnNumber: row.columnNumber,
+        isAccessible: row.isAccessible,
       };
-
-      if (seat.status === SeatStatus.Blocked) {
+      if (row.blocked) {
         summary.blocked++;
-        return { ...base, availability: SeatAvailability.Blocked };
+        return { ...seat, availability: SeatAvailability.Blocked };
       }
-
-      if (soldSeatIds.has(seat.id)) {
-        summary.unavailable++;
-        return { ...base, availability: SeatAvailability.Unavailable };
-      }
-
-      const hold = holdBySeatId.get(seat.id);
-      if (hold && user && hold.user.id === user.id) {
+      if (!row.sold && row.holdId && user && row.holderId === user.id) {
         summary.heldByYou++;
         return {
-          ...base,
+          ...seat,
           availability: SeatAvailability.HeldByYou,
-          holdId: hold.id,
-          remainingSeconds: Math.max(
-            0,
-            Math.floor(
-              (new Date(hold.expiresAt).getTime() - Date.now()) / 1000,
-            ),
-          ),
+          holdId: row.holdId,
+          remainingSeconds: row.remainingSeconds ?? 0,
         };
       }
-      if (hold) {
+      if (row.sold || row.holdId) {
         summary.unavailable++;
-        return { ...base, availability: SeatAvailability.Unavailable };
+        return { ...seat, availability: SeatAvailability.Unavailable };
       }
-
       summary.available++;
-      return { ...base, availability: SeatAvailability.Available };
+      return { ...seat, availability: SeatAvailability.Available };
     });
 
     return {

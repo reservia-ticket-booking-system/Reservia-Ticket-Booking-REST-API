@@ -13,6 +13,7 @@ export const envValidationSchema = Joi.object({
   DATABASE_PASSWORD: Joi.string().required(),
   DATABASE_NAME: Joi.string().required(),
   DATABASE_MIGRATIONS_RUN: Joi.boolean().default(false),
+  DATABASE_POOL_SIZE: Joi.number().integer().min(1).default(10),
 
   JWT_SECRET: Joi.string().min(32).required(),
   JWT_EXPIRES_IN: Joi.string().default('15m'),

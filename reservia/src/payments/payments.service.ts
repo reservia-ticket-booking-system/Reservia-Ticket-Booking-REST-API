@@ -2,7 +2,6 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
-  HttpException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -41,7 +40,6 @@ export class PaymentsService {
     private readonly ticketIssuer: TicketIssuer,
   ) {}
 
-
   async createPayment(
     payment: CreatePaymentDto,
     user: JwtPayload,
@@ -54,6 +52,7 @@ export class PaymentsService {
       );
     }
 
+    let paymentId: number;
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
@@ -129,54 +128,51 @@ export class PaymentsService {
         });
         const savedFailed = await queryRunner.manager.save(failedPayment);
         await queryRunner.commitTransaction();
-        return await this.findPayment(savedFailed.id);
-      }
+        paymentId = savedFailed.id;
+      } else {
+        const newPayment = queryRunner.manager.create(Payments, {
+          booking: { id: booking.id },
+          amount: booking.totalAmount,
+          paymentMethod: payment.paymentMethod,
+          transactionId: `MOCK-${randomUUID()}`,
+          status: PaymentStatus.Completed,
+          paidAt: now,
+        });
+        const savedPayment = await queryRunner.manager.save(newPayment);
 
-      const newPayment = queryRunner.manager.create(Payments, {
-        booking: { id: booking.id },
-        amount: booking.totalAmount,
-        paymentMethod: payment.paymentMethod,
-        transactionId: `MOCK-${randomUUID()}`,
-        status: PaymentStatus.Completed,
-        paidAt: now,
-      });
-      const savedPayment = await queryRunner.manager.save(newPayment);
-
-      const tickets = await this.ticketIssuer.issue(
-        queryRunner.manager,
-        booking,
-        holds,
-      );
-
-      if (
-        isDevelopment &&
-        String(this.configService.get('DEMO_FAIL_AFTER_TICKET_INSERT')) ===
-          'true'
-      ) {
-        throw new InternalServerErrorException(
-          'DEMO_FAIL_AFTER_TICKET_INSERT is on: the payment failed after the ticket insert and everything was rolled back',
+        const tickets = await this.ticketIssuer.issue(
+          queryRunner.manager,
+          booking,
+          holds,
         );
+
+        if (
+          isDevelopment &&
+          String(this.configService.get('DEMO_FAIL_AFTER_TICKET_INSERT')) ===
+            'true'
+        ) {
+          throw new InternalServerErrorException(
+            'DEMO_FAIL_AFTER_TICKET_INSERT is on: the payment failed after the ticket insert and everything was rolled back',
+          );
+        }
+
+        await queryRunner.commitTransaction();
+
+        void this.mailService.sendBookingConfirmation({
+          to: booking.user.email,
+          name: booking.user.name,
+          bookingId: booking.id,
+          resourceName: booking.resource.name,
+          startsAt: booking.resource.startsAt,
+          amount: booking.totalAmount,
+          ticketNumbers: tickets.map((ticket) => ticket.ticketNumber),
+        });
+
+        paymentId = savedPayment.id;
       }
-
-      await queryRunner.commitTransaction();
-
-      void this.mailService.sendBookingConfirmation({
-        to: booking.user.email,
-        name: booking.user.name,
-        bookingId: booking.id,
-        resourceName: booking.resource.name,
-        startsAt: booking.resource.startsAt,
-        amount: booking.totalAmount,
-        ticketNumbers: tickets.map((ticket) => ticket.ticketNumber),
-      });
-
-      return await this.findPayment(savedPayment.id);
     } catch (error) {
       if (queryRunner.isTransactionActive) {
         await queryRunner.rollbackTransaction();
-      }
-      if (error instanceof HttpException) {
-        throw error;
       }
       if (
         error instanceof QueryFailedError &&
@@ -186,10 +182,11 @@ export class PaymentsService {
           'A seat of this booking already has a valid ticket',
         );
       }
-      throw new BadRequestException('Failed to create payment');
+      throw error;
     } finally {
       await queryRunner.release();
     }
+    return await this.findPayment(paymentId);
   }
 
   async getAllPayments(query: PaymentQueryDto): Promise<{

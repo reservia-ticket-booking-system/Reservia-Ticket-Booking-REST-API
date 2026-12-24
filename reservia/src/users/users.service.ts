@@ -59,18 +59,13 @@ export class UsersService implements OnModuleInit {
     await this.checkEmailFree(user.email);
 
     const { password, ...rest } = user;
-    let saved: Users;
-    try {
-      const userEntity = this.usersRepo.create({
+    const saved = await this.usersRepo.save(
+      this.usersRepo.create({
         ...rest,
         passwordHash: await this.hashPassword(password),
         emailVerifiedAt: new Date(),
-      });
-      saved = await this.usersRepo.save(userEntity);
-    } catch {
-      throw new BadRequestException('Failed to create user');
-    }
-
+      }),
+    );
     return await this.getUserById(saved.id);
   }
 

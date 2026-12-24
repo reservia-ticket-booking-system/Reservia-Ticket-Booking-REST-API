@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, FindOptionsWhere, In, MoreThan, Repository } from 'typeorm';
+import { DataSource, FindOptionsWhere, In, IsNull, MoreThan, Repository } from 'typeorm';
 import { SeatHolds } from './entities/seat-holds.entity.js';
 import { CreateHoldDto } from './dtos/create-hold.dto.js';
 import { HoldQueryDto } from './dtos/hold-query.dto.js';
@@ -28,6 +28,7 @@ export class HoldsService {
     private readonly configService: ConfigService,
   ) {}
   async createHold(hold: CreateHoldDto, userId: number): Promise<SeatHolds> {
+    let holdId: number;
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
@@ -124,13 +125,16 @@ export class HoldsService {
       const saved = await queryRunner.manager.save(newHold);
 
       await queryRunner.commitTransaction();
-      return await this.findHold(saved.id);
+      holdId = saved.id;
     } catch (error) {
-      await queryRunner.rollbackTransaction();
+      if (queryRunner.isTransactionActive) {
+        await queryRunner.rollbackTransaction();
+      }
       throw error;
     } finally {
       await queryRunner.release();
     }
+    return await this.findHold(holdId);
   }
 
   async getMyActiveHolds(userId: number) {
@@ -196,8 +200,13 @@ export class HoldsService {
       throw new ConflictException('Only an active hold can be released');
     }
 
-    hold.status = HoldStatus.Cancelled;
-    await this.holdsRepo.save(hold);
+    const released = await this.holdsRepo.update(
+      { id: id, status: HoldStatus.Active, bookingId: IsNull() },
+      { status: HoldStatus.Cancelled },
+    );
+    if (!released.affected) {
+      throw new ConflictException('Only an active hold can be released');
+    }
     return `Hold with id ${id} released`;
   }
 
