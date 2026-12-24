@@ -71,7 +71,14 @@ describe('Stats and health', () => {
     expect(stats.newUsersPerDay[29].users).toBeGreaterThan(0);
     expect(
       stats.paymentsByStatus.map((row: { status: string }) => row.status),
-    ).toEqual(['completed', 'failed', 'refunded']);
+    ).toEqual([
+      'completed',
+      'pending',
+      'failed',
+      'rejected',
+      'refund_due',
+      'refunded',
+    ]);
     expect(stats.activeUsers).toBeGreaterThan(2);
     expect(stats.topEvents.length).toBeGreaterThan(0);
   });

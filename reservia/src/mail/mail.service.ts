@@ -41,12 +41,14 @@ export class MailService {
   }
 
   async sendCancellationNotice(
-    mail: BookingMail & { refunded: boolean },
+    mail: BookingMail & { refunded: boolean; refundLater?: boolean },
   ): Promise<void> {
     const startsAt = new Date(mail.startsAt).toUTCString();
     const subject = `Reservia booking #${mail.bookingId} cancelled`;
     const refundLine = mail.refunded
-      ? `A full refund of ${mail.amount} has been issued.`
+      ? mail.refundLater
+        ? `A full refund of ${mail.amount} will be sent to your bKash number.`
+        : `A full refund of ${mail.amount} has been issued.`
       : 'No payment was taken for this booking.';
     const ticketLine =
       mail.ticketNumbers.length > 0
@@ -72,6 +74,82 @@ export class MailService {
     await this.send(to, subject, text, html);
   }
 
+  async sendPaymentAlert(mail: {
+    bookingId: number;
+    amount: number | string;
+    transactionId: string;
+    senderNumber: string;
+    seatsHeld: boolean;
+  }): Promise<void> {
+    const to = this.configService.get<string>('PAYMENT_ALERT_EMAIL');
+    if (!to) {
+      return;
+    }
+    const seats = mail.seatsHeld
+      ? 'The seats are kept until you decide or the time runs out.'
+      : 'The seats could not be kept, the money may have to go back.';
+    const lines = [
+      `Booking #${mail.bookingId}: ${mail.amount} taka by bKash.`,
+      `Transaction ID: ${mail.transactionId}`,
+      `Sender: ${mail.senderNumber}`,
+      seats,
+      'Check your bKash account, then confirm or reject it in the admin panel.',
+    ];
+    await this.send(
+      to,
+      `Check the payment of booking #${mail.bookingId}`,
+      lines.join('\n'),
+      lines.map((line) => `<p>${this.escape(line)}</p>`).join(''),
+    );
+  }
+
+  async sendPaymentRejected(mail: {
+    to: string;
+    name: string;
+    bookingId: number;
+    amount: number | string;
+    reason: string;
+    refund: boolean;
+  }): Promise<void> {
+    const next = mail.refund
+      ? `The booking is cancelled and ${mail.amount} taka will be sent back to your bKash number.`
+      : 'Check the transaction ID and send it again from your booking.';
+    const lines = [
+      `Hello ${mail.name},`,
+      `We could not accept the payment of booking #${mail.bookingId}.`,
+      `Reason: ${mail.reason}`,
+      next,
+      'Reservia',
+    ];
+    await this.send(
+      mail.to,
+      `Payment of booking #${mail.bookingId} was not accepted`,
+      lines.join('\n\n'),
+      lines.map((line) => `<p>${this.escape(line)}</p>`).join(''),
+    );
+  }
+
+  async sendEmailCode(mail: {
+    to: string;
+    name: string;
+    code: string;
+    minutes: number;
+  }): Promise<void> {
+    const subject = `${mail.code} is your Reservia code`;
+    const text =
+      `Hello ${mail.name},\n\n` +
+      `Your verification code is ${mail.code}. It works for ${mail.minutes} minutes.\n\n` +
+      `If you did not register at Reservia, ignore this mail.\n\nReservia`;
+    const html =
+      `<p>Hello ${this.escape(mail.name)},</p>` +
+      `<p>Your verification code is <b style="font-size:24px;letter-spacing:4px">${mail.code}</b></p>` +
+      `<p>It works for ${mail.minutes} minutes. If you did not register at Reservia, ignore this mail.</p><p>Reservia</p>`;
+    const sent = await this.send(mail.to, subject, text, html, 'Email code');
+    if (!sent && this.configService.get<string>('NODE_ENV') === 'development') {
+      this.logger.warn(`Development only, code for ${mail.to}: ${mail.code}`);
+    }
+  }
+
   async sendPasswordReset(mail: {
     to: string;
     name: string;
@@ -88,10 +166,7 @@ export class MailService {
       `<p><a href="${this.escape(mail.link)}">Set a new password</a>. The link works once, for ${mail.minutes} minutes.</p>` +
       `<p>If you did not ask for this, ignore this mail.</p><p>Reservia</p>`;
     const sent = await this.send(mail.to, subject, text, html);
-    if (
-      !sent &&
-      this.configService.get<string>('NODE_ENV') === 'development'
-    ) {
+    if (!sent && this.configService.get<string>('NODE_ENV') === 'development') {
       this.logger.warn(`Development only, reset link: ${mail.link}`);
     }
   }
@@ -101,18 +176,19 @@ export class MailService {
     subject: string,
     text: string,
     html: string,
+    label = subject,
   ): Promise<boolean> {
     if (!this.configService.get<string>('MAIL_HOST')) {
-      this.logger.warn(`MAIL_HOST is not set; "${subject}" was not sent`);
+      this.logger.warn(`MAIL_HOST is not set; "${label}" was not sent`);
       return false;
     }
     try {
       await this.mailerService.sendMail({ to, subject, text, html });
-      this.logger.log(`"${subject}" sent to ${to}`);
+      this.logger.log(`"${label}" sent to ${to}`);
       return true;
     } catch (error) {
       this.logger.error(
-        `Could not send "${subject}" to ${to}: ${(error as Error).message}`,
+        `Could not send "${label}" to ${to}: ${(error as Error).message}`,
       );
       return false;
     }

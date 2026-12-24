@@ -55,6 +55,7 @@ export class PasswordResetService {
       await manager.update(Users, owner.user.id, {
         passwordHash: passwordHash,
         passwordChangedAt: now,
+        emailVerifiedAt: owner.user.emailVerifiedAt ?? now,
       });
       await manager.update(
         PasswordResets,

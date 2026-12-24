@@ -36,8 +36,8 @@ const first = await newCustomer('racer-one-');
 const second = await newCustomer('racer-two-');
 
 const [a, b] = await Promise.all([
-  post('/holds/create-hold', { seatId }, first.token),
-  post('/holds/create-hold', { seatId }, second.token),
+  post('/holds', { seatId }, first.token),
+  post('/holds', { seatId }, second.token),
 ]);
 
 console.log(`${first.email}: ${a.status} ${a.body.message}`);

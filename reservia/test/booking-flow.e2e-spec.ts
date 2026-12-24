@@ -44,7 +44,7 @@ describe('Booking flow', () => {
     for (const seatId of event.seats.slice(0, 4)) {
       const answers = await Promise.all(
         [alice, bob, alice, bob].map((who) =>
-          api.call('post', '/holds/create-hold', who, { seatId }),
+          api.call('post', '/holds', who, { seatId }),
         ),
       );
       expect(answers.map((res) => res.status).sort((a, b) => a - b)).toEqual([
@@ -59,7 +59,7 @@ describe('Booking flow', () => {
       event.seats
         .slice(0, 8)
         .map((seatId) =>
-          api.call('post', '/holds/create-hold', alice, { seatId }),
+          api.call('post', '/holds', alice, { seatId }),
         ),
     );
     expect(answers.filter((res) => res.status === 201)).toHaveLength(4);

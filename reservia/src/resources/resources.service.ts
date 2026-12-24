@@ -365,7 +365,11 @@ export class ResourcesService {
     const bookings = await this.dataSource.getRepository(Bookings).count({
       where: {
         resource: { id: oldResource.id },
-        status: In([BookingStatus.Pending, BookingStatus.Confirmed]),
+        status: In([
+          BookingStatus.Pending,
+          BookingStatus.Review,
+          BookingStatus.Confirmed,
+        ]),
       },
     });
     if (bookings > 0) {

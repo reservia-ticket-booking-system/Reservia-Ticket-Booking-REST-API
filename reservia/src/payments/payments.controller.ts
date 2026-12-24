@@ -4,34 +4,89 @@ import {
   Get,
   Param,
   ParseIntPipe,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
 import { PaymentsService } from './payments.service.js';
 import { CreatePaymentDto } from './dtos/create-payment.dto.js';
 import { PaymentQueryDto } from './dtos/payment-query.dto.js';
+import { BkashService } from './bkash.service.js';
+import { BkashPaymentDto } from './dtos/bkash-payment.dto.js';
+import { RejectPaymentDto } from './dtos/reject-payment.dto.js';
 import { Payments } from './entities/payments.entity.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Role } from '../common/enums/role.enum.js';
+import { AuditInfo } from '../audit/audit-context.decorator.js';
+import type { AuditContext } from '../audit/audit-context.decorator.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
 
 @Controller('payments')
 export class PaymentsController {
-  constructor(private readonly paymentsService: PaymentsService) {}
+  constructor(
+    private readonly paymentsService: PaymentsService,
+    private readonly bkashService: BkashService,
+  ) {}
 
-  @Post('create-payment')
+  @Post()
   @Roles(Role.Customer)
   async createPayment(
     @Body() payment: CreatePaymentDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<Payments> {
-    return await this.paymentsService.createPayment(payment, user);}
+    return await this.paymentsService.createPayment(payment, user);
+  }
+
+  @Get('methods')
+  getMethods() {
+    return this.bkashService.getMethods();
+  }
+
+  @Post('bkash')
+  @Roles(Role.Customer)
+  async payWithBkash(
+    @Body() payment: BkashPaymentDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<Payments & { seatsHeld: boolean }> {
+    return await this.bkashService.submit(payment, user);
+  }
+
+  @Patch(':id/confirm')
+  @Roles(Role.Admin)
+  async confirmPayment(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: JwtPayload,
+    @AuditInfo() context: AuditContext,
+  ): Promise<Payments> {
+    return await this.bkashService.confirm(id, user, context);
+  }
+
+  @Patch(':id/reject')
+  @Roles(Role.Admin)
+  async rejectPayment(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: RejectPaymentDto,
+    @CurrentUser() user: JwtPayload,
+    @AuditInfo() context: AuditContext,
+  ): Promise<Payments> {
+    return await this.bkashService.reject(id, body, user, context);
+  }
+
+  @Patch(':id/refunded')
+  @Roles(Role.Admin)
+  async markRefunded(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: JwtPayload,
+    @AuditInfo() context: AuditContext,
+  ): Promise<Payments> {
+    return await this.bkashService.markRefunded(id, user, context);
+  }
 
   @Get()
   @Roles(Role.Admin)
   async getAllPayments(@Query() query: PaymentQueryDto) {
-   return await this.paymentsService.getAllPayments(query);
+    return await this.paymentsService.getAllPayments(query);
   }
 
   @Get(':id')

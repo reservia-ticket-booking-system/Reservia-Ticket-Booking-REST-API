@@ -85,7 +85,7 @@ export class StatsService {
            COUNT(*) FILTER (WHERE b.status = 'confirmed' AND r.starts_at > now())::int AS "upcoming",
            COUNT(*) FILTER (WHERE b.status = 'confirmed')::int AS "confirmed",
            COUNT(*) FILTER (
-             WHERE b.status = 'pending' AND EXISTS (
+             WHERE b.status = 'review' OR b.status = 'pending' AND EXISTS (
                SELECT 1 FROM seat_holds h
                WHERE h.booking_id = b.id AND h.status = 'active' AND h.expires_at > now()
              )
@@ -192,7 +192,7 @@ export class StatsService {
       `SELECT s.status AS "status",
               COUNT(p.id)::int AS "count",
               COALESCE(SUM(p.amount), 0)::float AS "amount"
-       FROM unnest(ARRAY['completed', 'failed', 'refunded']) WITH ORDINALITY AS s(status, position)
+       FROM unnest(ARRAY['completed', 'pending', 'failed', 'rejected', 'refund_due', 'refunded']) WITH ORDINALITY AS s(status, position)
        LEFT JOIN payments p ON p.status = s.status
          AND p.created_at >= (((now() AT TIME ZONE $2)::date - ($1::int - 1))::timestamp AT TIME ZONE $2)
        GROUP BY s.status, s.position

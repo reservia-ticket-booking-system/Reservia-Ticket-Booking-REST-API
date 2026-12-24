@@ -13,6 +13,7 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | Migrations (synchronize off) + database indexes | ✅ done | `feature/database-migrations` | [#42](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/42) |
 | Security: helmet, CORS, Redis rate limit and IP blocking | 🔄 PR open | `feature/security-hardening` | [#43](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/43) |
 | Password reset, dashboard stats, health check, demo data, e2e tests | 🔄 waiting for review | `walid` | – |
+| Email code, Google login, bKash by transaction ID, shorter routes | 🔄 waiting for review | `walid` | – |
 | Dockerfile + docker-compose (api, postgres, redis, nginx) | ⏳ next | `chore/docker` | – |
 | GitHub Actions CI (lint, test, build, migration check, Docker build) | ⏳ next | `ci/github-actions` | – |
 
@@ -27,6 +28,8 @@ work starts.
 
 - Work goes to `walid` first, then into `dev` after Walid checks it.
 - Backend work before the frontend is finished on `walid`: see the changelog.
+- Payments go to a personal bKash number for now and an admin confirms them. A
+  merchant account comes later.
 - GitHub Actions waits until Walid is ready for it.
 
 ### 2026-12-16
@@ -54,7 +57,7 @@ First thing tomorrow:
 
 1. Hosting provider (needed for the Day 2 deploy). Recommended: DigitalOcean.
 2. Domain name.
-3. Payment gateway: SSLCommerz sandbox account (Day 3).
+3. Google OAuth Client ID and the bKash number for `.env`.
 4. AI chatbot provider.
 5. Figma design plan.
 6. Trello board setup.

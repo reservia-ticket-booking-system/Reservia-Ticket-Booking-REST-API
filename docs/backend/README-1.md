@@ -57,8 +57,8 @@ The project uses **three roles**. The course minimum is two; the organizer role 
 
 | Role | How the account is created | Allowed actions |
 | --- | --- | --- |
-| `admin` | Created automatically at start-up from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`, or by another admin through `POST /users/create-user` | Manage all users and **create organizer accounts**. Create, edit and delete any location, resource or seat. View all holds, bookings, tickets, payments and the audit log. Cancel any booking (the mock refund is automatic, BR-09) and check tickets in. |
-| `organizer` | **Only by an admin**, through `POST /users/create-user` with `"role": "organizer"` | Create locations (venues) and resources (events) with seats. Edit, block or delete **only their own** locations, resources and seats. View bookings of their own resources. Check tickets in for their own resources. |
+| `admin` | Created automatically at start-up from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`, or by another admin through `POST /users` | Manage all users and **create organizer accounts**. Create, edit and delete any location, resource or seat. View all holds, bookings, tickets, payments and the audit log. Cancel any booking (the mock refund is automatic, BR-09) and check tickets in. |
+| `organizer` | **Only by an admin**, through `POST /users` with `"role": "organizer"` | Create locations (venues) and resources (events) with seats. Edit, block or delete **only their own** locations, resources and seats. View bookings of their own resources. Check tickets in for their own resources. |
 | `customer` | Self-registration through `POST /auth/register` | Browse locations, resources and seat maps. Hold seats, create and pay for bookings, cancel own bookings. View own holds, bookings and tickets. |
 | Public (no token) | — | Register, log in, browse locations, resources and seat maps. |
 
@@ -409,7 +409,7 @@ Every multi-table workflow uses a TypeORM `QueryRunner` with `startTransaction()
 
 ### 6.1 Minimum-requirement transaction: confirm a payment (Rafsan)
 
-`POST /payments/create-payment` touches **4 tables** and must succeed or fail as one unit.
+`POST /payments` touches **4 tables** and must succeed or fail as one unit.
 
 1. Begin transaction.
 2. Lock the booking and its holds.
@@ -456,54 +456,54 @@ Base URL: `http://localhost:3000` · Swagger: `http://localhost:3000/api/docs`
 
 | Method | Path | Access | Purpose | Success |
 | --- | --- | --- | --- | --- |
-| POST | `/users/create-user` | A | Create a user of any role; the only way to create an organizer | 201 |
+| POST | `/users` | A | Create a user of any role; the only way to create an organizer | 201 |
 | GET | `/users` | A | List users; filters `role`, `search` | 200 |
 | GET | `/users/:id` | A | Get one user | 200 |
-| PUT | `/users/updateUserFully/:id` | A | Replace user details (`ReplaceUserDto`: `name`, `email`, `role` required) | 200 |
-| PATCH | `/users/updateUserPartially/:id` | A | Update some fields (e.g. `isActive: false`) | 200 |
+| PUT | `/users/:id` | A | Replace user details (`ReplaceUserDto`: `name`, `email`, `role` required) | 200 |
+| PATCH | `/users/:id` | A | Update some fields (e.g. `isActive: false`) | 200 |
 | DELETE | `/users/:id` | A | Delete a user who owns nothing (BR-21) | 200 |
 
 ### 7.3 Locations (Walid)
 
 | Method | Path | Access | Purpose | Success |
 | --- | --- | --- | --- | --- |
-| POST | `/locations/create-location` | A, O | Create a location; caller becomes owner | 201 |
+| POST | `/locations` | A, O | Create a location; caller becomes owner | 201 |
 | GET | `/locations` | P | List; filter `city` | 200 |
 | GET | `/locations/my` | A, O | Locations created by the caller | 200 |
 | GET | `/locations/:id` | P | Get one | 200 |
-| PUT | `/locations/updateLocationFully/:id` | A, O (own) | Replace all fields | 200 |
-| PATCH | `/locations/updateLocationPartially/:id` | A, O (own) | Update some fields | 200 |
+| PUT | `/locations/:id` | A, O (own) | Replace all fields | 200 |
+| PATCH | `/locations/:id` | A, O (own) | Update some fields | 200 |
 | DELETE | `/locations/:id` | A, O (own) | Soft delete if no resource uses it | 200 |
 
 ### 7.4 Resources (Walid)
 
 | Method | Path | Access | Purpose | Success |
 | --- | --- | --- | --- | --- |
-| POST | `/resources/create-resource` | A, O | Create a resource and all its seats (T1); caller becomes organizer | 201 |
+| POST | `/resources` | A, O | Create a resource and all its seats (T1); caller becomes organizer | 201 |
 | GET | `/resources` | P | List; filters `locationId`, `type`, `city`, `from`, `to`, `search` | 200 |
 | GET | `/resources/my` | A, O | Resources organized by the caller | 200 |
 | GET | `/resources/:id` | P | Get one, with its location | 200 |
 | GET | `/resources/:id/seat-map` | P (token optional) | Every seat with its availability for this viewer (BR-04) | 200 |
-| PUT | `/resources/updateResourceFully/:id` | A, O (own) | Replace details (not capacity; BR-19) | 200 |
-| PATCH | `/resources/updateResourcePartially/:id` | A, O (own) | Update some fields (not capacity; BR-19) | 200 |
+| PUT | `/resources/:id` | A, O (own) | Replace details (not capacity; BR-19) | 200 |
+| PATCH | `/resources/:id` | A, O (own) | Update some fields (not capacity; BR-19) | 200 |
 | DELETE | `/resources/:id` | A, O (own) | Soft delete if it has no bookings and no active holds (BR-15) | 200 |
 
 ### 7.5 Seats (Walid)
 
 | Method | Path | Access | Purpose | Success |
 | --- | --- | --- | --- | --- |
-| POST | `/seats/create-seat` | A, O (own resource) | Add one seat; updates capacity (T2) | 201 |
+| POST | `/seats` | A, O (own resource) | Add one seat; updates capacity (T2) | 201 |
 | GET | `/seats` | P | List; filters `resourceId`, `status` | 200 |
 | GET | `/seats/:id` | P | Get one | 200 |
-| PUT | `/seats/updateSeatFully/:id` | A, O (own resource) | Replace seat details | 200 |
-| PATCH | `/seats/updateSeatPartially/:id` | A, O (own resource) | Update some fields (e.g. block a seat) | 200 |
+| PUT | `/seats/:id` | A, O (own resource) | Replace seat details | 200 |
+| PATCH | `/seats/:id` | A, O (own resource) | Update some fields (e.g. block a seat) | 200 |
 | DELETE | `/seats/:id` | A, O (own resource) | Delete a seat never held or sold; updates capacity (T2) | 200 |
 
 ### 7.6 Seat holds (Pronoy)
 
 | Method | Path | Access | Purpose | Success |
 | --- | --- | --- | --- | --- |
-| POST | `/holds/create-hold` | C | Hold a seat; body `{ "seatId": 12 }` (T3) | 201 |
+| POST | `/holds` | C | Hold a seat; body `{ "seatId": 12 }` (T3) | 201 |
 | GET | `/holds/active` | C | Own active holds with `remainingSeconds` | 200 |
 | GET | `/holds` | A | All holds; filters `status`, `userId`, `resourceId` | 200 |
 | GET | `/holds/:id` | C (own), A | One hold | 200 |
@@ -513,7 +513,7 @@ Base URL: `http://localhost:3000` · Swagger: `http://localhost:3000/api/docs`
 
 | Method | Path | Access | Purpose | Success |
 | --- | --- | --- | --- | --- |
-| POST | `/bookings/create-booking` | C | Create a booking from own holds; body `{ "holdIds": [3, 4] }` (T4) | 201 |
+| POST | `/bookings` | C | Create a booking from own holds; body `{ "holdIds": [3, 4] }` (T4) | 201 |
 | GET | `/bookings/me` | C | Own bookings | 200 |
 | GET | `/bookings` | A, O | All bookings (A) or bookings of own resources (O); filters `status`, `resourceId` | 200 |
 | GET | `/bookings/:id` | C (own), O (own resource), A | One booking with tickets and payments | 200 |
@@ -527,7 +527,7 @@ Base URL: `http://localhost:3000` · Swagger: `http://localhost:3000/api/docs`
 
 | Method | Path | Access | Purpose | Success |
 | --- | --- | --- | --- | --- |
-| POST | `/payments/create-payment` | C | Pay for own pending booking; body `{ "bookingId": 5, "paymentMethod": "mobile" }` (§6.1, BR-13) | 201 |
+| POST | `/payments` | C | Pay for own pending booking; body `{ "bookingId": 5, "paymentMethod": "mobile" }` (§6.1, BR-13) | 201 |
 | GET | `/payments` | A | All payments; filter `status` | 200 |
 | GET | `/payments/:id` | C (own), A | One payment | 200 |
 
@@ -540,7 +540,7 @@ Base URL: `http://localhost:3000` · Swagger: `http://localhost:3000/api/docs`
 
 ### 7.10 Sample requests
 
-**Create an organizer** — `POST /users/create-user` (admin token)
+**Create an organizer** — `POST /users` (admin token)
 
 ```json
 {
@@ -551,7 +551,7 @@ Base URL: `http://localhost:3000` · Swagger: `http://localhost:3000/api/docs`
 }
 ```
 
-**Create a location** — `POST /locations/create-location` (organizer or admin token)
+**Create a location** — `POST /locations` (organizer or admin token)
 
 ```json
 {
@@ -563,7 +563,7 @@ Base URL: `http://localhost:3000` · Swagger: `http://localhost:3000/api/docs`
 }
 ```
 
-**Create a resource with seats** — `POST /resources/create-resource` (organizer or admin token)
+**Create a resource with seats** — `POST /resources` (organizer or admin token)
 
 ```json
 {
@@ -720,7 +720,7 @@ import type { JwtPayload } from '../auth/jwt.strategy.js';
 Example:
 
 ```typescript
-@Post('create-resource')
+@Post()
 @Roles(Role.Admin, Role.Organizer)
 async createResource(
   @Body() resource: CreateResourceDto,
@@ -955,7 +955,7 @@ npm run start:dev
 ### 12.3 Getting tokens for testing
 
 1. **Admin:** `POST /auth/login` with `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`.
-2. **Organizer:** as admin, `POST /users/create-user` with `"role": "organizer"`, then log in as that user.
+2. **Organizer:** as admin, `POST /users` with `"role": "organizer"`, then log in as that user.
 3. **Customer:** `POST /auth/register`, then log in.
 4. Postman: **Authorization → Bearer Token** → the `accessToken` without quotes. Tokens expire after 1 hour; log in again when you get 401.
 
@@ -1065,7 +1065,7 @@ For every CRUD module test the success **and** failure cases.
 ### Demo script
 
 1. Log in as admin, organizer and customer; show `GET /auth/me` for each.
-2. As admin, create an organizer with `POST /users/create-user`.
+2. As admin, create an organizer with `POST /users`.
 3. As organizer 1, create a location and a resource; show the 40 seats in pgAdmin (T1).
 4. As organizer 2, try to edit organizer 1's resource → **403**.
 5. As customer, call an organizer or admin route → **403**. Call a protected route without a token → **401**.
@@ -1104,7 +1104,7 @@ Each owner changes only their own files. Status checked against `dev` at commit 
 - [ ] Seed admin in `users.service.ts` (`onModuleInit`), `SEED_ADMIN_*` in `env.validation.ts` and `.env.example` (BR-22).
 - [ ] `deleteUser` and role change → 409 when the user owns records (BR-21).
 - [ ] `JwtStrategy.validate()` re-checks the user in the database (inactive or deleted → 401, role from the database) (§9.1).
-- [ ] `ReplaceUserDto` for `PUT /users/updateUserFully/:id` (today it uses `UpdateUserDto`, so PUT behaves like PATCH).
+- [ ] `ReplaceUserDto` for `PUT /users/:id` (today it uses `UpdateUserDto`, so PUT behaves like PATCH).
 - [ ] Add `MAIL_*` (optional) and `DEMO_FAIL_AFTER_TICKET_INSERT` (default `false`) to the Joi schema.
 - [ ] **Seat holds module (T3)**: `create-hold`, `GET /holds/active`, `GET /holds`, `GET /holds/:id`, `DELETE /holds/:id` (§7.6, BR-01–BR-05). Needs Walid's `Seats` entity.
 - [ ] Swagger, Migrations (bonus).

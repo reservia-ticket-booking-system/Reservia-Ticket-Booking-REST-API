@@ -27,7 +27,7 @@ import type { JwtPayload } from '../auth/jwt.strategy.js';
 export class BookingsController {
   constructor(private readonly bookingsService: BookingsService) {}
 
-  @Post('create-booking')
+  @Post()
   @Roles(Role.Customer)
   async createBooking(
     @Body() booking: CreateBookingDto,

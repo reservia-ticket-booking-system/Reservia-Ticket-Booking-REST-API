@@ -22,7 +22,7 @@ import type { JwtPayload } from '../auth/jwt.strategy.js';
 export class HoldsController {
   constructor(private readonly holdsService: HoldsService) {}
 
-  @Post('create-hold')
+  @Post()
   @Roles(Role.Customer)
   async createHold(
     @Body() hold: CreateHoldDto,

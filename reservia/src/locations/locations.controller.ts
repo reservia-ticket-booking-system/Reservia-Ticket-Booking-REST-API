@@ -14,7 +14,7 @@ import type { JwtPayload } from '../auth/jwt.strategy.js';
 export class LocationsController {
   constructor(private readonly locationsService: LocationsService) {}
 
-  @Post('create-location')
+  @Post()
   @Roles(Role.Admin, Role.Organizer)
   async createLocation(@Body() location: CreateLocationDto,@CurrentUser() user: JwtPayload,): Promise<Locations> {
     return await this.locationsService.createLocation(location, user);
@@ -38,13 +38,13 @@ export class LocationsController {
     return await this.locationsService.getLocationById(id);
   }
 
-  @Put('updateLocationFully/:id')
+  @Put(':id')
   @Roles(Role.Admin, Role.Organizer)
   async updateLocationFully(@Param('id', ParseIntPipe) id: number,@Body() location: CreateLocationDto,@CurrentUser() user: JwtPayload,): Promise<string> {
     return await this.locationsService.replaceLocation(id, location, user);
   }
 
-  @Patch('updateLocationPartially/:id')
+  @Patch(':id')
   @Roles(Role.Admin, Role.Organizer)
   async updateLocationPartially(@Param('id', ParseIntPipe) id: number,@Body() location: UpdateLocationDto,@CurrentUser() user: JwtPayload,): Promise<string> {
     return await this.locationsService.updateLocation(id, location, user);

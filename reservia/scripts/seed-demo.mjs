@@ -67,6 +67,7 @@ async function addUsers() {
       password_hash: passwordHash,
       role,
       phone_number: '01712345678',
+      email_verified_at: fromNow(-age * DAY),
       created_at: fromNow(-age * DAY),
     });
   const organizer = await user(

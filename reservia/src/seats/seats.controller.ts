@@ -14,7 +14,7 @@ import type { JwtPayload } from '../auth/jwt.strategy.js';
 export class SeatsController {
   constructor(private readonly seatsService: SeatsService) {}
 
-  @Post('create-seat')
+  @Post()
   @Roles(Role.Admin, Role.Organizer)
   async createSeat(
     @Body() seat: CreateSeatDto,
@@ -35,7 +35,7 @@ export class SeatsController {
     return await this.seatsService.getSeatById(id);
   }
 
-  @Put('updateSeatFully/:id')
+  @Put(':id')
   @Roles(Role.Admin, Role.Organizer)
   async updateSeatFully(@Param('id', ParseIntPipe) id: number,@Body() seat: ReplaceSeatDto,
     @CurrentUser() user: JwtPayload,
@@ -43,7 +43,7 @@ export class SeatsController {
     return await this.seatsService.replaceSeat(id, seat, user);
   }
 
-  @Patch('updateSeatPartially/:id')
+  @Patch(':id')
   @Roles(Role.Admin, Role.Organizer)
   async updateSeatPartially(@Param('id', ParseIntPipe) id: number,@Body() seat: UpdateSeatDto,
     @CurrentUser() user: JwtPayload,

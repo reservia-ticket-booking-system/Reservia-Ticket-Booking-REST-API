@@ -5,6 +5,6 @@ import { PaymentStatus } from '../../common/enums/payment-status.enum.js';
 
 export class PaymentQueryDto extends PaginationQueryDto {
   @IsOptional()
-  @IsEnum(PaymentStatus, {message: 'status must be completed, failed or refunded',})
+  @IsEnum(PaymentStatus, {message: 'status must be pending, completed, failed, rejected, refund_due or refunded',})
   status?: PaymentStatus;
 }

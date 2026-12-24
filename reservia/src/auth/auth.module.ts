@@ -7,13 +7,17 @@ import { AuthService } from './auth.service.js';
 import { AuthController } from './auth.controller.js';
 import { PasswordResetService } from './password-reset.service.js';
 import { JwtStrategy } from './jwt.strategy.js';
+import { EmailVerifications } from './entities/email-verifications.entity.js';
+import { EmailVerificationService } from './email-verification.service.js';
+import { GoogleLoginService } from './google-login.service.js';
+import { GoogleTokenVerifier } from './google-token.verifier.js';
 import { PasswordResets } from './entities/password-resets.entity.js';
 import { UsersModule } from '../users/users.module.js';
 import { MailModule } from '../mail/mail.module.js';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([PasswordResets]),
+    TypeOrmModule.forFeature([PasswordResets, EmailVerifications]),
     UsersModule,
     MailModule,
     PassportModule,
@@ -28,7 +32,13 @@ import { MailModule } from '../mail/mail.module.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, PasswordResetService, JwtStrategy],
+  providers: [
+    AuthService,
+    PasswordResetService,
+    EmailVerificationService,
+    GoogleLoginService,
+    GoogleTokenVerifier,
+    JwtStrategy,
+  ],
 })
-
 export class AuthModule {}

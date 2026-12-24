@@ -26,6 +26,7 @@ import { Tickets } from '../tickets/entities/tickets.entity.js';
 import type { Resources } from '../resources/entities/resources.entity.js';
 import { BookingStatus } from '../common/enums/booking-status.enum.js';
 import { HoldStatus } from '../common/enums/hold-status.enum.js';
+import { PaymentMethod } from '../common/enums/payment-method.enum.js';
 import { PaymentStatus } from '../common/enums/payment-status.enum.js';
 import { TicketStatus } from '../common/enums/ticket-status.enum.js';
 import { AuditAction } from '../common/enums/audit-action.enum.js';
@@ -220,8 +221,15 @@ export class BookingsService {
         );
       }
 
+      if (booking.status === BookingStatus.Review) {
+        throw new ConflictException(
+          `The payment of booking ${id} is being checked; it cannot be cancelled now`,
+        );
+      }
+
       const oldStatus = booking.status;
       let refundedPayment: Payments | null = null;
+      let refundStatus = PaymentStatus.Refunded;
       let cancelledTickets: Tickets[] = [];
 
       if (booking.status === BookingStatus.Pending) {
@@ -255,8 +263,12 @@ export class BookingsService {
           .setLock('pessimistic_write')
           .getOne();
         if (refundedPayment) {
+          refundStatus =
+            refundedPayment.paymentMethod === PaymentMethod.Bkash
+              ? PaymentStatus.RefundDue
+              : PaymentStatus.Refunded;
           await queryRunner.manager.update(Payments, refundedPayment.id, {
-            status: PaymentStatus.Refunded,
+            status: refundStatus,
           });
           await this.auditService.writeLog(
             {
@@ -266,7 +278,7 @@ export class BookingsService {
               entityId: refundedPayment.id,
               oldValues: { status: PaymentStatus.Completed },
               newValues: {
-                status: PaymentStatus.Refunded,
+                status: refundStatus,
                 amount: refundedPayment.amount,
               },
               context: context,
@@ -328,6 +340,7 @@ export class BookingsService {
         amount: booking.totalAmount,
         ticketNumbers: cancelledTickets.map((ticket) => ticket.ticketNumber),
         refunded: refundedPayment !== null,
+        refundLater: refundStatus === PaymentStatus.RefundDue,
       });
 
       return `Booking cancelled with id ${id}`;

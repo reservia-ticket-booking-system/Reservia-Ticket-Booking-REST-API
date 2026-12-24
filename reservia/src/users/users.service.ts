@@ -23,7 +23,9 @@ export class UsersService implements OnModuleInit {
   }
 
   async onModuleInit(): Promise<void> {
-    const email = this.configService.getOrThrow<string>('SEED_ADMIN_EMAIL');
+    const email = this.configService
+      .getOrThrow<string>('SEED_ADMIN_EMAIL')
+      .toLowerCase();
     const usr = await this.usersRepo.findOneBy({ email: email });
     if (usr) {
       return;
@@ -36,6 +38,7 @@ export class UsersService implements OnModuleInit {
         this.configService.getOrThrow<string>('SEED_ADMIN_PASSWORD'),
       ),
       role: Role.Admin,
+      emailVerifiedAt: new Date(),
     });
     await this.usersRepo.save(admin);
   }
@@ -61,6 +64,7 @@ export class UsersService implements OnModuleInit {
       const userEntity = this.usersRepo.create({
         ...rest,
         passwordHash: await this.hashPassword(password),
+        emailVerifiedAt: new Date(),
       });
       saved = await this.usersRepo.save(userEntity);
     } catch {
@@ -131,6 +135,7 @@ export class UsersService implements OnModuleInit {
         email: true,
         role: true,
         isActive: true,
+        emailVerifiedAt: true,
         passwordHash: true,
       },
     });

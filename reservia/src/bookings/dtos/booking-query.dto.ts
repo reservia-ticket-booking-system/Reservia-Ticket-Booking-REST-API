@@ -7,7 +7,7 @@ import { BookingStatus } from '../../common/enums/booking-status.enum.js';
 export class BookingQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsEnum(BookingStatus, {
-    message: 'status must be pending, confirmed, cancelled or expired',
+    message: 'status must be pending, review, confirmed, cancelled or expired',
   })
   status?: BookingStatus;
 

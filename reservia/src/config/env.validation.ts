@@ -17,6 +17,23 @@ export const envValidationSchema = Joi.object({
   JWT_EXPIRES_IN: Joi.string().default('1h'),
   BCRYPT_SALT_ROUNDS: Joi.number().integer().min(8).max(14).default(10),
 
+  EMAIL_CODE_MINUTES: Joi.number().integer().min(1).default(10),
+  GOOGLE_CLIENT_ID: Joi.string().allow('').default(''),
+
+  BKASH_NUMBER: Joi.string()
+    .pattern(/^01[3-9]\d{8}$/)
+    .allow('')
+    .default(''),
+  BKASH_ACCOUNT_TYPE: Joi.string()
+    .valid('personal', 'merchant')
+    .default('personal'),
+  PAYMENT_REVIEW_HOURS: Joi.number().integer().min(1).default(12),
+  PAYMENT_ALERT_EMAIL: Joi.string()
+    .email({ tlds: { allow: false } })
+    .allow('')
+    .default(''),
+  MOCK_PAYMENTS: Joi.boolean().optional(),
+
   PASSWORD_RESET_MINUTES: Joi.number().integer().min(1).default(15),
   FRONTEND_URL: Joi.string().uri().default('http://localhost:3001'),
   APP_TIMEZONE: Joi.string().default('Asia/Dhaka'),

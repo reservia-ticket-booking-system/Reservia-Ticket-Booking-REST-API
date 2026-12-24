@@ -1,3 +1,4 @@
+import { LowercaseEmail } from '../../common/decorators/lowercase-email.decorator.js';
 import {
   IsBoolean,
   IsEmail,
@@ -19,6 +20,7 @@ export class CreateUserDto {
   @MaxLength(100)
   name: string;
 
+  @LowercaseEmail()
   @IsString()
   @IsNotEmpty()
   @IsEmail()

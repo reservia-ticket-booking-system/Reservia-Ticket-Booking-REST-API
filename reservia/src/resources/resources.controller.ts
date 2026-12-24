@@ -15,7 +15,7 @@ import type { JwtPayload } from '../auth/jwt.strategy.js';
 export class ResourcesController {
   constructor(private readonly resourcesService: ResourcesService) {}
 
-  @Post('create-resource')
+  @Post()
   @Roles(Role.Admin, Role.Organizer)
   async createResource(@Body() resource: CreateResourceDto,@CurrentUser() user: JwtPayload): Promise<Resources> {
     return await this.resourcesService.createResource(resource, user);
@@ -47,14 +47,14 @@ export class ResourcesController {
     return await this.resourcesService.getSeatMap(id, user);
   }
 
-  @Put('updateResourceFully/:id')
+  @Put(':id')
   @Roles(Role.Admin, Role.Organizer)
   async updateResourceFully(@Param('id', ParseIntPipe) id: number,@Body() resource: ReplaceResourceDto,
   @CurrentUser() user: JwtPayload): Promise<string> {
     return await this.resourcesService.replaceResource(id, resource, user);
   }
 
-  @Patch('updateResourcePartially/:id')
+  @Patch(':id')
   @Roles(Role.Admin, Role.Organizer)
   async updateResourcePartially(@Param('id', ParseIntPipe) id: number,@Body() resource: UpdateResourceDto,
     @CurrentUser() user: JwtPayload): Promise<string> {

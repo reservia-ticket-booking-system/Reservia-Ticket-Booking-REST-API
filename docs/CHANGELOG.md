@@ -8,6 +8,12 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Added
 
+- Email verification with a 6-digit code, and Google login. See ADR 0005.
+- bKash payment with a transaction ID: an admin confirms, rejects or marks the
+  refund. Every decision is in the audit log.
+- New env variables: `EMAIL_CODE_MINUTES`, `GOOGLE_CLIENT_ID`, `BKASH_NUMBER`,
+  `BKASH_ACCOUNT_TYPE`, `PAYMENT_REVIEW_HOURS`, `PAYMENT_ALERT_EMAIL`,
+  `MOCK_PAYMENTS`.
 - Forgot and reset password. Older tokens stop working after a password change.
 - Dashboard numbers: `/stats/admin`, `/stats/organizer` and `/stats/me`.
 - `GET /health` and `npm run seed:demo`.
@@ -42,6 +48,11 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Changed
 
+- Shorter routes: `POST /bookings` instead of `POST /bookings/create-booking`,
+  `PATCH /locations/:id` instead of `PATCH /locations/updateLocationPartially/:id`,
+  and the same for users, resources, seats, holds and payments.
+- Emails are saved and compared in lower case.
+- The unused `PAYMENT_GRACE_MINUTES` is gone from `.env.example`.
 - All documents moved into `docs/`; `reservia/` holds code and config only
   (ADR 0002).
 - Branching: work goes into `dev`; `main` is updated on launch day

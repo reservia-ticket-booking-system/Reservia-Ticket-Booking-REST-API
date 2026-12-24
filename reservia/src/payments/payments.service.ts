@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { randomInt, randomUUID } from 'crypto';
+import { randomUUID } from 'crypto';
 import {
   DataSource,
   FindOptionsWhere,
@@ -20,12 +20,11 @@ import { Payments } from './entities/payments.entity.js';
 import { CreatePaymentDto } from './dtos/create-payment.dto.js';
 import { PaymentQueryDto } from './dtos/payment-query.dto.js';
 import { Bookings } from '../bookings/entities/bookings.entity.js';
-import { Tickets } from '../tickets/entities/tickets.entity.js';
+import { TicketIssuer } from './ticket-issuer.service.js';
 import { SeatHolds } from '../holds/entities/seat-holds.entity.js';
 import { BookingStatus } from '../common/enums/booking-status.enum.js';
 import { HoldStatus } from '../common/enums/hold-status.enum.js';
 import { PaymentStatus } from '../common/enums/payment-status.enum.js';
-import { TicketStatus } from '../common/enums/ticket-status.enum.js';
 import { Role } from '../common/enums/role.enum.js';
 import { MailService } from '../mail/mail.service.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
@@ -38,6 +37,7 @@ export class PaymentsService {
     private readonly dataSource: DataSource,
     private readonly configService: ConfigService,
     private readonly mailService: MailService,
+    private readonly ticketIssuer: TicketIssuer,
   ) {}
 
 
@@ -74,6 +74,11 @@ export class PaymentsService {
 
       if (booking.user.id !== user.id) {
         throw new ForbiddenException('You can only pay for your own bookings');
+      }
+      if (Number(booking.totalAmount) > 0 && !this.isMockAllowed()) {
+        throw new ForbiddenException(
+          'Mock payments are switched off, pay with bKash',
+        );
       }
       if (booking.status !== BookingStatus.Pending) {
         throw new ConflictException(
@@ -136,19 +141,11 @@ export class PaymentsService {
       });
       const savedPayment = await queryRunner.manager.save(newPayment);
 
-      const priceInCents = Math.round(
-        (Number(booking.totalAmount) * 100) / holds.length,
+      const tickets = await this.ticketIssuer.issue(
+        queryRunner.manager,
+        booking,
+        holds,
       );
-      const tickets = holds.map((hold) =>
-        queryRunner.manager.create(Tickets, {
-          booking: { id: booking.id },
-          seat: { id: hold.seat.id },
-          ticketNumber: this.newTicketNumber(),
-          price: priceInCents / 100,
-          status: TicketStatus.Issued,
-        }),
-      );
-      await queryRunner.manager.save(tickets);
 
       if (
         isDevelopment &&
@@ -159,15 +156,6 @@ export class PaymentsService {
           'DEMO_FAIL_AFTER_TICKET_INSERT is on: the payment failed after the ticket insert and everything was rolled back',
         );
       }
-
-      await queryRunner.manager.update(Bookings, booking.id, {
-        status: BookingStatus.Confirmed,
-      });
-      await queryRunner.manager.update(
-        SeatHolds,
-        { bookingId: booking.id, status: HoldStatus.Active },
-        { status: HoldStatus.Completed },
-      );
 
       await queryRunner.commitTransaction();
 
@@ -217,7 +205,8 @@ export class PaymentsService {
 
     const [data, total] = await this.paymentsRepo.findAndCount({
       where: where,
-      relations: { booking: { user: true } },
+      relations: { booking: { user: true, resource: true } },
+      withDeleted: true,
       order: { id: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,
@@ -237,7 +226,15 @@ export class PaymentsService {
     return payment;
   }
 
-  private async findPayment(id: number): Promise<Payments> {
+  isMockAllowed(): boolean {
+    const setting = this.configService.get<boolean | string>('MOCK_PAYMENTS');
+    if (setting === undefined) {
+      return this.configService.get<string>('NODE_ENV') !== 'production';
+    }
+    return String(setting) === 'true';
+  }
+
+  async findPayment(id: number): Promise<Payments> {
     const payment = await this.paymentsRepo.findOne({
       where: { id: id },
       relations: {
@@ -249,14 +246,5 @@ export class PaymentsService {
       throw new NotFoundException(`Payment with id ${id} not found`);
     }
     return payment;
-  }
-
-  private newTicketNumber(): string {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let code = '';
-    for (let i = 0; i < 8; i++) {
-      code += chars[randomInt(chars.length)];
-    }
-    return `RSV-${code.slice(0, 4)}-${code.slice(4)}`;
   }
 }
