@@ -63,6 +63,9 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Changed
 
+- `/api/docs` is closed in production. `SWAGGER_ENABLED=true` opens it.
+- Mails are sent with `nodemailer` directly. `@nestjs-modules/mailer` is gone, and
+  with it the last `npm audit` warnings of the production packages.
 - The access token works for 15 minutes, it was an hour. Tokens from before this
   change stop working, so everybody logs in once more.
 - Shorter routes: `POST /bookings` instead of `POST /bookings/create-booking`,

@@ -1,6 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { MailerService } from '@nestjs-modules/mailer';
+import type { Transporter } from 'nodemailer';
+import { MAIL_TRANSPORT } from './mail.constants.js';
 
 export type BookingMail = {
   to: string;
@@ -17,7 +18,7 @@ export class MailService {
   private readonly logger = new Logger('MailService');
 
   constructor(
-    private readonly mailerService: MailerService,
+    @Inject(MAIL_TRANSPORT) private readonly transport: Transporter,
     private readonly configService: ConfigService,
   ) {}
 
@@ -206,7 +207,7 @@ export class MailService {
       return false;
     }
     try {
-      await this.mailerService.sendMail({ to, subject, text, html });
+      await this.transport.sendMail({ to, subject, text, html });
       this.logger.log(`"${label}" sent to ${to}`);
       return true;
     } catch (error) {

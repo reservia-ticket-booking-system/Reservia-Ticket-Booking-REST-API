@@ -108,7 +108,7 @@ The project uses **three roles**. The course minimum is two; the organizer role 
 | --- | --- | --- | --- | --- |
 | 1 | Middleware | `RequestIdMiddleware` (sets `X-Request-Id`) and `RequestLoggerMiddleware` (method, path, status, duration) | Every request; the request id appears in error bodies and audit rows | Pronoy |
 | 2 | Custom decorators | `@Roles()`, `@Public()`, `@CurrentUser()` | Role checks, public browse routes and optional-token seat map, owner lookups in every write | Pronoy |
-| 3 | Mailer | `@nestjs-modules/mailer` + nodemailer + Handlebars templates, Mailtrap sandbox | Welcome email on register; booking confirmation with ticket numbers; cancellation notice | Rafsan |
+| 3 | Mailer | `nodemailer`, Mailtrap sandbox | Welcome email on register; booking confirmation with ticket numbers; cancellation notice | Rafsan |
 | 4 | Swagger UI | `@nestjs/swagger` at `/api/docs`, `@ApiTags`, `@ApiProperty`, bearer auth | All modules; the API table in §7 must match Swagger | Pronoy |
 | 5 | Interceptors | `ResponseInterceptor` (envelope) and `TimingInterceptor` (adds `X-Response-Time`, logs slow requests) | Every route | Walid |
 | 6 | Audit log | `audit_logs` table written by an `AuditInterceptor` for every create, update and delete | Price changes, role changes, cancellations, refunds, check-ins; read at `GET /audit-logs` | Rafsan |

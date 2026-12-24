@@ -211,6 +211,11 @@ phone number. Email and role cannot be changed here.
 - Revenue counts completed payments only, refunds are left out. Days follow
   `APP_TIMEZONE`.
 
+## API documentation page
+
+`/api/docs` is open on a laptop and closed with `NODE_ENV=production`. To show it
+on the live site for a while, set `SWAGGER_ENABLED=true` and restart.
+
 ## Health check
 
 `GET /health`: `ok`, `degraded` when Redis is down, `503` when the database is
