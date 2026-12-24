@@ -1,5 +1,7 @@
 
 
+import 'dotenv/config';
+
 const baseUrl = process.env.BASE_URL ?? 'http://localhost:3000';
 const seatId = Number(process.argv[2]);
 if (!seatId) {
@@ -19,17 +21,35 @@ async function post(path, body, token) {
   return { status: res.status, body: await res.json() };
 }
 
+async function login(email, password) {
+  const res = await post('/auth/login', { email, password });
+  if (res.status !== 200) {
+    console.log(`Could not log in as ${email}: ${res.body.message}`);
+    process.exit(1);
+  }
+  return res.body.data.accessToken;
+}
+
+const adminToken = await login(
+  process.env.SEED_ADMIN_EMAIL ?? 'admin@reservia.test',
+  process.env.SEED_ADMIN_PASSWORD ?? 'Admin@1234',
+);
+
 async function newCustomer(name) {
   const email = `${name}${Date.now()}@reservia.test`;
   const password = 'Race@1234';
-  await post('/auth/register', {
-    name: name,
-    email: email,
-    password: password,
-    phoneNumber: '01712345678',
-  });
-  const login = await post('/auth/login', { email, password });
-  return { email, token: login.body.data.accessToken };
+  await post(
+    '/users',
+    {
+      name: name,
+      email: email,
+      password: password,
+      phoneNumber: '01712345678',
+      role: 'customer',
+    },
+    adminToken,
+  );
+  return { email, token: await login(email, password) };
 }
 
 const first = await newCustomer('racer-one-');
