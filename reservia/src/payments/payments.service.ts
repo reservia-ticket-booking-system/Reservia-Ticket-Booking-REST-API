@@ -13,6 +13,7 @@ import { randomUUID } from 'crypto';
 import {
   DataSource,
   FindOptionsWhere,
+  ILike,
   QueryFailedError,
   Repository,
 } from 'typeorm';
@@ -198,10 +199,17 @@ export class PaymentsService {
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
 
-    const where: FindOptionsWhere<Payments> = {};
+    const base: FindOptionsWhere<Payments> = {};
     if (query.status) {
-      where.status = query.status;
+      base.status = query.status;
     }
+    const like = ILike(`%${query.search?.replace(/_/g, '\\_')}%`);
+    const where = query.search
+      ? [
+          { ...base, transactionId: like },
+          { ...base, senderNumber: like },
+        ]
+      : base;
 
     const [data, total] = await this.paymentsRepo.findAndCount({
       where: where,

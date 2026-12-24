@@ -1,8 +1,7 @@
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException,} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import {Between,DataSource,FindOptionsWhere,ILike,In,LessThanOrEqual,MoreThan,MoreThanOrEqual,
-Repository,
-} from 'typeorm';
+import { DataSource, In, MoreThan, Repository } from 'typeorm';
+import type { SelectQueryBuilder } from 'typeorm';
 import { Resources } from './entities/resources.entity.js';
 import { PosterStorage } from './poster-storage.service.js';
 import { Seats } from '../seats/entities/seats.entity.js';
@@ -21,7 +20,10 @@ import { HoldStatus } from '../common/enums/hold-status.enum.js';
 import { SeatStatus } from '../common/enums/seat-status.enum.js';
 import { BookingStatus } from '../common/enums/booking-status.enum.js';
 import { TicketStatus } from '../common/enums/ticket-status.enum.js';
+import { ResourceSort } from '../common/enums/resource-sort.enum.js';
 import { SeatAvailability } from '../common/enums/seat-availability.enum.js';
+
+export type ResourceListItem = Resources & { availableSeats: number };
 
 export type SeatMapSeat = {
   id: number;
@@ -104,34 +106,136 @@ export class ResourcesService {
     query: ResourceQueryDto,
     organizerId?: number,
   ): Promise<{
-    data: Resources[];
+    data: ResourceListItem[];
     meta: { page: number; limit: number; total: number; totalPages: number };
   }> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
-
-    const where: FindOptionsWhere<Resources> = {};
-    if (organizerId) {where.organizer = { id: organizerId };}
-    if (query.type) {where.type = query.type;}
-    if (query.search) {where.name = ILike(`%${query.search}%`);}
-    if (query.from && query.to) {where.startsAt = Between(query.from, query.to);} 
-    else if (query.from) {where.startsAt = MoreThanOrEqual(query.from);}
-     else if (query.to) {where.startsAt = LessThanOrEqual(query.to);}
-    if (query.locationId || query.city) {
-      const locationWhere: FindOptionsWhere<Locations> = {};
-      if (query.locationId) {locationWhere.id = query.locationId;}
-      if (query.city) {locationWhere.city = ILike(query.city);}
-      where.location = locationWhere;
+    if (
+      query.minPrice !== undefined &&
+      query.maxPrice !== undefined &&
+      query.minPrice > query.maxPrice
+    ) {
+      throw new BadRequestException('minPrice cannot be more than maxPrice');
     }
-    const [resources, total] = await this.resourcesRepo.findAndCount({
-      where: where,
-      relations: { location: true },
-      order: { startsAt: 'ASC' },
-      skip: (page - 1) * limit,
-      take: limit,
-    });
 
-    return {data: resources,meta: {page: page,limit: limit,total: total,totalPages: Math.ceil(total / limit),},};
+    const list = this.resourcesRepo
+      .createQueryBuilder('resource')
+      .leftJoinAndSelect('resource.location', 'location');
+    if (organizerId) {
+      list.andWhere('resource.organizer = :organizerId', { organizerId });
+    }
+    if (query.type) {
+      list.andWhere('resource.type = :type', { type: query.type });
+    }
+    if (query.search) {
+      list.andWhere('resource.name ILIKE :search', {
+        search: `%${query.search}%`,
+      });
+    }
+    if (query.from) {
+      list.andWhere('resource.startsAt >= :from', { from: query.from });
+    }
+    if (query.to) {
+      list.andWhere('resource.startsAt <= :to', { to: query.to });
+    }
+    if (query.minPrice !== undefined) {
+      list.andWhere('resource.pricePerTicket >= :minPrice', {
+        minPrice: query.minPrice,
+      });
+    }
+    if (query.maxPrice !== undefined) {
+      list.andWhere('resource.pricePerTicket <= :maxPrice', {
+        maxPrice: query.maxPrice,
+      });
+    }
+    if (query.locationId) {
+      list.andWhere('location.id = :locationId', {
+        locationId: query.locationId,
+      });
+    }
+    if (query.city) {
+      list.andWhere('location.city ILIKE :city', { city: query.city });
+    }
+    this.sortList(list, query.sort ?? ResourceSort.Soonest);
+
+    const [resources, total] = await list
+      .offset((page - 1) * limit)
+      .limit(limit)
+      .getManyAndCount();
+    const freeSeats = await this.countFreeSeats(resources.map(({ id }) => id));
+
+    return {
+      data: resources.map((resource) =>
+        Object.assign(resource, {
+          availableSeats: freeSeats.get(resource.id) ?? 0,
+        }),
+      ),
+      meta: {
+        page: page,
+        limit: limit,
+        total: total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  private sortList(
+    list: SelectQueryBuilder<Resources>,
+    sort: ResourceSort,
+  ): void {
+    if (sort === ResourceSort.Popular) {
+      list
+        .leftJoin(
+          (sales) =>
+            sales
+              .select('booking.resource_id', 'resource_id')
+              .addSelect('COUNT(*)', 'sold')
+              .from(Tickets, 'ticket')
+              .innerJoin('ticket.booking', 'booking')
+              .where('ticket.status IN (:...valid)', {
+                valid: [TicketStatus.Issued, TicketStatus.Used],
+              })
+              .groupBy('booking.resource_id'),
+          'sales',
+          'sales.resource_id = resource.id',
+        )
+        .addSelect('COALESCE(sales.sold, 0)', 'sold_count')
+        .orderBy('sold_count', 'DESC')
+        .addOrderBy('resource.startsAt', 'ASC');
+    } else if (sort === ResourceSort.PriceLow) {
+      list.orderBy('resource.pricePerTicket', 'ASC');
+    } else if (sort === ResourceSort.PriceHigh) {
+      list.orderBy('resource.pricePerTicket', 'DESC');
+    } else if (sort === ResourceSort.Newest) {
+      list.orderBy('resource.createdAt', 'DESC');
+    } else {
+      list.orderBy('resource.startsAt', 'ASC');
+    }
+    list.addOrderBy('resource.id', 'ASC');
+  }
+
+  private async countFreeSeats(ids: number[]): Promise<Map<number, number>> {
+    if (ids.length === 0) {
+      return new Map();
+    }
+    const rows: { id: number; free: number }[] = await this.dataSource.query(
+      `SELECT s.resource_id AS "id", COUNT(*)::int AS "free"
+       FROM seats s
+       WHERE s.resource_id = ANY($1::int[])
+         AND s.status <> 'blocked'
+         AND NOT EXISTS (
+           SELECT 1 FROM tickets t
+           WHERE t.seat_id = s.id AND t.status IN ('issued', 'used')
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM seat_holds h
+           WHERE h.seat_id = s.id AND h.status = 'active' AND h.expires_at > now()
+         )
+       GROUP BY s.resource_id`,
+      [ids],
+    );
+    return new Map(rows.map((row) => [row.id, row.free]));
   }
 
   async getResourceById(id: number): Promise<Resources> {
