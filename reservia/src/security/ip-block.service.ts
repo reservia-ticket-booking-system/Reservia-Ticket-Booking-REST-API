@@ -1,4 +1,9 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Redis } from 'ioredis';
 import { REDIS_CLIENT } from '../redis/redis.constants.js';
@@ -74,12 +79,14 @@ export class IpBlockService {
         : null,
     };
     const key = BLOCK_PREFIX + ip;
-    if (minutes) {
-      await this.redis.set(key, JSON.stringify(block), 'EX', minutes * 60);
-    } else {
-      await this.redis.set(key, JSON.stringify(block));
-    }
-    await this.redis.del(VIOLATION_PREFIX + ip);
+    await this.needRedis(async () => {
+      if (minutes) {
+        await this.redis.set(key, JSON.stringify(block), 'EX', minutes * 60);
+      } else {
+        await this.redis.set(key, JSON.stringify(block));
+      }
+      await this.redis.del(VIOLATION_PREFIX + ip);
+    });
     this.logger.warn(
       `Blocked ${ip} (${reason}) ${minutes ? `for ${minutes} min` : 'until removed'}`,
     );
@@ -87,12 +94,29 @@ export class IpBlockService {
   }
 
   async unblock(ip: string): Promise<boolean> {
-    const removed = await this.redis.del(BLOCK_PREFIX + ip);
-    await this.redis.del(VIOLATION_PREFIX + ip);
-    return removed > 0;
+    return await this.needRedis(async () => {
+      const removed = await this.redis.del(BLOCK_PREFIX + ip);
+      await this.redis.del(VIOLATION_PREFIX + ip);
+      return removed > 0;
+    });
   }
 
   async list(): Promise<IpBlock[]> {
+    return await this.needRedis(() => this.readBlocks());
+  }
+
+  private async needRedis<T>(work: () => Promise<T>): Promise<T> {
+    try {
+      return await work();
+    } catch (err) {
+      this.logger.warn(`Redis call failed: ${(err as Error).message}`);
+      throw new ServiceUnavailableException(
+        'IP blocking is not available because Redis is down',
+      );
+    }
+  }
+
+  private async readBlocks(): Promise<IpBlock[]> {
     const pattern = `${this.keyPrefix}${BLOCK_PREFIX}*`;
     const keys: string[] = [];
     let cursor = '0';

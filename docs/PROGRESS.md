@@ -12,7 +12,7 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | Repository structure: docs in `docs/`, code-only backend, `dev` branch flow | ✅ done | `chore/project-structure` | [#41](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/41) |
 | Migrations (synchronize off) + database indexes | ✅ done | `feature/database-migrations` | [#42](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/42) |
 | Security: helmet, CORS, Redis rate limit and IP blocking | 🔄 PR open | `feature/security-hardening` | [#43](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/43) |
-| Health check endpoint | ⏳ next | `feature/health-check` | – |
+| Password reset, dashboard stats, health check, demo data, e2e tests | 🔄 waiting for review | `walid` | – |
 | Dockerfile + docker-compose (api, postgres, redis, nginx) | ⏳ next | `chore/docker` | – |
 | GitHub Actions CI (lint, test, build, migration check, Docker build) | ⏳ next | `ci/github-actions` | – |
 
@@ -22,6 +22,12 @@ See the plan in [LAUNCH_BRIEF.md](LAUNCH_BRIEF.md). Rows are added here as
 work starts.
 
 ## Daily log
+
+### 2026-12-24
+
+- Work goes to `walid` first, then into `dev` after Walid checks it.
+- Backend work before the frontend is finished on `walid`: see the changelog.
+- GitHub Actions waits until Walid is ready for it.
 
 ### 2026-12-16
 

@@ -171,7 +171,7 @@ export class PaymentsService {
 
       await queryRunner.commitTransaction();
 
-      await this.mailService.sendBookingConfirmation({
+      void this.mailService.sendBookingConfirmation({
         to: booking.user.email,
         name: booking.user.name,
         bookingId: booking.id,

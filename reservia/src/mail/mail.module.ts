@@ -11,6 +11,8 @@ import { MailService } from './mail.service.js';
         transport: {
           host: configService.get<string>('MAIL_HOST'),
           port: Number(configService.get('MAIL_PORT') ?? 2525),
+          connectionTimeout: 10_000,
+          greetingTimeout: 10_000,
           auth: {
             user: configService.get<string>('MAIL_USER'),
             pass: configService.get<string>('MAIL_PASSWORD'),

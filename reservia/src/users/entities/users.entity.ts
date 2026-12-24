@@ -34,6 +34,14 @@ export class Users {
   passwordHash: string;
 
   @Column({
+    name: 'password_changed_at',
+    type: 'timestamptz',
+    nullable: true,
+    select: false,
+  })
+  passwordChangedAt: Date | null;
+
+  @Column({
     name: 'phone_number',
     type: 'varchar',
     length: 20,

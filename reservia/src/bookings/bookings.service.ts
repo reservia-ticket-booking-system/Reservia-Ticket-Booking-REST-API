@@ -319,7 +319,7 @@ export class BookingsService {
 
       await queryRunner.commitTransaction();
 
-      await this.mailService.sendCancellationNotice({
+      void this.mailService.sendCancellationNotice({
         to: booking.user.email,
         name: booking.user.name,
         bookingId: booking.id,

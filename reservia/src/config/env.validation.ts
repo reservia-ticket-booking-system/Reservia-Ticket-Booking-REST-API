@@ -17,6 +17,10 @@ export const envValidationSchema = Joi.object({
   JWT_EXPIRES_IN: Joi.string().default('1h'),
   BCRYPT_SALT_ROUNDS: Joi.number().integer().min(8).max(14).default(10),
 
+  PASSWORD_RESET_MINUTES: Joi.number().integer().min(1).default(15),
+  FRONTEND_URL: Joi.string().uri().default('http://localhost:3001'),
+  APP_TIMEZONE: Joi.string().default('Asia/Dhaka'),
+
   HOLD_DURATION_MINUTES: Joi.number().integer().min(1).default(15),
   MAX_SEATS_PER_CUSTOMER: Joi.number().integer().min(1).default(4),
   CANCELLATION_CUTOFF_HOURS: Joi.number().integer().min(0).default(24),

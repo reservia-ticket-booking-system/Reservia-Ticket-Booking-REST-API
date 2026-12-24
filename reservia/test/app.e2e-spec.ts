@@ -1,29 +1,29 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
-import request from 'supertest';
-import { App } from 'supertest/types.js';
-import { AppModule } from './../src/app.module.js';
+import { Api } from './support/api.js';
 
-describe('AppController (e2e)', () => {
-  let app: INestApplication<App>;
+describe('App', () => {
+  let api: Api;
 
-  beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    await app.init();
+  beforeAll(async () => {
+    api = await Api.start();
   });
 
-  it('/ (GET)', () => {
-    return request(app.getHttpServer())
-      .get('/')
-      .expect(200)
-      .expect('Hello World!');
+  afterAll(async () => {
+    await api.stop();
   });
 
-  afterEach(async () => {
-    await app.close();
+  it('answers in the common shape', async () => {
+    const res = await api.call('get', '/');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      success: true,
+      message: 'Hello World!',
+      data: null,
+    });
+  });
+
+  it('answers errors in the common shape', async () => {
+    const res = await api.call('get', '/no-such-route');
+    expect(res.status).toBe(404);
+    expect(res.body).toMatchObject({ success: false, statusCode: 404 });
   });
 });

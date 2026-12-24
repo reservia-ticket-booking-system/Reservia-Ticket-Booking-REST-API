@@ -7,6 +7,9 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
+import { PasswordResetService } from './password-reset.service.js';
+import { ForgotPasswordDto } from './dtos/forgot-password.dto.js';
+import { ResetPasswordDto } from './dtos/reset-password.dto.js';
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dtos/register.dto.js';
 import { LoginDto } from './dtos/login.dto.js';
@@ -19,7 +22,10 @@ import { StrictRateLimit } from '../security/strict-rate-limit.decorator.js';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly passwordResetService: PasswordResetService,
+  ) {}
 
   @StrictRateLimit()
   @Public()
@@ -34,6 +40,25 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async login(@Body() loginDto: LoginDto): Promise<{ accessToken: string }> {
     return await this.authService.login(loginDto);
+  }
+
+  @StrictRateLimit()
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  forgotPassword(@Body() body: ForgotPasswordDto): string {
+    return this.passwordResetService.requestReset(body.email);
+  }
+
+  @StrictRateLimit()
+  @Public()
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  async resetPassword(@Body() body: ResetPasswordDto): Promise<string> {
+    return await this.passwordResetService.resetPassword(
+      body.token,
+      body.newPassword,
+    );
   }
 
   @Get('me')

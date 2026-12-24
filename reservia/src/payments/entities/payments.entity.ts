@@ -15,6 +15,7 @@ import { PaymentStatus } from '../../common/enums/payment-status.enum.js';
 
 @Entity('payments')
 @Index('idx_payments_booking_status', ['booking', 'status'])
+@Index('idx_payments_status_paid_at', ['status', 'paidAt'])
 @Check('"amount" >= 0')
 export class Payments {
   @PrimaryGeneratedColumn()

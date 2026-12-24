@@ -8,6 +8,14 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Added
 
+- Forgot and reset password. Older tokens stop working after a password change.
+- Dashboard numbers: `/stats/admin`, `/stats/organizer` and `/stats/me`.
+- `GET /health` and `npm run seed:demo`.
+- e2e tests on real PostgreSQL and Redis: booking flow, same-seat race, double
+  payment, expiry, refund, password reset, stats and rate limit.
+- Payments and cancellations no longer wait for the mail server.
+- `/security/ip-blocks` answers `503` instead of `500` when Redis is down.
+- New env variables: `PASSWORD_RESET_MINUTES`, `FRONTEND_URL`, `APP_TIMEZONE`.
 - Security headers with `helmet` and a CORS allow-list (`CORS_ORIGINS`).
 - Redis-backed rate limiting: 100 requests/minute per IP on all routes and
   10/minute on login, register and change-password. See ADR 0004.

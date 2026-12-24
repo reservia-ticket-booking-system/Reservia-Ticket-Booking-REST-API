@@ -98,18 +98,46 @@ and logs a warning. Details and defaults: ADR 0004.
 - Behind nginx set `TRUST_PROXY=1`, otherwise every client looks like the
   proxy's IP.
 
+## Password reset
+
+- `POST /auth/forgot-password` `{ "email" }` always gives the same answer, so
+  nobody can find out which emails are registered. One mail per minute per user.
+- The mail links to `FRONTEND_URL/reset-password?token=...`. The link works
+  once, for `PASSWORD_RESET_MINUTES`. Only a hash of the token is stored.
+- `POST /auth/reset-password` `{ "token", "newPassword" }`.
+- After a reset or a password change the older tokens of that user stop working.
+- With `NODE_ENV=development` the link is printed in the terminal when the mail
+  could not be sent.
+
+## Dashboard numbers
+
+- `GET /stats/admin?days=14`, `GET /stats/organizer?days=14`, `GET /stats/me`.
+- Revenue counts completed payments only, refunds are left out. Days follow
+  `APP_TIMEZONE`.
+
+## Health check
+
+`GET /health`: `ok`, `degraded` when Redis is down, `503` when the database is
+down.
+
+## Demo data
+
+`npm run seed:demo` adds 8 events, 6 customers and their bookings. Log in as
+`organizer@reservia.test` or `customer1@reservia.test` with `Demo@1234`. It does
+nothing when the data is already there and refuses to run in production.
+
 ## Run tests
 
 ```bash
 # unit tests
 $ npm run test
 
-# e2e tests
+# e2e tests, need PostgreSQL and Redis
 $ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
 ```
+
+The e2e tests use their own database, `<DATABASE_NAME>_test`. It is dropped and
+created again on every run. The normal database is not touched.
 
 ## Deployment
 

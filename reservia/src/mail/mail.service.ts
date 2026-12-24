@@ -72,23 +72,49 @@ export class MailService {
     await this.send(to, subject, text, html);
   }
 
+  async sendPasswordReset(mail: {
+    to: string;
+    name: string;
+    link: string;
+    minutes: number;
+  }): Promise<void> {
+    const subject = 'Reset your Reservia password';
+    const text =
+      `Hello ${mail.name},\n\n` +
+      `Open this link to set a new password. It works once, for ${mail.minutes} minutes:\n${mail.link}\n\n` +
+      `If you did not ask for this, ignore this mail.\n\nReservia`;
+    const html =
+      `<p>Hello ${this.escape(mail.name)},</p>` +
+      `<p><a href="${this.escape(mail.link)}">Set a new password</a>. The link works once, for ${mail.minutes} minutes.</p>` +
+      `<p>If you did not ask for this, ignore this mail.</p><p>Reservia</p>`;
+    const sent = await this.send(mail.to, subject, text, html);
+    if (
+      !sent &&
+      this.configService.get<string>('NODE_ENV') === 'development'
+    ) {
+      this.logger.warn(`Development only, reset link: ${mail.link}`);
+    }
+  }
+
   private async send(
     to: string,
     subject: string,
     text: string,
     html: string,
-  ): Promise<void> {
+  ): Promise<boolean> {
     if (!this.configService.get<string>('MAIL_HOST')) {
       this.logger.warn(`MAIL_HOST is not set; "${subject}" was not sent`);
-      return;
+      return false;
     }
     try {
       await this.mailerService.sendMail({ to, subject, text, html });
       this.logger.log(`"${subject}" sent to ${to}`);
+      return true;
     } catch (error) {
       this.logger.error(
         `Could not send "${subject}" to ${to}: ${(error as Error).message}`,
       );
+      return false;
     }
   }
 

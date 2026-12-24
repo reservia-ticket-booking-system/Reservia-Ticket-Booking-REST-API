@@ -1,15 +1,19 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { PassportModule } from '@nestjs/passport';
 import { AuthService } from './auth.service.js';
 import { AuthController } from './auth.controller.js';
+import { PasswordResetService } from './password-reset.service.js';
 import { JwtStrategy } from './jwt.strategy.js';
+import { PasswordResets } from './entities/password-resets.entity.js';
 import { UsersModule } from '../users/users.module.js';
 import { MailModule } from '../mail/mail.module.js';
 
 @Module({
   imports: [
+    TypeOrmModule.forFeature([PasswordResets]),
     UsersModule,
     MailModule,
     PassportModule,
@@ -24,7 +28,7 @@ import { MailModule } from '../mail/mail.module.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, PasswordResetService, JwtStrategy],
 })
 
 export class AuthModule {}

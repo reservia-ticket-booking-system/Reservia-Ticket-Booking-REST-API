@@ -40,7 +40,7 @@ export class UsersService implements OnModuleInit {
     await this.usersRepo.save(admin);
   }
 
-  private async hashPassword(password: string): Promise<string> {
+  async hashPassword(password: string): Promise<string> {
     const rounds = Number(this.configService.get('BCRYPT_SALT_ROUNDS') ?? 10);
     return await bcrypt.hash(password, rounds);
   }
@@ -109,6 +109,19 @@ export class UsersService implements OnModuleInit {
     return usr;
   }
 
+  async getUserForToken(id: number): Promise<Users | null> {
+    return await this.usersRepo.findOne({
+      where: { id: id },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        isActive: true,
+        passwordChangedAt: true,
+      },
+    });
+  }
+
   async getUserByEmailWithPassword(email: string): Promise<Users | null> {
     return await this.usersRepo.findOne({
       where: { email: email },
@@ -155,6 +168,7 @@ export class UsersService implements OnModuleInit {
     const updateData: Partial<Users> = { ...rest };
     if (password) {
       updateData.passwordHash = await this.hashPassword(password);
+      updateData.passwordChangedAt = new Date();
     }
 
     if (Object.keys(updateData).length === 0) {
