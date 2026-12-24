@@ -233,6 +233,8 @@ The two many-to-many relationships satisfy the course guide's request for at lea
 | organizer_id | int | NOT NULL, FK → users.id, ON DELETE RESTRICT; taken from the token |
 | location_id | int | NOT NULL, FK → locations.id, ON DELETE RESTRICT |
 | name | varchar(150) | NOT NULL (e.g. `Rock Night 2026`, `Dhaka → Sylhet 08:00`) |
+| description | text | NULL; plain text, max 3000 characters |
+| poster_url | varchar(200) | NULL; path of the poster file, set by the upload |
 | type | varchar(30) | NOT NULL: `concert`, `movie`, `bus`, `seminar`, `other` |
 | starts_at | timestamptz | NOT NULL |
 | ends_at | timestamptz | NOT NULL, CHECK `ends_at > starts_at` |
@@ -371,7 +373,7 @@ The audit log is required by the Audit log bonus feature, which is why the schem
 | BR-16 | Locations and resources are soft-deleted (`deleted_at`). Normal reads hide them. |
 | BR-17 | When an organizer creates a location or resource, they become its owner (`created_by` / `organizer_id` from the token). An organizer who edits or deletes someone else's location, resource or seat gets `403`. Admins may change anything. |
 | BR-18 | A new resource needs an **active** location (`409` otherwise) and a future `starts_at` (`400`). The same checks apply when an update changes `location_id` or `starts_at`. Setting a location to `is_active = false` stops new resources there; existing resources continue. |
-| BR-19 | A resource that has bookings cannot change `starts_at`, `ends_at`, `location_id` or `price_per_ticket` (`409`). Other fields (name, `is_available`) can still change. |
+| BR-19 | A resource that has bookings cannot change `starts_at`, `ends_at`, `location_id` or `price_per_ticket` (`409`). Other fields (name, description, poster, `is_available`) can still change. |
 
 ### 5.3 Accounts
 
@@ -450,7 +452,11 @@ Base URL: `http://localhost:3000` · Swagger: `http://localhost:3000/api/docs`
 | --- | --- | --- | --- | --- |
 | POST | `/auth/register` | P | Register a customer | 201 |
 | POST | `/auth/login` | P | Log in; returns `accessToken` | 200 |
+| POST | `/auth/refresh` | cookie | New `accessToken` from the refresh cookie | 200 |
+| POST | `/auth/logout` | P | End this login | 200 |
+| POST | `/auth/logout-all` | C, O, A | End all logins of the user | 200 |
 | GET | `/auth/me` | C, O, A | Current user's profile | 200 |
+| PATCH | `/auth/me` | C, O, A | Change own name and phone number | 200 |
 
 ### 7.2 Users (Pronoy)
 
@@ -486,6 +492,8 @@ Base URL: `http://localhost:3000` · Swagger: `http://localhost:3000/api/docs`
 | GET | `/resources/:id/seat-map` | P (token optional) | Every seat with its availability for this viewer (BR-04) | 200 |
 | PUT | `/resources/:id` | A, O (own) | Replace details (not capacity; BR-19) | 200 |
 | PATCH | `/resources/:id` | A, O (own) | Update some fields (not capacity; BR-19) | 200 |
+| PUT | `/resources/:id/poster` | A, O (own) | Upload or change the poster (JPG, PNG, WebP; 5 MB) | 200 |
+| DELETE | `/resources/:id/poster` | A, O (own) | Remove the poster | 200 |
 | DELETE | `/resources/:id` | A, O (own) | Soft delete if it has no bookings and no active holds (BR-15) | 200 |
 
 ### 7.5 Seats (Walid)
@@ -652,7 +660,7 @@ How the interceptor builds it, so services stay unchanged:
 | 200 | Read, update, delete, cancel, login |
 | 201 | User, location, resource, seat, hold, booking or payment created |
 | 400 | DTO validation failed; `:id` not a number |
-| 401 | Missing, invalid or expired token; wrong login; inactive account |
+| 401 | Missing, invalid or expired token; logged out; wrong login; inactive account |
 | 403 | Wrong role, or not the owner of the record |
 | 404 | Record or route does not exist |
 | 409 | Duplicate (email, location name + address, seat number); seat already held or sold; seat limit reached; hold expired; booking not pending; delete or role change blocked because the record is in use; cancellation too late; ticket already used |
@@ -697,7 +705,7 @@ These follow the instructor's `sample-proj` style.
 
 `JwtAuthGuard` and `RolesGuard` are registered **globally** in `app.module.ts` (`APP_GUARD`). Every route needs a valid token by default. Do **not** add `@UseGuards(...)` to controllers.
 
-`JwtStrategy.validate()` loads the user from the database on every request: a deleted or inactive user gets `401`, and `role` is taken from the database, not from the old token. Without this, a deactivated user (BR-21) could keep using a token until it expires.
+`JwtStrategy.validate()` loads the login session and its user from the database on every request: a logged-out token gets `401`, a deleted or inactive user gets `401`, and `role` is taken from the database, not from the old token. Without this, a deactivated user (BR-21) could keep using a token until it expires.
 
 | You want | Write on the route (or controller) |
 | --- | --- |
@@ -882,8 +890,16 @@ DATABASE_NAME=reservia_db
 
 # Auth
 JWT_SECRET=change_me_to_a_random_string_of_at_least_32_chars
-JWT_EXPIRES_IN=1h
+JWT_EXPIRES_IN=15m
+SESSION_DAYS=7
+ADMIN_SESSION_DAYS=1
+LOGIN_TRIES_PER_IP=5
+LOGIN_TRIES_PER_ACCOUNT=20
+LOGIN_LOCK_MINUTES=15
 BCRYPT_SALT_ROUNDS=10
+
+# Uploaded posters
+UPLOAD_DIR=uploads
 
 # Booking rules
 HOLD_DURATION_MINUTES=15

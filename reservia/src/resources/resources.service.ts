@@ -4,6 +4,7 @@ import {Between,DataSource,FindOptionsWhere,ILike,In,LessThanOrEqual,MoreThan,Mo
 Repository,
 } from 'typeorm';
 import { Resources } from './entities/resources.entity.js';
+import { PosterStorage } from './poster-storage.service.js';
 import { Seats } from '../seats/entities/seats.entity.js';
 import type { Locations } from '../locations/entities/locations.entity.js';
 import { CreateResourceDto } from './dtos/create-resource.dto.js';
@@ -40,6 +41,7 @@ export class ResourcesService {
     private readonly resourcesRepo: Repository<Resources>,
     private readonly locationsService: LocationsService,
     private readonly dataSource: DataSource,
+    private readonly posterStorage: PosterStorage,
   ) {}
 
   async createResource(resource: CreateResourceDto,user: JwtPayload,): Promise<Resources> {
@@ -133,10 +135,12 @@ export class ResourcesService {
   }
 
   async getResourceById(id: number): Promise<Resources> {
-    const resource = await this.resourcesRepo.findOne({
-      where: { id: id },
-      relations: { location: true },
-    });
+    const resource = await this.resourcesRepo
+      .createQueryBuilder('resource')
+      .addSelect('resource.description')
+      .leftJoinAndSelect('resource.location', 'location')
+      .where('resource.id = :id', { id: id })
+      .getOne();
     if (!resource) {
       throw new NotFoundException(`Resource with id ${id} not found`);
     }
@@ -291,6 +295,36 @@ export class ResourcesService {
     oldResource.location = location;
     await this.resourcesRepo.save(oldResource);
     return `Resource updated with id ${id}`;
+  }
+
+  async setPoster(
+    id: number,
+    image: Buffer | undefined,
+    user: JwtPayload,
+  ): Promise<Resources> {
+    const resource = await this.getOwnedResource(id, user);
+    if (!image?.length) {
+      throw new BadRequestException('Send the image in the field "poster"');
+    }
+    const posterUrl = await this.posterStorage.save(image);
+    try {
+      await this.resourcesRepo.update(id, { posterUrl: posterUrl });
+    } catch (error) {
+      await this.posterStorage.remove(posterUrl);
+      throw error;
+    }
+    await this.posterStorage.remove(resource.posterUrl);
+    return await this.getResourceById(id);
+  }
+
+  async deletePoster(id: number, user: JwtPayload): Promise<string> {
+    const resource = await this.getOwnedResource(id, user);
+    if (!resource.posterUrl) {
+      throw new NotFoundException(`Resource with id ${id} has no poster`);
+    }
+    await this.resourcesRepo.update(id, { posterUrl: null });
+    await this.posterStorage.remove(resource.posterUrl);
+    return `Poster removed from resource ${id}`;
   }
 
   async deleteResource(id: number, user: JwtPayload): Promise<string> {

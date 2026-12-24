@@ -8,6 +8,16 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Added
 
+- Stay logged in for 7 days (admins 1 day) with a refresh cookie:
+  `POST /auth/refresh`. See ADR 0006.
+- Real logout: `POST /auth/logout` and `POST /auth/logout-all`.
+- Login stops for 15 minutes after 5 wrong passwords from one IP, or 20 from
+  everywhere. The owner gets a mail about the second one.
+- New env variables: `SESSION_DAYS`, `ADMIN_SESSION_DAYS`,
+  `LOGIN_TRIES_PER_IP`, `LOGIN_TRIES_PER_ACCOUNT`, `LOGIN_LOCK_MINUTES`.
+- Events have a description and a poster: `PUT` and `DELETE
+  /resources/:id/poster`. New env variable `UPLOAD_DIR`.
+- `PATCH /auth/me`: everyone can change their own name and phone number.
 - Email verification with a 6-digit code, and Google login. See ADR 0005.
 - bKash payment with a transaction ID: an admin confirms, rejects or marks the
   refund. Every decision is in the audit log.
@@ -48,6 +58,8 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Changed
 
+- The access token works for 15 minutes, it was an hour. Tokens from before this
+  change stop working, so everybody logs in once more.
 - Shorter routes: `POST /bookings` instead of `POST /bookings/create-booking`,
   `PATCH /locations/:id` instead of `PATCH /locations/updateLocationPartially/:id`,
   and the same for users, resources, seats, holds and payments.
@@ -70,6 +82,8 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Fixed
 
+- `null` in a field that needs a value, such as `{ "name": null }`, now gives
+  `400`. It was a `500` on users, resources and seats.
 - The 12 failing scaffold unit tests now provide mocks for their
   dependencies, so `npm test` passes.
 

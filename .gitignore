@@ -156,3 +156,6 @@ coverage/
 
 # Redis local dump
 dump.rdb
+
+# Uploaded posters
+reservia/uploads/

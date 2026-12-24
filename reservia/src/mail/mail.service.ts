@@ -150,6 +150,29 @@ export class MailService {
     }
   }
 
+  async sendLoginLocked(mail: {
+    to: string;
+    name: string;
+    minutes: number;
+  }): Promise<void> {
+    const base = this.configService
+      .get<string>('FRONTEND_URL', 'http://localhost:3001')
+      .replace(/\/+$/, '');
+    const lines = [
+      `Hello ${mail.name},`,
+      `Someone typed a wrong password for your account many times. Login with a password is closed for ${mail.minutes} minutes.`,
+      `If it was you, wait or set a new password: ${base}/forgot-password`,
+      'If it was not you, nobody got in. Make sure that your password is long and not used on another site.',
+      'Reservia',
+    ];
+    await this.send(
+      mail.to,
+      'Too many wrong passwords on your Reservia account',
+      lines.join('\n\n'),
+      lines.map((line) => `<p>${this.escape(line)}</p>`).join(''),
+    );
+  }
+
   async sendPasswordReset(mail: {
     to: string;
     name: string;

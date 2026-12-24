@@ -25,6 +25,22 @@ export class Resources {
   name: string;
 
   @Column({
+    name: 'description',
+    type: 'text',
+    nullable: true,
+    select: false,
+  })
+  description: string | null;
+
+  @Column({
+    name: 'poster_url',
+    type: 'varchar',
+    length: 200,
+    nullable: true,
+  })
+  posterUrl: string | null;
+
+  @Column({
     name: 'type',
     type: 'varchar',
     length: 30,

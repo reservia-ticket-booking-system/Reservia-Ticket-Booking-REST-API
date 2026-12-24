@@ -1,6 +1,8 @@
 import { Type } from 'class-transformer';
-import {IsBoolean,IsEnum,IsInt,IsNotEmpty,IsOptional,Matches,Max,Min,} from 'class-validator';
+import {IsBoolean,IsEnum,IsInt,IsNotEmpty,Matches,Max,Min,} from 'class-validator';
 import { SeatStatus } from '../../common/enums/seat-status.enum.js';
+import { MayBeMissing } from '../../common/decorators/may-be-missing.decorator.js';
+
 export class CreateSeatDto {
   @IsInt()
   @Min(1)
@@ -20,10 +22,10 @@ export class CreateSeatDto {
   columnNumber: number;
 
   @IsEnum(SeatStatus, { message: 'status must be available or blocked' })
-  @IsOptional()
+  @MayBeMissing()
   status?: SeatStatus;
 
   @IsBoolean()
-  @IsOptional()
+  @MayBeMissing()
   isAccessible?: boolean;
 }

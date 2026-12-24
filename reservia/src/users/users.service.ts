@@ -113,19 +113,6 @@ export class UsersService implements OnModuleInit {
     return usr;
   }
 
-  async getUserForToken(id: number): Promise<Users | null> {
-    return await this.usersRepo.findOne({
-      where: { id: id },
-      select: {
-        id: true,
-        email: true,
-        role: true,
-        isActive: true,
-        passwordChangedAt: true,
-      },
-    });
-  }
-
   async getUserByEmailWithPassword(email: string): Promise<Users | null> {
     return await this.usersRepo.findOne({
       where: { email: email },
@@ -184,6 +171,20 @@ export class UsersService implements OnModuleInit {
     if (res == null || res === 0) {
       throw new NotFoundException(`User with id ${id} not found`);
     }
+    return await this.getUserById(id);
+  }
+
+  async updateProfile(
+    id: number,
+    profile: { name?: string; phoneNumber?: string | null },
+  ): Promise<Users> {
+    if (profile.name === undefined && profile.phoneNumber === undefined) {
+      throw new BadRequestException('Nothing to update');
+    }
+    await this.usersRepo.update(id, {
+      name: profile.name,
+      phoneNumber: profile.phoneNumber,
+    });
     return await this.getUserById(id);
   }
 

@@ -49,6 +49,17 @@ const EVENTS = [
   ['Winter Food Carnival', 'other', 0, 30, 100, 200, 18],
 ];
 
+const DESCRIPTIONS = [
+  'Four bands, one stage and the first rain of the season. Doors open an hour before the show.',
+  'A small night for new songs. Come early, the front rows fill up fast.',
+  'Watch it before everyone else. Popcorn is included with every ticket.',
+  'Two old favourites back to back, with a short break in between.',
+  'AC coach with one food stop on the way. Be at the counter 30 minutes early.',
+  'Straight to the beach. Two bags for each passenger.',
+  'Founders talk about what worked and what did not. Lunch and a certificate are included.',
+  'Pitha, kebab and live music under one roof. Children under five get in free.',
+];
+
 const CUSTOMERS = [
   'Ayesha Rahman',
   'Tanvir Hasan',
@@ -173,9 +184,10 @@ async function addEverything() {
   }
 
   let bookings = 0;
-  for (const [name, type, place, inDays, capacity, price, sold] of EVENTS) {
+  for (const [i, [name, type, place, inDays, capacity, price, sold]] of EVENTS.entries()) {
     const resource = await insert('resources', {
       name,
+      description: DESCRIPTIONS[i],
       type,
       location_id: locations[place],
       organizer_id: organizer,

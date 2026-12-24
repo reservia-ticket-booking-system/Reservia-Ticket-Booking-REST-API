@@ -1,4 +1,6 @@
 import 'dotenv/config';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const name = process.env.DATABASE_NAME ?? 'reservia_db';
 
@@ -11,6 +13,12 @@ Object.assign(process.env, {
   DATABASE_NAME: name.endsWith('_test') ? name : `${name}_test`,
   DATABASE_MIGRATIONS_RUN: 'false',
   JWT_SECRET: 'only-for-tests-only-for-tests-only-for-tests',
+  JWT_EXPIRES_IN: '15m',
+  SESSION_DAYS: '7',
+  ADMIN_SESSION_DAYS: '1',
+  LOGIN_TRIES_PER_IP: '5',
+  LOGIN_TRIES_PER_ACCOUNT: '20',
+  LOGIN_LOCK_MINUTES: '15',
   BCRYPT_SALT_ROUNDS: '8',
   HOLD_DURATION_MINUTES: '15',
   MAX_SEATS_PER_CUSTOMER: '4',
@@ -23,6 +31,7 @@ Object.assign(process.env, {
   PAYMENT_REVIEW_HOURS: '12',
   PAYMENT_ALERT_EMAIL: '',
   MOCK_PAYMENTS: 'true',
+  UPLOAD_DIR: join(tmpdir(), 'reservia-test-uploads'),
   SEED_ADMIN_EMAIL: 'admin@reservia.test',
   SEED_ADMIN_PASSWORD: 'Admin@1234',
   DEMO_FAIL_AFTER_TICKET_INSERT: 'false',
