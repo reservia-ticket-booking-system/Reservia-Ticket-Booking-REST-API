@@ -8,8 +8,52 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { QueryFailedError } from 'typeorm';
 import { TooManyLoginAttempts } from '../../auth/login-attempts.service.js';
+
+type Answer = { statusCode: HttpStatus; message: string };
+
+const BAD_VALUE: Answer = {
+  statusCode: HttpStatus.BAD_REQUEST,
+  message: 'A value is too large, too long or not readable',
+};
+const SAME_MOMENT: Answer = {
+  statusCode: HttpStatus.CONFLICT,
+  message: 'Someone changed this at the same moment, please try again',
+};
+const DATABASE_BUSY: Answer = {
+  statusCode: HttpStatus.SERVICE_UNAVAILABLE,
+  message: 'The service is busy, please try again in a moment',
+};
+
+const DATABASE_ANSWERS: Record<string, Answer> = {
+  '23505': {
+    statusCode: HttpStatus.CONFLICT,
+    message: 'A record with this value already exists',
+  },
+  '23503': {
+    statusCode: HttpStatus.CONFLICT,
+    message: 'This record is linked to other records',
+  },
+  '23514': {
+    statusCode: HttpStatus.BAD_REQUEST,
+    message: 'A value breaks a database rule',
+  },
+  '22001': BAD_VALUE,
+  '22003': BAD_VALUE,
+  '22008': BAD_VALUE,
+  '22021': BAD_VALUE,
+  '22P02': BAD_VALUE,
+  '22P05': BAD_VALUE,
+  '40001': SAME_MOMENT,
+  '40P01': SAME_MOMENT,
+  '53300': DATABASE_BUSY,
+  '57P01': DATABASE_BUSY,
+  '57P03': DATABASE_BUSY,
+  ECONNREFUSED: DATABASE_BUSY,
+  ECONNRESET: DATABASE_BUSY,
+};
+const NO_CONNECTION =
+  /^(timeout exceeded when trying to connect|Connection terminated)/;
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -34,22 +78,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
       } else {
         message = (body as { message?: string | string[] }).message ?? message;
       }
-    } else if (exception instanceof QueryFailedError) {
-      const code = (exception as QueryFailedError & { code?: string }).code;
-      if (code === '23505') {
-        statusCode = HttpStatus.CONFLICT;
-        message = 'A record with this value already exists';
-      } else if (code === '23503') {
-        statusCode = HttpStatus.CONFLICT;
-        message = 'This record is linked to other records';
-      } else if (code === '23514') {
-        statusCode = HttpStatus.BAD_REQUEST;
-        message = 'A value breaks a database rule';
-      } else {
-        this.logger.error(exception.message);
-      }
     } else {
-      this.logger.error(exception);
+      const answer = this.databaseAnswer(exception);
+      if (answer) {
+        ({ statusCode, message } = answer);
+      }
+      if (statusCode >= HttpStatus.INTERNAL_SERVER_ERROR) {
+        this.logger.error(exception);
+      }
     }
 
     response.status(statusCode).json({
@@ -63,6 +99,17 @@ export class AllExceptionsFilter implements ExceptionFilter {
     });
   }
 
+  private databaseAnswer(exception: unknown): Answer | undefined {
+    const { code, message } = (exception ?? {}) as {
+      code?: string;
+      message?: string;
+    };
+    if (NO_CONNECTION.test(message ?? '')) {
+      return DATABASE_BUSY;
+    }
+    return DATABASE_ANSWERS[code ?? ''];
+  }
+
   private errorName(statusCode: number): string {
     const name = HttpStatus[statusCode] ?? 'INTERNAL_SERVER_ERROR';
     return name
@@ -70,6 +117,4 @@ export class AllExceptionsFilter implements ExceptionFilter {
       .map((word) => word.charAt(0) + word.slice(1).toLowerCase())
       .join(' ');
   }
-
-  
 }

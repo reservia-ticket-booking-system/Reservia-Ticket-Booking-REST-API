@@ -1,7 +1,14 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  OnApplicationShutdown,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Transporter } from 'nodemailer';
 import { MAIL_TRANSPORT } from './mail.constants.js';
+
+const SHUTDOWN_WAIT_MS = 8000;
 
 export type BookingMail = {
   to: string;
@@ -14,13 +21,26 @@ export type BookingMail = {
 };
 
 @Injectable()
-export class MailService {
+export class MailService implements OnApplicationShutdown {
   private readonly logger = new Logger('MailService');
+  private readonly sending = new Set<Promise<unknown>>();
 
   constructor(
     @Inject(MAIL_TRANSPORT) private readonly transport: Transporter,
     private readonly configService: ConfigService,
   ) {}
+
+  async onApplicationShutdown(): Promise<void> {
+    let timer: NodeJS.Timeout | undefined;
+    await Promise.race([
+      Promise.allSettled(this.sending),
+      new Promise((resolve) => {
+        timer = setTimeout(resolve, SHUTDOWN_WAIT_MS);
+      }),
+    ]);
+    clearTimeout(timer);
+    this.transport.close();
+  }
 
   async sendBookingConfirmation(mail: BookingMail): Promise<void> {
     const startsAt = new Date(mail.startsAt).toUTCString();
@@ -206,8 +226,10 @@ export class MailService {
       this.logger.warn(`MAIL_HOST is not set; "${label}" was not sent`);
       return false;
     }
+    const sending = this.transport.sendMail({ to, subject, text, html });
+    this.sending.add(sending);
     try {
-      await this.transport.sendMail({ to, subject, text, html });
+      await sending;
       this.logger.log(`"${label}" sent to ${to}`);
       return true;
     } catch (error) {
@@ -215,6 +237,8 @@ export class MailService {
         `Could not send "${label}" to ${to}: ${(error as Error).message}`,
       );
       return false;
+    } finally {
+      this.sending.delete(sending);
     }
   }
 

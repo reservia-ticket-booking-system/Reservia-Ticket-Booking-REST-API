@@ -95,7 +95,7 @@ export class AuthService {
       user.passwordHash,
     );
     if (!passMatch) {
-      throw new UnauthorizedException('Current password is incorrect');
+      throw new BadRequestException('Current password is incorrect');
     }
     if (passwords.currentPassword === passwords.newPassword) {
       throw new BadRequestException(

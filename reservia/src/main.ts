@@ -11,6 +11,7 @@ async function bootstrap() {
 
   setupApp(app);
   setupSwagger(app);
+  app.enableShutdownHooks();
 
   await app.listen(Number(config.get('PORT') ?? 3000));
 }

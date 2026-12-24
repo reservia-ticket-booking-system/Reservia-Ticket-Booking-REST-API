@@ -14,6 +14,7 @@ import { MailService } from './mail.service.js';
       useFactory: (config: ConfigService): Transporter =>
         createTransport(
           {
+            pool: true,
             host: config.get<string>('MAIL_HOST'),
             port: Number(config.get('MAIL_PORT') ?? 2525),
             connectionTimeout: 10_000,
