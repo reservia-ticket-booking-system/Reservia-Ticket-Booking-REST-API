@@ -14,7 +14,12 @@ export const envValidationSchema = Joi.object({
   DATABASE_MIGRATIONS_RUN: Joi.boolean().default(false),
 
   JWT_SECRET: Joi.string().min(32).required(),
-  JWT_EXPIRES_IN: Joi.string().default('1h'),
+  JWT_EXPIRES_IN: Joi.string().default('15m'),
+  SESSION_DAYS: Joi.number().integer().min(1).default(7),
+  ADMIN_SESSION_DAYS: Joi.number().integer().min(1).default(1),
+  LOGIN_TRIES_PER_IP: Joi.number().integer().min(1).default(5),
+  LOGIN_TRIES_PER_ACCOUNT: Joi.number().integer().min(1).default(20),
+  LOGIN_LOCK_MINUTES: Joi.number().integer().min(1).default(15),
   BCRYPT_SALT_ROUNDS: Joi.number().integer().min(8).max(14).default(10),
 
   EMAIL_CODE_MINUTES: Joi.number().integer().min(1).default(10),

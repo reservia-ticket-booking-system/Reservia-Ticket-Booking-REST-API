@@ -1,6 +1,9 @@
 import {BadRequestException,ForbiddenException,Injectable,UnauthorizedException,} from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { LoginAttemptsService } from './login-attempts.service.js';
+import { SessionsService } from './sessions.service.js';
+import type { LoginTokens } from './sessions.service.js';
+import { MailService } from '../mail/mail.service.js';
 import { UsersService } from '../users/users.service.js';
 import { Users } from '../users/entities/users.entity.js';
 import { LoginDto } from './dtos/login.dto.js';
@@ -8,12 +11,13 @@ import { UpdateProfileDto } from './dtos/update-profile.dto.js';
 import { ChangePasswordDto } from './dtos/change-password.dto.js';
 import { EmailVerificationService } from './email-verification.service.js';
 import { GoogleLoginService } from './google-login.service.js';
-import { JwtPayload } from './jwt.strategy.js';
 
 @Injectable()
 export class AuthService {
   constructor( private readonly usersService: UsersService,
-    private readonly jwtService: JwtService,
+    private readonly sessionsService: SessionsService,
+    private readonly loginAttempts: LoginAttemptsService,
+    private readonly mailService: MailService,
     private readonly emailVerificationService: EmailVerificationService,
     private readonly googleLoginService: GoogleLoginService,
   ) {}
@@ -21,33 +25,37 @@ export class AuthService {
   async verifyEmail(
     email: string,
     code: string,
-  ): Promise<{ accessToken: string }> {
-    return await this.newToken(
+  ): Promise<LoginTokens> {
+    return await this.sessionsService.open(
       await this.emailVerificationService.verify(email, code),
     );
   }
 
-  async loginWithGoogle(idToken: string): Promise<{ accessToken: string }> {
-    return await this.newToken(
+  async loginWithGoogle(idToken: string): Promise<LoginTokens> {
+    return await this.sessionsService.open(
       await this.googleLoginService.findOrCreateUser(idToken),
     );
   }
 
-  async login(loginDto: LoginDto): Promise<{ accessToken: string }> {
+  async login(loginDto: LoginDto, ip: string): Promise<LoginTokens> {
+    const attempt = await this.loginAttempts.start(loginDto.email, ip);
     const user = await this.usersService.getUserByEmailWithPassword(
       loginDto.email,
     );
-    if (!user?.passwordHash) {
+    const passMatch =
+      !!user?.passwordHash &&
+      (await bcrypt.compare(loginDto.password, user.passwordHash));
+    if (!user || !passMatch) {
+      if (user?.isActive && attempt.isLast) {
+        void this.mailService.sendLoginLocked({
+          to: user.email,
+          name: user.name,
+          minutes: this.loginAttempts.lockMinutes,
+        });
+      }
       throw new UnauthorizedException('Invalid email or password');
     }
-
-    const passMatch = await bcrypt.compare(
-      loginDto.password,
-      user.passwordHash,
-    );
-    if (!passMatch) {
-      throw new UnauthorizedException('Invalid email or password');
-    }
+    await this.loginAttempts.succeed(loginDto.email, ip);
 
     if (!user.isActive) {
       throw new UnauthorizedException('This account is deactivated');
@@ -57,16 +65,7 @@ export class AuthService {
       throw new ForbiddenException('Please verify your email first');
     }
 
-    return await this.newToken(user);
-  }
-
-  private async newToken(user: Users): Promise<{ accessToken: string }> {
-    const payloads: JwtPayload = {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-    };
-    return { accessToken: await this.jwtService.signAsync(payloads) };
+    return await this.sessionsService.open(user);
   }
 
   async getProfile(id: number): Promise<Users> {

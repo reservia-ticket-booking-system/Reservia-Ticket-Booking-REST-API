@@ -1,6 +1,7 @@
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import type { ServerResponse } from 'http';
 import { resolve } from 'path';
@@ -34,6 +35,8 @@ export function setupApp(app: NestExpressApplication): void {
       res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     },
   });
+
+  app.use(cookieParser());
 
   const corsOrigins = (config.get<string>('CORS_ORIGINS') ?? '')
     .split(',')

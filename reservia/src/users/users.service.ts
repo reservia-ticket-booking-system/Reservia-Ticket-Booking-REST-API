@@ -113,19 +113,6 @@ export class UsersService implements OnModuleInit {
     return usr;
   }
 
-  async getUserForToken(id: number): Promise<Users | null> {
-    return await this.usersRepo.findOne({
-      where: { id: id },
-      select: {
-        id: true,
-        email: true,
-        role: true,
-        isActive: true,
-        passwordChangedAt: true,
-      },
-    });
-  }
-
   async getUserByEmailWithPassword(email: string): Promise<Users | null> {
     return await this.usersRepo.findOne({
       where: { email: email },

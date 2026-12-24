@@ -1,19 +1,22 @@
-
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
-import { UsersService } from '../users/users.service.js';
+import { SessionsService } from './sessions.service.js';
 
 export type JwtPayload = {
   id: number;
   email: string;
   role: string;
+  sessionId: string;
 };
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(configService: ConfigService,private readonly usersService: UsersService,){
+  constructor(
+    configService: ConfigService,
+    private readonly sessionsService: SessionsService,
+  ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
@@ -21,26 +24,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payloads: JwtPayload & { iat: number }): Promise<JwtPayload> {
-    const user = await this.usersService.getUserForToken(payloads.id);
-    if (!user) {
-      throw new UnauthorizedException('This account no longer exists');
-    }
-    if (!user.isActive) {
-      throw new UnauthorizedException('This account is deactivated');
-    }
-    if (
-      user.passwordChangedAt &&
-      payloads.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)
-    ) {
-      throw new UnauthorizedException(
-        'The password was changed, please log in again',
-      );
-    }
+  async validate(payload: JwtPayload): Promise<JwtPayload> {
+    const user = await this.sessionsService.getUser(
+      payload.sessionId,
+      payload.id,
+    );
     return {
       id: user.id,
       email: user.email,
       role: user.role,
+      sessionId: payload.sessionId,
     };
   }
 }

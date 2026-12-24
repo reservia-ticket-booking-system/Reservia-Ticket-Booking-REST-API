@@ -21,6 +21,7 @@ export class FakeMail {
   codesSent = 0;
   rejected: { bookingId: number; refund: boolean }[] = [];
   alerts: number[] = [];
+  locked: string[] = [];
   confirmed: number[] = [];
   cancelled: number[] = [];
   hang = false;
@@ -59,6 +60,11 @@ export class FakeMail {
     refund: boolean;
   }): Promise<void> {
     this.rejected.push(mail);
+    return Promise.resolve();
+  }
+
+  sendLoginLocked(mail: { to: string }): Promise<void> {
+    this.locked.push(mail.to);
     return Promise.resolve();
   }
 

@@ -6,7 +6,18 @@ import {
   HttpStatus,
   Patch,
   Post,
+  Req,
+  Res,
+  UnauthorizedException,
 } from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { SessionsService } from './sessions.service.js';
+import {
+  clearRefreshCookie,
+  readRefreshCookie,
+  sendTokens,
+} from './refresh-cookie.js';
+import { clientIp } from '../security/client-ip.js';
 import { EmailVerificationService } from './email-verification.service.js';
 import { VerifyEmailDto } from './dtos/verify-email.dto.js';
 import { GoogleLoginDto } from './dtos/google-login.dto.js';
@@ -30,6 +41,7 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly passwordResetService: PasswordResetService,
     private readonly emailVerificationService: EmailVerificationService,
+    private readonly sessionsService: SessionsService,
   ) {}
 
   @StrictRateLimit()
@@ -43,8 +55,60 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  async login(@Body() loginDto: LoginDto): Promise<{ accessToken: string }> {
-    return await this.authService.login(loginDto);
+  async login(
+    @Body() loginDto: LoginDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ accessToken: string }> {
+    return sendTokens(
+      response,
+      await this.authService.login(loginDto, clientIp(request)),
+    );
+  }
+
+  @Public()
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  async refresh(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ accessToken: string }> {
+    try {
+      const token = readRefreshCookie(request);
+      return sendTokens(response, await this.sessionsService.refresh(token));
+    } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        clearRefreshCookie(response);
+      }
+      throw error;
+    }
+  }
+
+  @Public()
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  async logout(
+    @CurrentUser() user: JwtPayload | null,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<string> {
+    await this.sessionsService.endByToken(readRefreshCookie(request));
+    if (user) {
+      await this.sessionsService.end(user.sessionId);
+    }
+    clearRefreshCookie(response);
+    return 'Logged out';
+  }
+
+  @Post('logout-all')
+  @HttpCode(HttpStatus.OK)
+  async logoutAll(
+    @CurrentUser() user: JwtPayload,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<string> {
+    await this.sessionsService.endAll(user.id);
+    clearRefreshCookie(response);
+    return 'Logged out on every device';
   }
 
   @StrictRateLimit()
@@ -53,8 +117,12 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async verifyEmail(
     @Body() body: VerifyEmailDto,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<{ accessToken: string }> {
-    return await this.authService.verifyEmail(body.email, body.code);
+    return sendTokens(
+      response,
+      await this.authService.verifyEmail(body.email, body.code),
+    );
   }
 
   @StrictRateLimit()
@@ -71,8 +139,12 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async loginWithGoogle(
     @Body() body: GoogleLoginDto,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<{ accessToken: string }> {
-    return await this.authService.loginWithGoogle(body.idToken);
+    return sendTokens(
+      response,
+      await this.authService.loginWithGoogle(body.idToken),
+    );
   }
 
   @StrictRateLimit()
@@ -87,10 +159,14 @@ export class AuthController {
   @Public()
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
-  async resetPassword(@Body() body: ResetPasswordDto): Promise<string> {
+  async resetPassword(
+    @Body() body: ResetPasswordDto,
+    @Req() request: Request,
+  ): Promise<string> {
     return await this.passwordResetService.resetPassword(
       body.token,
       body.newPassword,
+      clientIp(request),
     );
   }
 

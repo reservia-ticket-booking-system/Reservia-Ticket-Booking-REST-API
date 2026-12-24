@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { QueryFailedError } from 'typeorm';
+import { TooManyLoginAttempts } from '../../auth/login-attempts.service.js';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -24,6 +25,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     if (exception instanceof HttpException) {
       statusCode = exception.getStatus();
+      if (exception instanceof TooManyLoginAttempts) {
+        response.setHeader('Retry-After', exception.retryAfterSeconds);
+      }
       const body = exception.getResponse();
       if (typeof body === 'string') {
         message = body;

@@ -11,13 +11,16 @@ import { EmailVerifications } from './entities/email-verifications.entity.js';
 import { EmailVerificationService } from './email-verification.service.js';
 import { GoogleLoginService } from './google-login.service.js';
 import { GoogleTokenVerifier } from './google-token.verifier.js';
+import { Sessions } from './entities/sessions.entity.js';
+import { SessionsService } from './sessions.service.js';
+import { LoginAttemptsService } from './login-attempts.service.js';
 import { PasswordResets } from './entities/password-resets.entity.js';
 import { UsersModule } from '../users/users.module.js';
 import { MailModule } from '../mail/mail.module.js';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([PasswordResets, EmailVerifications]),
+    TypeOrmModule.forFeature([PasswordResets, EmailVerifications, Sessions]),
     UsersModule,
     MailModule,
     PassportModule,
@@ -39,6 +42,8 @@ import { MailModule } from '../mail/mail.module.js';
     GoogleLoginService,
     GoogleTokenVerifier,
     JwtStrategy,
+    SessionsService,
+    LoginAttemptsService,
   ],
 })
 export class AuthModule {}

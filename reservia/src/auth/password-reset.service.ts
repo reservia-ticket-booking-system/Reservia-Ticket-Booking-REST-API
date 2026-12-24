@@ -4,6 +4,7 @@ import { createHash, randomBytes } from 'crypto';
 import { DataSource, IsNull, MoreThan } from 'typeorm';
 import { PasswordResets } from './entities/password-resets.entity.js';
 import { Users } from '../users/entities/users.entity.js';
+import { LoginAttemptsService } from './login-attempts.service.js';
 import { UsersService } from '../users/users.service.js';
 import { MailService } from '../mail/mail.service.js';
 
@@ -18,6 +19,7 @@ export class PasswordResetService {
     private readonly configService: ConfigService,
     private readonly usersService: UsersService,
     private readonly mailService: MailService,
+    private readonly loginAttempts: LoginAttemptsService,
   ) {}
 
   requestReset(email: string): string {
@@ -29,10 +31,14 @@ export class PasswordResetService {
     return 'If this email is registered, a reset link has been sent';
   }
 
-  async resetPassword(token: string, newPassword: string): Promise<string> {
+  async resetPassword(
+    token: string,
+    newPassword: string,
+    ip: string,
+  ): Promise<string> {
     const passwordHash = await this.usersService.hashPassword(newPassword);
 
-    await this.dataSource.transaction(async (manager) => {
+    const email = await this.dataSource.transaction(async (manager) => {
       const reset = await manager.findOne(PasswordResets, {
         where: {
           tokenHash: this.hash(token),
@@ -62,7 +68,9 @@ export class PasswordResetService {
         { user: { id: owner.user.id }, usedAt: IsNull() },
         { usedAt: now },
       );
+      return owner.user.email;
     });
+    await this.loginAttempts.clear(email, ip);
 
     return 'Password reset successfully';
   }

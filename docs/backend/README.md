@@ -98,6 +98,26 @@ and logs a warning. Details and defaults: ADR 0004.
 - Behind nginx set `TRUST_PROXY=1`, otherwise every client looks like the
   proxy's IP.
 
+## Login, refresh and logout
+
+- `POST /auth/login`, `/auth/verify-email` and `/auth/google` give an
+  `accessToken` (15 minutes) and set the cookie `reservia_refresh`.
+- `POST /auth/refresh` (no body) gives a new `accessToken`. The frontend calls
+  it when the page opens and when a request answers `401`. If it also answers
+  `401`, show the login page.
+- Browser calls to `/auth/*` need `credentials: 'include'`, or the cookie is not
+  sent. Keep the access token in memory, not in `localStorage`.
+- `POST /auth/logout` ends this login, `POST /auth/logout-all` ends all logins of
+  the user. The access token stops working at once.
+- A password change or reset ends every login too.
+- Wrong passwords: `LOGIN_TRIES_PER_IP` for one account from one IP, then
+  `LOGIN_TRIES_PER_ACCOUNT` from all IPs together. After that login answers `429`
+  with `Retry-After` for `LOGIN_LOCK_MINUTES`. `IP_ALLOWLIST` does not change
+  this.
+- Settings: `JWT_EXPIRES_IN`, `SESSION_DAYS`, `ADMIN_SESSION_DAYS`,
+  `LOGIN_TRIES_PER_IP`, `LOGIN_TRIES_PER_ACCOUNT`, `LOGIN_LOCK_MINUTES`. See ADR
+  0006.
+
 ## Email code and Google login
 
 - `POST /auth/register` creates the account and mails a 6-digit code. Login
