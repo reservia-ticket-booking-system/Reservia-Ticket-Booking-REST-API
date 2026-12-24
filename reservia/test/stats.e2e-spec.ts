@@ -1,3 +1,7 @@
+import { ConfigService } from '@nestjs/config';
+import type { Redis } from 'ioredis';
+import { REDIS_CLIENT } from '../src/redis/redis.constants.js';
+import { StatsCache } from '../src/stats/stats-cache.service.js';
 import { Api } from './support/api.js';
 import type { Person } from './support/api.js';
 
@@ -49,6 +53,60 @@ describe('Stats and health', () => {
       revenue: 150.75,
     });
     expect(stats.ticketsByType).toEqual([{ type: 'concert', tickets: 3 }]);
+  });
+
+  it('gives the data for the busy hours and price charts', async () => {
+    const res = await api.call('get', '/stats/organizer?days=7', organizer);
+    const { busyHours, priceVsSales } = res.body.data;
+    expect(busyHours).toHaveLength(1);
+    expect(busyHours[0].bookings).toBe(2);
+    const [now] = await api.db.query(
+      `SELECT EXTRACT(ISODOW FROM t)::int AS weekday, EXTRACT(HOUR FROM t)::int AS hour
+       FROM (SELECT max(created_at) AT TIME ZONE 'Asia/Dhaka' AS t FROM bookings) AS last`,
+    );
+    expect(busyHours[0]).toMatchObject(now);
+    expect(priceVsSales).toEqual([
+      expect.objectContaining({
+        type: 'concert',
+        price: 50.25,
+        capacity: 10,
+        ticketsSold: 3,
+      }),
+    ]);
+    const all = await api.call('get', '/stats/admin', admin);
+    expect(all.body.data.busyHours.length).toBeGreaterThan(0);
+    expect(all.body.data.priceVsSales.length).toBeGreaterThan(0);
+  });
+
+  it('keeps the numbers for a minute, separately for every organizer', async () => {
+    const redis = api.app.get<Redis>(REDIS_CLIENT);
+    const cache = new StatsCache(
+      redis,
+      new ConfigService({ STATS_CACHE_SECONDS: 60 }),
+    );
+    const names = [1, 2].map((id) => `test:${organizer.id}:${id}`);
+    let counted = 0;
+    const count = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return { number: ++counted };
+    };
+    const together = await Promise.all([
+      cache.get(names[0], count),
+      cache.get(names[0], count),
+      cache.get(names[0], count),
+    ]);
+    expect(together).toEqual([{ number: 1 }, { number: 1 }, { number: 1 }]);
+    expect(await cache.get(names[0], count)).toEqual({ number: 1 });
+    expect(await cache.get(names[1], count)).toEqual({ number: 2 });
+    const left = await redis.ttl(`stats:${names[0]}`);
+    expect(left).toBeGreaterThan(50);
+    expect(left).toBeLessThanOrEqual(60);
+    await redis.del(`stats:${names[0]}`);
+    expect(await cache.get(names[0], count)).toEqual({ number: 3 });
+
+    const broken = () => Promise.reject(new Error('database is down'));
+    await expect(cache.get(`${names[0]}:x`, broken)).rejects.toThrow();
+    expect(await cache.get(`${names[0]}:x`, count)).toEqual({ number: 4 });
   });
 
   it('shows another organizer nothing', async () => {
@@ -104,9 +162,9 @@ describe('Stats and health', () => {
       expect((await api.call('get', path, who)).status).toBe(403);
     }
     expect((await api.call('get', '/stats/admin')).status).toBe(401);
-    expect(
-      (await api.call('get', '/stats/admin?days=0', admin)).status,
-    ).toBe(400);
+    expect((await api.call('get', '/stats/admin?days=0', admin)).status).toBe(
+      400,
+    );
   });
 
   it('reports a healthy API', async () => {

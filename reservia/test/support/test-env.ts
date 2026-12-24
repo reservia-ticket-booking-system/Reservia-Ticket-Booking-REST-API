@@ -31,6 +31,7 @@ Object.assign(process.env, {
   PAYMENT_REVIEW_HOURS: '12',
   PAYMENT_ALERT_EMAIL: '',
   MOCK_PAYMENTS: 'true',
+  STATS_CACHE_SECONDS: '0',
   UPLOAD_DIR: join(tmpdir(), 'reservia-test-uploads'),
   SEED_ADMIN_EMAIL: 'admin@reservia.test',
   SEED_ADMIN_PASSWORD: 'Admin@1234',

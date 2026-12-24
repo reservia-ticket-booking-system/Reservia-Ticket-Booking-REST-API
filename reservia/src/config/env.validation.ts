@@ -43,6 +43,8 @@ export const envValidationSchema = Joi.object({
   FRONTEND_URL: Joi.string().uri().default('http://localhost:3001'),
   APP_TIMEZONE: Joi.string().default('Asia/Dhaka'),
 
+  STATS_CACHE_SECONDS: Joi.number().integer().min(0).default(60),
+
   UPLOAD_DIR: Joi.string().default('uploads'),
 
   HOLD_DURATION_MINUTES: Joi.number().integer().min(1).default(15),

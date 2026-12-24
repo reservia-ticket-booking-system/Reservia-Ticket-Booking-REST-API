@@ -8,6 +8,11 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Added
 
+- Event list: price filter, five ways to sort, and the number of free seats.
+- Payment search by transaction ID or bKash number for the admin.
+- Dashboard data for a busy-hours chart and a price and sales scatter chart.
+- Admin and organizer numbers are cached for a minute. New env variable
+  `STATS_CACHE_SECONDS`. See ADR 0007.
 - Stay logged in for 7 days (admins 1 day) with a refresh cookie:
   `POST /auth/refresh`. See ADR 0006.
 - Real logout: `POST /auth/logout` and `POST /auth/logout-all`.

@@ -159,6 +159,15 @@ Settings: `BKASH_NUMBER` (empty switches it off), `BKASH_ACCOUNT_TYPE`
 mail for every new payment), `MOCK_PAYMENTS` (`POST /payments`, off in production
 unless set to `true`). See ADR 0005.
 
+## Event list and payment search
+
+- `GET /resources` also takes `minPrice`, `maxPrice` and `sort`: `soonest`
+  (default), `newest`, `price_low`, `price_high`, `popular` (most tickets sold).
+- Every event in the list has `availableSeats`: not blocked, not sold and not
+  held by anybody right now.
+- `GET /payments?search=` (admin) finds a part of a transaction ID or of the
+  bKash number, at least 3 characters. It works together with `status`.
+
 ## Event description and poster
 
 - `description` is plain text, up to 3000 characters. It comes with
@@ -193,6 +202,12 @@ phone number. Email and role cannot be changed here.
 ## Dashboard numbers
 
 - `GET /stats/admin?days=14`, `GET /stats/organizer?days=14`, `GET /stats/me`.
+- `busyHours`: confirmed bookings by `weekday` (1 is Monday, 7 is Sunday) and
+  `hour` (0 to 23). Hours without a booking are left out.
+- `priceVsSales`: one dot for each event of the last `days` or later, at most
+  200, with `price`, `capacity` and `ticketsSold`. For a scatter chart.
+- Admin and organizer numbers are up to `STATS_CACHE_SECONDS` old (60). See ADR
+  0007.
 - Revenue counts completed payments only, refunds are left out. Days follow
   `APP_TIMEZONE`.
 

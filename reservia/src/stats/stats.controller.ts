@@ -4,16 +4,23 @@ import { Roles } from '../common/decorators/roles.decorator.js';
 import { Role } from '../common/enums/role.enum.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
 import { StatsQueryDto } from './dtos/stats-query.dto.js';
+import { StatsCache } from './stats-cache.service.js';
 import { StatsService } from './stats.service.js';
 
 @Controller('stats')
 export class StatsController {
-  constructor(private readonly statsService: StatsService) {}
+  constructor(
+    private readonly statsService: StatsService,
+    private readonly cache: StatsCache,
+  ) {}
 
   @Get('admin')
   @Roles(Role.Admin)
   async getAdminStats(@Query() query: StatsQueryDto) {
-    return await this.statsService.getAdminStats(query.days ?? 14);
+    const days = query.days ?? 14;
+    return await this.cache.get(`admin:${days}`, () =>
+      this.statsService.getAdminStats(days),
+    );
   }
 
   @Get('organizer')
@@ -22,7 +29,10 @@ export class StatsController {
     @Query() query: StatsQueryDto,
     @CurrentUser() user: JwtPayload,
   ) {
-    return await this.statsService.getOrganizerStats(user.id, query.days ?? 14);
+    const days = query.days ?? 14;
+    return await this.cache.get(`organizer:${user.id}:${days}`, () =>
+      this.statsService.getOrganizerStats(user.id, days),
+    );
   }
 
   @Get('me')
