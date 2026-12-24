@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {IsBoolean,IsDate,IsEnum,IsInt,IsNotEmpty,IsNumber,IsOptional,IsString,Max,
   MaxLength,Min,MinLength,} from 'class-validator';
+import { Trim } from '../../common/decorators/trim.decorator.js';
 import { ResourceType } from '../../common/enums/resource-type.enum.js';
 import { MayBeMissing } from '../../common/decorators/may-be-missing.decorator.js';
 
@@ -16,6 +17,12 @@ export class CreateResourceDto {
   @MinLength(3)
   @MaxLength(150)
   name: string;
+
+  @Trim()
+  @IsString()
+  @MaxLength(3000)
+  @IsOptional()
+  description?: string | null;
 
   @IsEnum(ResourceType, {
     message: 'type must be one of these : concert, movie, bus, seminar, other',

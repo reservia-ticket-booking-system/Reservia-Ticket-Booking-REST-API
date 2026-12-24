@@ -8,6 +8,9 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Added
 
+- Events have a description and a poster: `PUT` and `DELETE
+  /resources/:id/poster`. New env variable `UPLOAD_DIR`.
+- `PATCH /auth/me`: everyone can change their own name and phone number.
 - Email verification with a 6-digit code, and Google login. See ADR 0005.
 - bKash payment with a transaction ID: an admin confirms, rejects or marks the
   refund. Every decision is in the audit log.
@@ -70,6 +73,8 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Fixed
 
+- `null` in a field that needs a value, such as `{ "name": null }`, now gives
+  `400`. It was a `500` on users, resources and seats.
 - The 12 failing scaffold unit tests now provide mocks for their
   dependencies, so `npm test` passes.
 

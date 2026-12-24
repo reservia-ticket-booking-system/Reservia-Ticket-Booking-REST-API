@@ -139,6 +139,26 @@ Settings: `BKASH_NUMBER` (empty switches it off), `BKASH_ACCOUNT_TYPE`
 mail for every new payment), `MOCK_PAYMENTS` (`POST /payments`, off in production
 unless set to `true`). See ADR 0005.
 
+## Event description and poster
+
+- `description` is plain text, up to 3000 characters. It comes with
+  `GET /resources/:id` only, so the lists stay small. Send `null` to clear it.
+- `PUT /resources/:id/poster`, `multipart/form-data`, one file in the field
+  `poster`: JPG, PNG or WebP, up to 5 MB. The owner or an admin can do it.
+- The picture is turned the right way up, made smaller than 1600 px, saved as
+  WebP and loses its hidden data (such as the place where a photo was taken).
+- `posterUrl` in the event is a path like `/uploads/posters/<name>.webp`. Put
+  the API address in front of it. A new poster always gets a new name, so
+  browsers may keep the file for a year.
+- `DELETE /resources/:id/poster` removes it.
+- Files live in `UPLOAD_DIR` (default `uploads`). The folder is not in git. On a
+  server it needs a volume and a backup like the database.
+
+## Own profile
+
+`PATCH /auth/me` `{ "name", "phoneNumber" }`, both optional. `null` clears the
+phone number. Email and role cannot be changed here.
+
 ## Password reset
 
 - `POST /auth/forgot-password` `{ "email" }` always gives the same answer, so

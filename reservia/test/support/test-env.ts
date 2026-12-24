@@ -1,4 +1,6 @@
 import 'dotenv/config';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const name = process.env.DATABASE_NAME ?? 'reservia_db';
 
@@ -23,6 +25,7 @@ Object.assign(process.env, {
   PAYMENT_REVIEW_HOURS: '12',
   PAYMENT_ALERT_EMAIL: '',
   MOCK_PAYMENTS: 'true',
+  UPLOAD_DIR: join(tmpdir(), 'reservia-test-uploads'),
   SEED_ADMIN_EMAIL: 'admin@reservia.test',
   SEED_ADMIN_PASSWORD: 'Admin@1234',
   DEMO_FAIL_AFTER_TICKET_INSERT: 'false',

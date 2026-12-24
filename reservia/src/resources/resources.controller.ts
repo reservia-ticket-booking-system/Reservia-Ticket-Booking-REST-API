@@ -1,4 +1,6 @@
-import {Body,Controller,Delete,Get,Param,ParseIntPipe,Patch,Post,Put,Query,} from '@nestjs/common';
+import {Body,Controller,Delete,Get,Param,ParseIntPipe,Patch,Post,Put,Query,UploadedFile,UseInterceptors,} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBody, ApiConsumes } from '@nestjs/swagger';
 import { ResourcesService } from './resources.service.js';
 import { CreateResourceDto } from './dtos/create-resource.dto.js';
 import { ReplaceResourceDto } from './dtos/replace-resource.dto.js';
@@ -59,6 +61,37 @@ export class ResourcesController {
   async updateResourcePartially(@Param('id', ParseIntPipe) id: number,@Body() resource: UpdateResourceDto,
     @CurrentUser() user: JwtPayload): Promise<string> {
     return await this.resourcesService.updateResource(id, resource, user);
+  }
+
+  @Put(':id/poster')
+  @Roles(Role.Admin, Role.Organizer)
+  @UseInterceptors(
+    FileInterceptor('poster', {
+      limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 0 },
+    }),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { poster: { type: 'string', format: 'binary' } },
+    },
+  })
+  async setPoster(
+    @Param('id', ParseIntPipe) id: number,
+    @UploadedFile() poster: { buffer: Buffer } | undefined,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<Resources> {
+    return await this.resourcesService.setPoster(id, poster?.buffer, user);
+  }
+
+  @Delete(':id/poster')
+  @Roles(Role.Admin, Role.Organizer)
+  async deletePoster(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<string> {
+    return await this.resourcesService.deletePoster(id, user);
   }
 
   @Delete(':id')

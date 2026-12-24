@@ -2,6 +2,8 @@ import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
+import type { ServerResponse } from 'http';
+import { resolve } from 'path';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
 import { TimingInterceptor } from './common/interceptors/timing.interceptor.js';
@@ -21,6 +23,17 @@ export function setupApp(app: NestExpressApplication): void {
       },
     }),
   );
+
+  app.useStaticAssets(resolve(config.get<string>('UPLOAD_DIR', 'uploads')), {
+    prefix: '/uploads/',
+    index: false,
+    redirect: false,
+    immutable: true,
+    maxAge: '365d',
+    setHeaders: (res: ServerResponse) => {
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    },
+  });
 
   const corsOrigins = (config.get<string>('CORS_ORIGINS') ?? '')
     .split(',')

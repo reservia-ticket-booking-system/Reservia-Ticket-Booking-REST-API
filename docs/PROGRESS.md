@@ -11,9 +11,10 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | Project setup docs (guide, brief, ADR 0001, changelog) | ✅ done | `chore/project-setup` | [#38](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/38) |
 | Repository structure: docs in `docs/`, code-only backend, `dev` branch flow | ✅ done | `chore/project-structure` | [#41](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/41) |
 | Migrations (synchronize off) + database indexes | ✅ done | `feature/database-migrations` | [#42](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/42) |
-| Security: helmet, CORS, Redis rate limit and IP blocking | 🔄 PR open | `feature/security-hardening` | [#43](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/43) |
-| Password reset, dashboard stats, health check, demo data, e2e tests | 🔄 waiting for review | `walid` | – |
-| Email code, Google login, bKash by transaction ID, shorter routes | 🔄 waiting for review | `walid` | – |
+| Security: helmet, CORS, Redis rate limit and IP blocking | ✅ done | `feature/security-hardening` | [#43](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/43) |
+| Password reset, dashboard stats, health check, demo data, e2e tests | ✅ done | `walid` | [#44](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/44) |
+| Email code, Google login, bKash by transaction ID, shorter routes | ✅ done | `walid` | [#44](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/44) |
+| Event description and poster, own profile | 🔄 waiting for review | `walid` | – |
 | Dockerfile + docker-compose (api, postgres, redis, nginx) | ⏳ next | `chore/docker` | – |
 | GitHub Actions CI (lint, test, build, migration check, Docker build) | ⏳ next | `ci/github-actions` | – |
 
@@ -26,6 +27,7 @@ work starts.
 
 ### 2026-12-24
 
+- #44 merged into `dev`. It brought #43 with it.
 - Work goes to `walid` first, then into `dev` after Walid checks it.
 - Backend work before the frontend is finished on `walid`: see the changelog.
 - Payments go to a personal bKash number for now and an admin confirms them. A
