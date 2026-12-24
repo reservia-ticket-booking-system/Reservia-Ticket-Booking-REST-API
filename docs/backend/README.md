@@ -288,6 +288,29 @@ on the live site for a while, set `SWAGGER_ENABLED=true` and restart.
 `GET /health`: `ok`, `degraded` when Redis is down, `503` when the database is
 down.
 
+## Many people at the same time
+
+Measured on 25 December 2026 with the production build, one API process,
+PostgreSQL, Redis and the 500 test users all on the same 4-core machine. Reading
+means one request every second or so per person.
+
+| Test | Result |
+| --- | --- |
+| 500 people log in at once | 7 s for all, no error. Checking a password is slow on purpose |
+| 500 people look around for 15 s | 498 requests a second, 95 % answered within 20 ms |
+| 500 people with the live seat map open | A change arrives within 1 second |
+| 500 people want the same 260 seats, everybody pays twice | 260 seats sold in 13 s, none twice, one payment per booking |
+| Holding a seat during that rush | Half within 0.65 s, 95 % within 2.1 s |
+| Memory | At most 460 MB |
+
+Rules that keep it working:
+
+- A transaction must not ask for a second database connection. Read the answer
+  after `release()`, or use the manager of the transaction.
+- `DATABASE_POOL_SIZE` is per API process. All processes together must stay below
+  `max_connections` of PostgreSQL (100 by default).
+- The API stops cleanly on `SIGTERM`: live streams close, started mails go out.
+
 ## Demo data
 
 `npm run seed:demo` adds 8 events, 6 customers and their bookings. Log in as

@@ -19,7 +19,7 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | Price filter, sorting, free seats, chart data, payment search | ✅ done | `walid` | [#46](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/46) |
 | Close Swagger on live, replace the mail package | 🔄 waiting for review | `walid` | – |
 | Live seat map, bKash messages, changing ticket code | 🔄 waiting for review | `walid` | – |
-| Test with 500 users at the same time | ⏳ next | `walid` | – |
+| Test with 500 users at the same time, fixes from it | 🔄 waiting for review | `walid` | – |
 | Dockerfile + docker-compose (api, postgres, redis, nginx) | ⏳ next | `chore/docker` | – |
 | GitHub Actions CI (lint, test, build, migration check, Docker build) | ⏳ next | `ci/github-actions` | – |
 
@@ -29,6 +29,16 @@ See the plan in [LAUNCH_BRIEF.md](LAUNCH_BRIEF.md). Rows are added here as
 work starts.
 
 ## Daily log
+
+### 2026-12-25
+
+- A test with 500 users found a serious mistake: the API stopped when many people
+  clicked in the same moment. Fixed, and a test with 30 buyers guards it.
+- 260 seats for 500 people: all sold, none twice. Numbers are in
+  [backend/README.md](backend/README.md).
+- The backend for the website is complete on `walid` and waits for Walid's check.
+  Still open: real mail, a real Google account and real bKash messages were not
+  tried yet.
 
 ### 2026-12-24
 
