@@ -1,4 +1,5 @@
 import { ConfigService } from '@nestjs/config';
+import { Reflector } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
@@ -51,5 +52,8 @@ export function setupApp(app: NestExpressApplication): void {
 
   app.useGlobalPipes(new AppValidationPipe());
   app.useGlobalFilters(new AllExceptionsFilter());
-  app.useGlobalInterceptors(new TimingInterceptor(), new ResponseInterceptor());
+  app.useGlobalInterceptors(
+    new TimingInterceptor(),
+    new ResponseInterceptor(app.get(Reflector)),
+  );
 }

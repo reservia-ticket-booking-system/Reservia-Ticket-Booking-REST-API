@@ -217,7 +217,7 @@ export class PaymentsService {
 
     const [data, total] = await this.paymentsRepo.findAndCount({
       where: where,
-      relations: { booking: { user: true, resource: true } },
+      relations: { booking: { user: true, resource: { location: true } } },
       withDeleted: true,
       order: { id: 'DESC' },
       skip: (page - 1) * limit,
@@ -252,7 +252,11 @@ export class PaymentsService {
     const payment = await this.paymentsRepo.findOne({
       where: { id: id },
       relations: {
-        booking: { user: true, resource: true, tickets: { seat: true } },
+        booking: {
+          user: true,
+          resource: { location: true },
+          tickets: { seat: true },
+        },
       },
       withDeleted: true,
     });

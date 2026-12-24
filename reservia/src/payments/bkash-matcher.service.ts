@@ -15,18 +15,10 @@ import type { JwtPayload } from '../auth/jwt.strategy.js';
 import { PaymentMethod } from '../common/enums/payment-method.enum.js';
 import { PaymentStatus } from '../common/enums/payment-status.enum.js';
 import { SmsMatch } from '../common/enums/sms-match.enum.js';
+import type { SmsMatchResponse, SmsResult } from './responses/payment.response.js';
 import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 const MAX_MESSAGES = 50;
-
-export type SmsResult = {
-  result: SmsMatch;
-  message: string;
-  transactionId: string | null;
-  amount: number | null;
-  paymentId: number | null;
-  bookingId: number | null;
-};
 
 @Injectable()
 export class BkashMatcher {
@@ -42,7 +34,7 @@ export class BkashMatcher {
     text: string,
     user: JwtPayload,
     context: AuditContext,
-  ): Promise<{ confirmed: number; results: SmsResult[] }> {
+  ): Promise<SmsMatchResponse> {
     const messages = readBkashSms(text);
     if (messages.length === 0) {
       throw new BadRequestException('No bKash message was found in this text', {

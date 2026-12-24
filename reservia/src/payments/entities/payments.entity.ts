@@ -12,6 +12,7 @@ import {
 import type { Bookings } from '../../bookings/entities/bookings.entity.js';
 import { PaymentMethod } from '../../common/enums/payment-method.enum.js';
 import { PaymentStatus } from '../../common/enums/payment-status.enum.js';
+import { decimalAsNumber } from '../../common/decimal.transformer.js';
 
 @Entity('payments')
 @Index('idx_payments_booking_status', ['booking', 'status'])
@@ -39,6 +40,7 @@ export class Payments {
     type: 'decimal',
     precision: 10,
     scale: 2,
+    transformer: decimalAsNumber,
     nullable: false,
   })
   amount: number;

@@ -48,7 +48,7 @@ export class TicketsService {
 
     const [data, total] = await this.ticketsRepo.findAndCount({
       where: where,
-      relations: { seat: true, booking: { resource: true } },
+      relations: { seat: true, booking: { resource: { location: true } } },
       withDeleted: true,
       order: { id: 'DESC' },
       skip: (page - 1) * limit,

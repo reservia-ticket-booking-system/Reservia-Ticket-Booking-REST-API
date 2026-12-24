@@ -15,6 +15,7 @@ import type { Resources } from '../../resources/entities/resources.entity.js';
 import type { Tickets } from '../../tickets/entities/tickets.entity.js';
 import type { Payments } from '../../payments/entities/payments.entity.js';
 import { BookingStatus } from '../../common/enums/booking-status.enum.js';
+import { decimalAsNumber } from '../../common/decimal.transformer.js';
 
 
 
@@ -51,6 +52,7 @@ export class Bookings {
     type: 'decimal',
     precision: 10,
     scale: 2,
+    transformer: decimalAsNumber,
     nullable: false,
   })
   totalAmount: number;

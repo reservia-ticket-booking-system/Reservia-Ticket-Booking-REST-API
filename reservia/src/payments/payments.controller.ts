@@ -26,6 +26,17 @@ import { SkipAudit } from '../audit/skip-audit.decorator.js';
 import { AuditInfo } from '../audit/audit-context.decorator.js';
 import type { AuditContext } from '../audit/audit-context.decorator.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
+import {
+  Returns,
+  ReturnsPage,
+} from '../common/decorators/returns.decorator.js';
+import {
+  BkashPaymentResponse,
+  PaymentDetails,
+  PaymentMethodsResponse,
+  PaymentRow,
+  SmsMatchResponse,
+} from './responses/payment.response.js';
 
 @Controller('payments')
 export class PaymentsController {
@@ -35,6 +46,7 @@ export class PaymentsController {
     private readonly bkashMatcher: BkashMatcher,
   ) {}
 
+  @Returns(PaymentDetails)
   @Post()
   @Roles(Role.Customer)
   async createPayment(
@@ -44,11 +56,13 @@ export class PaymentsController {
     return await this.paymentsService.createPayment(payment, user);
   }
 
+  @Returns(PaymentMethodsResponse)
   @Get('methods')
   getMethods() {
     return this.bkashService.getMethods();
   }
 
+  @Returns(BkashPaymentResponse)
   @Post('bkash')
   @Roles(Role.Customer)
   async payWithBkash(
@@ -58,6 +72,7 @@ export class PaymentsController {
     return await this.bkashService.submit(payment, user);
   }
 
+  @Returns(SmsMatchResponse)
   @Post('bkash/match')
   @HttpCode(HttpStatus.OK)
   @Roles(Role.Admin)
@@ -70,6 +85,7 @@ export class PaymentsController {
     return await this.bkashMatcher.match(body.messages, user, context);
   }
 
+  @Returns(PaymentDetails)
   @Patch(':id/confirm')
   @Roles(Role.Admin)
   async confirmPayment(
@@ -80,6 +96,7 @@ export class PaymentsController {
     return await this.bkashService.confirm(id, user, context);
   }
 
+  @Returns(PaymentDetails)
   @Patch(':id/reject')
   @Roles(Role.Admin)
   async rejectPayment(
@@ -91,6 +108,7 @@ export class PaymentsController {
     return await this.bkashService.reject(id, body, user, context);
   }
 
+  @Returns(PaymentDetails)
   @Patch(':id/refunded')
   @Roles(Role.Admin)
   async markRefunded(
@@ -101,12 +119,14 @@ export class PaymentsController {
     return await this.bkashService.markRefunded(id, user, context);
   }
 
+  @ReturnsPage(PaymentRow)
   @Get()
   @Roles(Role.Admin)
   async getAllPayments(@Query() query: PaymentQueryDto) {
     return await this.paymentsService.getAllPayments(query);
   }
 
+  @Returns(PaymentDetails)
   @Get(':id')
   @Roles(Role.Customer, Role.Admin)
   async getPaymentById(

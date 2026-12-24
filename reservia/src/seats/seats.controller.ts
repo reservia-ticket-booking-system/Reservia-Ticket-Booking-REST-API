@@ -10,10 +10,17 @@ import { Roles } from '../common/decorators/roles.decorator.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Role } from '../common/enums/role.enum.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
+import {
+  Returns,
+  ReturnsMessage,
+  ReturnsPage,
+} from '../common/decorators/returns.decorator.js';
+import { SeatDetails, SeatResponse } from './responses/seat.response.js';
 @Controller('seats')
 export class SeatsController {
   constructor(private readonly seatsService: SeatsService) {}
 
+  @Returns(SeatDetails)
   @Post()
   @Roles(Role.Admin, Role.Organizer)
   async createSeat(
@@ -23,18 +30,21 @@ export class SeatsController {
     return await this.seatsService.createSeat(seat, user);
   }
 
+  @ReturnsPage(SeatResponse)
   @Public()
   @Get()
   async getAllSeats(@Query() query: SeatQueryDto) {
     return await this.seatsService.getAllSeats(query);
   }
 
+  @Returns(SeatDetails)
   @Public()
   @Get(':id')
   async getSeatById(@Param('id', ParseIntPipe) id: number): Promise<Seats> {
     return await this.seatsService.getSeatById(id);
   }
 
+  @ReturnsMessage()
   @Put(':id')
   @Roles(Role.Admin, Role.Organizer)
   async updateSeatFully(@Param('id', ParseIntPipe) id: number,@Body() seat: ReplaceSeatDto,
@@ -43,6 +53,7 @@ export class SeatsController {
     return await this.seatsService.replaceSeat(id, seat, user);
   }
 
+  @ReturnsMessage()
   @Patch(':id')
   @Roles(Role.Admin, Role.Organizer)
   async updateSeatPartially(@Param('id', ParseIntPipe) id: number,@Body() seat: UpdateSeatDto,
@@ -51,6 +62,7 @@ export class SeatsController {
     return await this.seatsService.updateSeat(id, seat, user);
   }
 
+  @ReturnsMessage()
   @Delete(':id')
   @Roles(Role.Admin, Role.Organizer)
   async deleteSeat(@Param('id', ParseIntPipe) id: number,@CurrentUser() user: JwtPayload,): Promise<string> {

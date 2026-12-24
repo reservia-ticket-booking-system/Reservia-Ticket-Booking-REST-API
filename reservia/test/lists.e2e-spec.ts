@@ -5,8 +5,9 @@ type Row = {
   id: number;
   name: string;
   availableSeats: number;
-  pricePerTicket: string;
+  pricePerTicket: number;
   location: { name: string };
+  organizer: { id: number; name: string };
 };
 
 describe('Event list', () => {
@@ -109,7 +110,67 @@ describe('Event list', () => {
     const open = await api.call('get', '/resources?limit=100&sort=newest');
     const row = (open.body.data as Row[]).find((r) => r.id === dear.id);
     expect(row?.availableSeats).toBe(10);
-    expect(row).not.toHaveProperty('organizer');
+    expect(row?.organizer).toEqual({
+      id: organizer.id,
+      name: 'Test Organizer',
+    });
+  });
+
+  it('keeps hidden and started events out of the public list', async () => {
+    const admin = await api.admin();
+    const hidden = await api.event(organizer);
+    const started = await api.event(organizer);
+    const over = await api.event(organizer);
+    await api.call('patch', `/resources/${hidden.id}`, organizer, {
+      isAvailable: false,
+    });
+    const move = async (id: number, from: number, to: number) => {
+      await api.db.query(
+        `UPDATE resources
+         SET starts_at = now() + $2 * interval '1 hour',
+             ends_at = now() + $3 * interval '1 hour'
+         WHERE id = $1`,
+        [id, from, to],
+      );
+    };
+    await move(started.id, -1, 1);
+    await move(over.id, -5, -3);
+
+    const see = async (path: string, who?: Person) => {
+      const res = await api.call('get', path, who);
+      expect(res.status).toBe(200);
+      const found = (res.body.data as Row[]).map((row) => row.id);
+      return [hidden, started, over].map(({ id }) => found.includes(id));
+    };
+    const newest = 'sort=newest&limit=100';
+    expect(await see(`/resources?${newest}`)).toEqual([false, false, false]);
+    expect(await see(`/resources?${newest}`, admin)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    expect(await see(`/resources/my?${newest}`, organizer)).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(await see(`/resources/all?${newest}`, admin)).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(await ids('time=past')).toEqual([over.id]);
+    expect(await ids('time=upcoming')).toContain(started.id);
+    expect(await ids('isAvailable=false')).toEqual([hidden.id]);
+    expect(await ids('isAvailable=true')).not.toContain(hidden.id);
+
+    const status = async (path: string, who?: Person) =>
+      (await api.call('get', path, who)).status;
+    expect(await status('/resources/all', organizer)).toBe(403);
+    expect(await status('/resources/all')).toBe(401);
+    expect(await status('/resources/my?isAvailable=yes', organizer)).toBe(400);
+    expect(await status('/resources?isAvailable=false')).toBe(400);
+    expect(await status(`/resources/${over.id}`)).toBe(200);
   });
 });
 

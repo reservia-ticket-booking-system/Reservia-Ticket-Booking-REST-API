@@ -19,6 +19,9 @@ import { TicketStatus } from '../common/enums/ticket-status.enum.js';
 import { Role } from '../common/enums/role.enum.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
 import { ErrorCode } from '../common/enums/error-code.enum.js';
+import { secondsUntil } from '../common/seconds-until.js';
+
+export type HoldWithTimer = SeatHolds & { remainingSeconds: number };
 
 @Injectable()
 export class HoldsService {
@@ -28,7 +31,7 @@ export class HoldsService {
     private readonly dataSource: DataSource,
     private readonly configService: ConfigService,
   ) {}
-  async createHold(hold: CreateHoldDto, userId: number): Promise<SeatHolds> {
+  async createHold(hold: CreateHoldDto, userId: number): Promise<HoldWithTimer> {
     let holdId: number;
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
@@ -146,7 +149,7 @@ export class HoldsService {
     } finally {
       await queryRunner.release();
     }
-    return await this.findHold(holdId);
+    return this.withTimer(await this.findHold(holdId));
   }
 
   async getMyActiveHolds(userId: number) {
@@ -154,17 +157,14 @@ export class HoldsService {
       where: {user: { id: userId },status: HoldStatus.Active,
         expiresAt: MoreThan(new Date()),
       },
-      relations: { seat: { resource: true } },
+      relations: { seat: { resource: { location: true } } },
       order: { expiresAt: 'ASC' },
     });
-    return holds.map((hold) => ({
-      ...hold,
-      remainingSeconds: this.remainingSeconds(hold.expiresAt),
-    }));
+    return holds.map((hold) => this.withTimer(hold));
   }
 
   async getAllHolds(query: HoldQueryDto): Promise<{
-    data: SeatHolds[];
+    data: HoldWithTimer[];
     meta: { page: number; limit: number; total: number; totalPages: number };
   }> {
     const page = query.page ?? 1;
@@ -183,22 +183,22 @@ export class HoldsService {
 
     const [data, total] = await this.holdsRepo.findAndCount({
       where: where,
-      relations: { user: true, seat: { resource: true } },
+      relations: { user: true, seat: { resource: { location: true } } },
       order: { id: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,
     });
 
     return {
-      data: data,
+      data: data.map((hold) => this.withTimer(hold)),
       meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };
   }
 
-  async getHoldById(id: number, user: JwtPayload): Promise<SeatHolds> {
+  async getHoldById(id: number, user: JwtPayload): Promise<HoldWithTimer> {
     const hold = await this.findHold(id);
     this.checkOwner(hold, user);
-    return hold;
+    return this.withTimer(hold);
   }
 
   async releaseHold(id: number, user: JwtPayload): Promise<string> {
@@ -232,7 +232,7 @@ export class HoldsService {
   private async findHold(id: number):Promise<SeatHolds> {
     const hold = await this.holdsRepo.findOne({
       where: { id: id },
-      relations: { user: true, seat: { resource: true } },
+      relations: { user: true, seat: { resource: { location: true } } },
     });
     if (!hold) {
       throw new NotFoundException(`Hold with id ${id} not found`);
@@ -248,8 +248,11 @@ export class HoldsService {
     }
   }
 
-  private remainingSeconds(expiresAt: Date): number {
-    return Math.max( 0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000) );
+  private withTimer(hold: SeatHolds): HoldWithTimer {
+    const isActive = hold.status === HoldStatus.Active;
+    return Object.assign(hold, {
+      remainingSeconds: isActive ? secondsUntil(hold.expiresAt) : 0,
+    });
   }
 
   

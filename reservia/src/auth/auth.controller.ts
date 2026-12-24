@@ -35,6 +35,12 @@ import { Public } from '../common/decorators/public.decorator.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import type { JwtPayload } from './jwt.strategy.js';
 import { StrictRateLimit } from '../security/strict-rate-limit.decorator.js';
+import {
+  Returns,
+  ReturnsMessage,
+} from '../common/decorators/returns.decorator.js';
+import { AccessToken } from './responses/access-token.response.js';
+import { UserResponse } from '../users/responses/user.response.js';
 
 @Controller('auth')
 export class AuthController {
@@ -45,6 +51,7 @@ export class AuthController {
     private readonly sessionsService: SessionsService,
   ) {}
 
+  @Returns(UserResponse)
   @StrictRateLimit()
   @Public()
   @IgnoreBadLogin()
@@ -53,6 +60,7 @@ export class AuthController {
     return await this.emailVerificationService.register(user);
   }
 
+  @Returns(AccessToken)
   @StrictRateLimit()
   @Public()
   @IgnoreBadLogin()
@@ -69,6 +77,7 @@ export class AuthController {
     );
   }
 
+  @Returns(AccessToken)
   @Public()
   @IgnoreBadLogin()
   @Post('refresh')
@@ -88,6 +97,7 @@ export class AuthController {
     }
   }
 
+  @ReturnsMessage()
   @Public()
   @IgnoreBadLogin()
   @Post('logout')
@@ -105,6 +115,7 @@ export class AuthController {
     return 'Logged out';
   }
 
+  @ReturnsMessage()
   @Post('logout-all')
   @HttpCode(HttpStatus.OK)
   async logoutAll(
@@ -116,6 +127,7 @@ export class AuthController {
     return 'Logged out on every device';
   }
 
+  @Returns(AccessToken)
   @StrictRateLimit()
   @Public()
   @IgnoreBadLogin()
@@ -131,6 +143,7 @@ export class AuthController {
     );
   }
 
+  @ReturnsMessage()
   @StrictRateLimit()
   @Public()
   @IgnoreBadLogin()
@@ -140,6 +153,7 @@ export class AuthController {
     return this.emailVerificationService.resend(body.email);
   }
 
+  @Returns(AccessToken)
   @StrictRateLimit()
   @Public()
   @IgnoreBadLogin()
@@ -155,6 +169,7 @@ export class AuthController {
     );
   }
 
+  @ReturnsMessage()
   @StrictRateLimit()
   @Public()
   @IgnoreBadLogin()
@@ -164,6 +179,7 @@ export class AuthController {
     return this.passwordResetService.requestReset(body.email);
   }
 
+  @ReturnsMessage()
   @StrictRateLimit()
   @Public()
   @IgnoreBadLogin()
@@ -180,11 +196,13 @@ export class AuthController {
     );
   }
 
+  @Returns(UserResponse)
   @Get('me')
   async getProfile(@CurrentUser() user: JwtPayload): Promise<Users> {
     return await this.authService.getProfile(user.id);
   }
 
+  @Returns(UserResponse)
   @Patch('me')
   async updateProfile(
     @CurrentUser() user: JwtPayload,
@@ -193,6 +211,7 @@ export class AuthController {
     return await this.authService.updateProfile(user.id, profile);
   }
 
+  @ReturnsMessage()
   @StrictRateLimit()
   @Patch('change-password')
   async changePassword(

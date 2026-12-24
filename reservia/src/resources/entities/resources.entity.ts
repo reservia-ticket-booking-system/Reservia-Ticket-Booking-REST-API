@@ -2,6 +2,7 @@ import {Check,Column,CreateDateColumn,DeleteDateColumn,Entity,Index,JoinColumn,M
 import type { Locations } from '../../locations/entities/locations.entity.js';
 import type { Seats } from '../../seats/entities/seats.entity.js';
 import type { Users } from '../../users/entities/users.entity.js';
+import { decimalAsNumber } from '../../common/decimal.transformer.js';
 
 @Entity('resources')
 @Index('idx_resources_organizer_id', ['organizer'])
@@ -81,6 +82,7 @@ export class Resources {
     type: 'decimal',
     precision: 10,
     scale: 2,
+    transformer: decimalAsNumber,
     nullable: false,
   })
   pricePerTicket: number;
