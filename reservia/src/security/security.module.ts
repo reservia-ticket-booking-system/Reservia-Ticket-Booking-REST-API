@@ -7,7 +7,7 @@ import { REDIS_CLIENT } from '../redis/redis.constants.js';
 import { RedisThrottlerStorage } from './redis-throttler.storage.js';
 import { IpBlockService } from './ip-block.service.js';
 import { SecurityController } from './security.controller.js';
-import { STRICT_RATE_LIMIT_KEY } from './strict-rate-limit.decorator.js';
+import { isStrict } from './strict-rate-limit.decorator.js';
 
 @Module({
   imports: [
@@ -20,17 +20,13 @@ import { STRICT_RATE_LIMIT_KEY } from './strict-rate-limit.decorator.js';
           {
             name: 'default',
             ttl: Number(config.get('RATE_LIMIT_TTL_SECONDS')) * 1000,
-            limit: Number(config.get('RATE_LIMIT_MAX_REQUESTS')),
+            limit: Number(config.get('RATE_LIMIT_MAX_REQUESTS_PER_IP')),
           },
           {
             name: 'auth',
             ttl: Number(config.get('RATE_LIMIT_AUTH_TTL_SECONDS')) * 1000,
             limit: Number(config.get('RATE_LIMIT_AUTH_MAX_REQUESTS')),
-            skipIf: (context: ExecutionContext) =>
-              Reflect.getMetadata(
-                STRICT_RATE_LIMIT_KEY,
-                context.getHandler(),
-              ) !== true,
+            skipIf: (context: ExecutionContext) => !isStrict(context),
           },
         ],
       }),

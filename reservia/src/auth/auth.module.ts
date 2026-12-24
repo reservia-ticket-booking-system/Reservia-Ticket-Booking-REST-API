@@ -45,5 +45,6 @@ import { MailModule } from '../mail/mail.module.js';
     SessionsService,
     LoginAttemptsService,
   ],
+  exports: [JwtModule],
 })
 export class AuthModule {}
