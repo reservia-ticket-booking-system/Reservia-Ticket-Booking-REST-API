@@ -14,6 +14,7 @@ import { Users } from '../users/entities/users.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { Role } from '../common/enums/role.enum.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 const RESEND_WAIT_MS = 60_000;
 const MAX_WRONG_ATTEMPTS = 5;
@@ -45,6 +46,7 @@ export class EmailVerificationService {
         if (existing && !(await this.canBeReplaced(manager, existing))) {
           throw new ConflictException(
             `email ${details.email} is already registered`,
+            { errorCode: ErrorCode.EmailTaken },
           );
         }
         const saved = await manager.save(
@@ -66,6 +68,7 @@ export class EmailVerificationService {
         if (error.code === '23505') {
           throw new ConflictException(
             `email ${details.email} is already registered`,
+            { errorCode: ErrorCode.EmailTaken },
           );
         }
         throw error;
@@ -123,7 +126,9 @@ export class EmailVerificationService {
       return found;
     });
     if (!user) {
-      throw new BadRequestException('This code is wrong or expired');
+      throw new BadRequestException('This code is wrong or expired', {
+        errorCode: ErrorCode.WrongEmailCode,
+      });
     }
 
     void this.mailService.sendWelcome(user.email, user.name);

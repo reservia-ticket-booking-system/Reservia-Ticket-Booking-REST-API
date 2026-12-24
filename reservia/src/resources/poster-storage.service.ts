@@ -4,6 +4,7 @@ import { randomUUID } from 'crypto';
 import { mkdir, unlink, writeFile } from 'fs/promises';
 import { join, resolve } from 'path';
 import sharp from 'sharp';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 const MAX_SIDE = 1600;
 const MAX_PIXELS = 40_000_000;
@@ -23,7 +24,9 @@ export class PosterStorage {
 
   async save(image: Buffer): Promise<string> {
     if (!this.isAllowed(image)) {
-      throw new BadRequestException('The poster must be a JPG, PNG or WebP');
+      throw new BadRequestException('The poster must be a JPG, PNG or WebP', {
+        errorCode: ErrorCode.PosterNotReadable,
+      });
     }
     let poster: Buffer;
     try {
@@ -34,7 +37,9 @@ export class PosterStorage {
         .timeout({ seconds: 10 })
         .toBuffer();
     } catch {
-      throw new BadRequestException('This image cannot be read or is too big');
+      throw new BadRequestException('This image cannot be read or is too big', {
+        errorCode: ErrorCode.PosterNotReadable,
+      });
     }
     const name = `${randomUUID()}.webp`;
     await mkdir(this.folder, { recursive: true });

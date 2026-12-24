@@ -21,6 +21,7 @@ import { BookingStatus } from '../common/enums/booking-status.enum.js';
 import { TicketStatus } from '../common/enums/ticket-status.enum.js';
 import { ResourceSort } from '../common/enums/resource-sort.enum.js';
 import { SeatAvailability } from '../common/enums/seat-availability.enum.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 export type ResourceListItem = Resources & { availableSeats: number };
 
@@ -58,7 +59,9 @@ export class ResourcesService {
 
   async createResource(resource: CreateResourceDto,user: JwtPayload,): Promise<Resources> {
     if (resource.startsAt <= new Date()) {
-      throw new BadRequestException('startsAt must be in the future');
+      throw new BadRequestException('startsAt must be in the future', {
+        errorCode: ErrorCode.StartInPast,
+      });
     }
     this.checkDates(resource.startsAt, resource.endsAt);
 
@@ -66,6 +69,7 @@ export class ResourcesService {
     if (Math.ceil(resource.capacity / seatsPerRow) > 26) {
       throw new BadRequestException(
         'Put more seats in each row or lower the capacity.',
+        { errorCode: ErrorCode.TooManyRows },
       );
     }
 
@@ -73,6 +77,7 @@ export class ResourcesService {
     if (!location.isActive) {
       throw new ConflictException(
         `Location with id ${location.id} is not active`,
+        { errorCode: ErrorCode.LocationNotActive },
       );
     }
 
@@ -128,7 +133,9 @@ export class ResourcesService {
       query.maxPrice !== undefined &&
       query.minPrice > query.maxPrice
     ) {
-      throw new BadRequestException('minPrice cannot be more than maxPrice');
+      throw new BadRequestException('minPrice cannot be more than maxPrice', {
+        errorCode: ErrorCode.WrongPriceRange,
+      });
     }
 
     const list = this.resourcesRepo
@@ -379,7 +386,9 @@ export class ResourcesService {
     user: JwtPayload,
   ): Promise<string> {
     if (Object.keys(resource).length === 0) {
-      throw new BadRequestException('Nothing to update');
+      throw new BadRequestException('Nothing to update', {
+        errorCode: ErrorCode.NothingToChange,
+      });
     }
     const oldResource = await this.getOwnedResource(id, user);
     await this.checkLockedFields(oldResource, resource);
@@ -406,7 +415,9 @@ export class ResourcesService {
   ): Promise<Resources> {
     const resource = await this.getOwnedResource(id, user);
     if (!image?.length) {
-      throw new BadRequestException('Send the image in the field "poster"');
+      throw new BadRequestException('Send the image in the field "poster"', {
+        errorCode: ErrorCode.PosterMissing,
+      });
     }
     const posterUrl = await this.posterStorage.save(image);
     try {
@@ -442,6 +453,7 @@ export class ResourcesService {
     if (activeHolds > 0) {
       throw new ConflictException(
         `Resource with id ${id} has ${activeHolds} active hold(s) and cannot be deleted; set isAvailable to false instead`,
+        { errorCode: ErrorCode.ResourceHasHolds },
       );
     }
 
@@ -451,6 +463,7 @@ export class ResourcesService {
     if (bookings > 0) {
       throw new ConflictException(
         `Resource with id ${id} has ${bookings} booking(s) and cannot be deleted; set isAvailable to false instead`,
+        { errorCode: ErrorCode.ResourceHasBookings },
       );
     }
 
@@ -474,7 +487,9 @@ export class ResourcesService {
       throw new NotFoundException(`Resource with id ${id} not found`);
     }
     if (user.role !== Role.Admin && resource.organizer.id !== user.id) {
-      throw new ForbiddenException('You can only change your own resources');
+      throw new ForbiddenException('You can only change your own resources', {
+        errorCode: ErrorCode.NotYours,
+      });
     }
     return resource;
   }
@@ -511,6 +526,7 @@ export class ResourcesService {
     if (bookings > 0) {
       throw new ConflictException(
         `Resource with id ${oldResource.id} has bookings; startsAt, endsAt, locationId and pricePerTicket cannot change`,
+        { errorCode: ErrorCode.ResourceHasBookings },
       );
     }
   }
@@ -522,7 +538,9 @@ export class ResourcesService {
     const changed =
       startsAt.getTime() !== new Date(oldResource.startsAt).getTime();
     if (changed && startsAt <= new Date()) {
-      throw new BadRequestException('startsAt must be in the future');
+      throw new BadRequestException('startsAt must be in the future', {
+        errorCode: ErrorCode.StartInPast,
+      });
     }
   }
 
@@ -537,12 +555,17 @@ export class ResourcesService {
     if (!location.isActive) {
       throw new ConflictException(
         `Location with id ${location.id} is not active`,
+        { errorCode: ErrorCode.LocationNotActive },
       );
     }
     return location;
   }
 
   private checkDates(startsAt: Date, endsAt: Date): void {
-    if (endsAt <= startsAt) {throw new BadRequestException('endsAt must be after startsAt');}
+    if (endsAt <= startsAt) {
+      throw new BadRequestException('endsAt must be after startsAt', {
+        errorCode: ErrorCode.EndBeforeStart,
+      });
+    }
   }
 }

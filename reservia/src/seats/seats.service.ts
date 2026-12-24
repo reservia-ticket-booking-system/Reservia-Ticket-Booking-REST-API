@@ -11,6 +11,7 @@ import type { JwtPayload } from '../auth/jwt.strategy.js';
 import { Role } from '../common/enums/role.enum.js';
 import { SeatHolds } from '../holds/entities/seat-holds.entity.js';
 import { Tickets } from '../tickets/entities/tickets.entity.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 @Injectable()
 export class SeatsService {
@@ -35,7 +36,9 @@ export class SeatsService {
         throw new NotFoundException(`Resource with id ${seat.resourceId} not found`,);
       }
       if (resource.capacity >= 260) {
-        throw new ConflictException('A resource can have at most 260 seats');
+        throw new ConflictException('A resource can have at most 260 seats', {
+          errorCode: ErrorCode.ResourceFull,
+        });
       }
 
       const seatNumber = `${seat.rowLetter}${seat.columnNumber}`;
@@ -44,7 +47,11 @@ export class SeatsService {
         seatNumber: seatNumber,
       });
       if (exists) {
-        throw new ConflictException(`Seat ${seatNumber} already exists in resource ${resource.id}`,);}
+        throw new ConflictException(
+          `Seat ${seatNumber} already exists in resource ${resource.id}`,
+          { errorCode: ErrorCode.SeatExists },
+        );
+      }
 
       const seatEntity = queryRunner.manager.create(Seats, {
         resource: resource,
@@ -126,7 +133,9 @@ export class SeatsService {
 
   async updateSeat(id: number,seat: UpdateSeatDto,user: JwtPayload,): Promise<string> {
     if (Object.keys(seat).length === 0) {
-      throw new BadRequestException('Nothing to update');
+      throw new BadRequestException('Nothing to update', {
+        errorCode: ErrorCode.NothingToChange,
+      });
     }
     const oldSeat = await this.getOwnedSeat(id, user);
     const seatNumber = `${seat.rowLetter ?? oldSeat.rowLetter}${
@@ -163,6 +172,7 @@ export class SeatsService {
       if (timesHeld > 0) {
         throw new ConflictException(
           `Seat ${seat.seatNumber} was held before and cannot be deleted; set its status to blocked instead`,
+          { errorCode: ErrorCode.SeatInUse },
         );
       }
       const timesSold = await queryRunner.manager.count(Tickets, {
@@ -171,11 +181,14 @@ export class SeatsService {
       if (timesSold > 0) {
         throw new ConflictException(
           `Seat ${seat.seatNumber} was sold before and cannot be deleted; set its status to blocked instead`,
+          { errorCode: ErrorCode.SeatInUse },
         );
       }
 
       if (resource.capacity <= 1) {
-        throw new ConflictException('A resource must keep at least one seat');
+        throw new ConflictException('A resource must keep at least one seat', {
+          errorCode: ErrorCode.LastSeat,
+        });
       }
 
       await queryRunner.manager.delete(Seats, id);
@@ -206,6 +219,7 @@ export class SeatsService {
     if (user.role !== Role.Admin && resource.organizer.id !== user.id) {
       throw new ForbiddenException(
         'You can only change seats of your own resources',
+        { errorCode: ErrorCode.NotYours },
       );
     }
   }
@@ -228,6 +242,7 @@ export class SeatsService {
     if (timesHeld > 0 || timesSold > 0) {
       throw new ConflictException(
         `Seat ${seat.seatNumber} was held or sold before; its number cannot change`,
+        { errorCode: ErrorCode.SeatInUse },
       );
     }
   }
@@ -240,6 +255,7 @@ export class SeatsService {
     if (exists && exists.id !== id) {
       throw new ConflictException(
         `Seat ${seatNumber} already exists in resource ${resourceId}`,
+        { errorCode: ErrorCode.SeatExists },
       );
     }
   }

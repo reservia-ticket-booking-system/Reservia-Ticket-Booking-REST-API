@@ -1,4 +1,3 @@
-
 import {
   ArgumentsHost,
   Catch,
@@ -9,8 +8,26 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { TooManyLoginAttempts } from '../../auth/login-attempts.service.js';
+import { ErrorCode } from '../enums/error-code.enum.js';
+import type { FieldError } from '../pipes/app-validation.pipe.js';
 
-type Answer = { statusCode: HttpStatus; message: string };
+type Answer = { statusCode: HttpStatus; message: string; code?: ErrorCode };
+
+const FIELD_OF: Partial<Record<string, string>> = {
+  [ErrorCode.EmailTaken]: 'email',
+  [ErrorCode.WrongEmailCode]: 'code',
+  [ErrorCode.WrongPassword]: 'currentPassword',
+  [ErrorCode.SamePassword]: 'newPassword',
+  [ErrorCode.StartInPast]: 'startsAt',
+  [ErrorCode.EndBeforeStart]: 'endsAt',
+  [ErrorCode.TooManyRows]: 'seatsPerRow',
+  [ErrorCode.WrongPriceRange]: 'minPrice',
+  [ErrorCode.WrongDateRange]: 'from',
+  [ErrorCode.LocationNotActive]: 'locationId',
+  [ErrorCode.PosterMissing]: 'poster',
+  [ErrorCode.PosterNotReadable]: 'poster',
+  [ErrorCode.TransactionIdUsed]: 'transactionId',
+};
 
 const BAD_VALUE: Answer = {
   statusCode: HttpStatus.BAD_REQUEST,
@@ -19,6 +36,7 @@ const BAD_VALUE: Answer = {
 const SAME_MOMENT: Answer = {
   statusCode: HttpStatus.CONFLICT,
   message: 'Someone changed this at the same moment, please try again',
+  code: ErrorCode.ChangedAtSameMoment,
 };
 const DATABASE_BUSY: Answer = {
   statusCode: HttpStatus.SERVICE_UNAVAILABLE,
@@ -66,22 +84,30 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     let statusCode = HttpStatus.INTERNAL_SERVER_ERROR;
     let message: string | string[] = 'Internal server error';
+    let code: string | undefined;
+    let fields: FieldError[] | undefined;
 
     if (exception instanceof HttpException) {
       statusCode = exception.getStatus();
       if (exception instanceof TooManyLoginAttempts) {
         response.setHeader('Retry-After', exception.retryAfterSeconds);
       }
+      code = exception.errorCode;
       const body = exception.getResponse();
       if (typeof body === 'string') {
         message = body;
       } else {
-        message = (body as { message?: string | string[] }).message ?? message;
+        const details = body as {
+          message?: string | string[];
+          fields?: FieldError[];
+        };
+        message = details.message ?? message;
+        fields = details.fields;
       }
     } else {
       const answer = this.databaseAnswer(exception);
       if (answer) {
-        ({ statusCode, message } = answer);
+        ({ statusCode, message, code } = answer);
       }
       if (statusCode >= HttpStatus.INTERNAL_SERVER_ERROR) {
         this.logger.error(exception);
@@ -92,11 +118,21 @@ export class AllExceptionsFilter implements ExceptionFilter {
       success: false,
       statusCode: statusCode,
       error: this.errorName(statusCode),
+      code: code ?? HttpStatus[statusCode] ?? ErrorCode.InternalServerError,
       message: message,
+      fields: fields ?? this.fieldOf(code, message),
       path: request.originalUrl,
       requestId: request.headers['x-request-id'] ?? null,
       timestamp: new Date().toISOString(),
     });
+  }
+
+  private fieldOf(
+    code: string | undefined,
+    message: string | string[],
+  ): FieldError[] {
+    const field = FIELD_OF[code ?? ''];
+    return field ? [{ field: field, messages: [message].flat() }] : [];
   }
 
   private databaseAnswer(exception: unknown): Answer | undefined {

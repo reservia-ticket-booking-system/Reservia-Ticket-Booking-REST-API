@@ -13,6 +13,7 @@ import { Resources } from '../resources/entities/resources.entity.js';
 import { SeatHolds } from '../holds/entities/seat-holds.entity.js';
 import { Bookings } from '../bookings/entities/bookings.entity.js';
 import { Role } from '../common/enums/role.enum.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 @Injectable()
 export class UsersService implements OnModuleInit {
@@ -51,7 +52,9 @@ export class UsersService implements OnModuleInit {
   private async checkEmailFree(email: string, ownId?: number): Promise<void> {
     const usr = await this.usersRepo.findOneBy({ email: email });
     if (usr && usr.id !== ownId) {
-      throw new ConflictException(`email ${email} is already registered`);
+      throw new ConflictException(`email ${email} is already registered`, {
+        errorCode: ErrorCode.EmailTaken,
+      });
     }
   }
 
@@ -137,10 +140,14 @@ export class UsersService implements OnModuleInit {
 
     if (id === currentUserId) {
       if (user.role && user.role !== usr.role) {
-        throw new ConflictException('You cannot change your own role');
+        throw new ConflictException('You cannot change your own role', {
+          errorCode: ErrorCode.OwnAccount,
+        });
       }
       if (user.isActive === false) {
-        throw new ConflictException('You cannot deactivate your own account');
+        throw new ConflictException('You cannot deactivate your own account', {
+          errorCode: ErrorCode.OwnAccount,
+        });
       }
     }
 
@@ -148,6 +155,7 @@ export class UsersService implements OnModuleInit {
     if (user.role && user.role !== usr.role && (await this.isUserInUse(id))) {
       throw new ConflictException(
         `User with id ${id} owns locations, resources, holds or bookings, so the role cannot be changed; set isActive to false instead`,
+        { errorCode: ErrorCode.UserInUse },
       );
     }
 
@@ -159,7 +167,9 @@ export class UsersService implements OnModuleInit {
     }
 
     if (Object.keys(updateData).length === 0) {
-      throw new BadRequestException('Nothing to update');
+      throw new BadRequestException('Nothing to update', {
+        errorCode: ErrorCode.NothingToChange,
+      });
     }
 
     const res = (await this.usersRepo.update(id, updateData)).affected;
@@ -174,7 +184,9 @@ export class UsersService implements OnModuleInit {
     profile: { name?: string; phoneNumber?: string | null },
   ): Promise<Users> {
     if (profile.name === undefined && profile.phoneNumber === undefined) {
-      throw new BadRequestException('Nothing to update');
+      throw new BadRequestException('Nothing to update', {
+        errorCode: ErrorCode.NothingToChange,
+      });
     }
     await this.usersRepo.update(id, {
       name: profile.name,
@@ -187,7 +199,9 @@ export class UsersService implements OnModuleInit {
     await this.getUserById(id);
 
     if (id === currentUserId) {
-      throw new ConflictException('You cannot delete your own account');
+      throw new ConflictException('You cannot delete your own account', {
+        errorCode: ErrorCode.OwnAccount,
+      });
     }
 
 
@@ -195,6 +209,7 @@ export class UsersService implements OnModuleInit {
     {
       throw new ConflictException(
         `User with id ${id} owns locations, resources, holds or bookings, so it cannot be deleted; set isActive to false instead`,
+        { errorCode: ErrorCode.UserInUse },
       );
     }
 

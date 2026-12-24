@@ -18,6 +18,7 @@ import { SeatStatus } from '../common/enums/seat-status.enum.js';
 import { TicketStatus } from '../common/enums/ticket-status.enum.js';
 import { Role } from '../common/enums/role.enum.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 @Injectable()
 export class HoldsService {
@@ -63,14 +64,20 @@ export class HoldsService {
 
       const resource = seat.resource;
       if (resource.deletedAt || !resource.isAvailable) {
-        throw new ConflictException('This resource is not open for booking');
+        throw new ConflictException('This resource is not open for booking', {
+          errorCode: ErrorCode.ResourceNotOpen,
+        });
       }
       if (new Date(resource.startsAt) <= new Date()) {
-        throw new ConflictException('This resource has already started');
+        throw new ConflictException('This resource has already started', {
+          errorCode: ErrorCode.ResourceStarted,
+        });
       }
 
       if (seat.status === SeatStatus.Blocked) {
-        throw new ConflictException(`Seat ${seat.seatNumber} is blocked`);
+        throw new ConflictException(`Seat ${seat.seatNumber} is blocked`, {
+          errorCode: ErrorCode.SeatBlocked,
+        });
       }
       const activeHold = await queryRunner.manager.findOne(SeatHolds, {
         where: {
@@ -80,7 +87,9 @@ export class HoldsService {
         },
       });
       if (activeHold) {
-        throw new ConflictException(`Seat ${seat.seatNumber} is already held`);
+        throw new ConflictException(`Seat ${seat.seatNumber} is already held`, {
+          errorCode: ErrorCode.SeatHeld,
+        });
       }
       const soldTicket = await queryRunner.manager.findOne(Tickets, {
         where: {
@@ -89,7 +98,9 @@ export class HoldsService {
         },
       });
       if (soldTicket) {
-        throw new ConflictException(`Seat ${seat.seatNumber} is already sold`);
+        throw new ConflictException(`Seat ${seat.seatNumber} is already sold`, {
+          errorCode: ErrorCode.SeatSold,
+        });
       }
 
       const maxSeats = Number(
@@ -112,6 +123,7 @@ export class HoldsService {
       if (myHolds + myTickets >= maxSeats) {
         throw new ConflictException(
           `You can hold at most ${maxSeats} seats for this resource`,
+          { errorCode: ErrorCode.SeatLimit },
         );
       }
 
@@ -194,10 +206,15 @@ export class HoldsService {
     this.checkOwner(hold, user);
 
     if (hold.bookingId){
-      throw new ConflictException('This hold belongs to a booking; cancel or delete the booking instead');
+      throw new ConflictException(
+        'This hold belongs to a booking; cancel or delete the booking instead',
+        { errorCode: ErrorCode.HoldInBooking },
+      );
     }
     if (hold.status !== HoldStatus.Active ||new Date(hold.expiresAt) <= new Date()) {
-      throw new ConflictException('Only an active hold can be released');
+      throw new ConflictException('Only an active hold can be released', {
+        errorCode: ErrorCode.HoldEnded,
+      });
     }
 
     const released = await this.holdsRepo.update(
@@ -205,7 +222,9 @@ export class HoldsService {
       { status: HoldStatus.Cancelled },
     );
     if (!released.affected) {
-      throw new ConflictException('Only an active hold can be released');
+      throw new ConflictException('Only an active hold can be released', {
+        errorCode: ErrorCode.HoldEnded,
+      });
     }
     return `Hold with id ${id} released`;
   }
@@ -223,7 +242,9 @@ export class HoldsService {
 
   private checkOwner(hold: SeatHolds, user: JwtPayload): void {
     if (user.role !== Role.Admin && hold.user.id !== user.id) {
-      throw new ForbiddenException('You can only access your own holds');
+      throw new ForbiddenException('You can only access your own holds', {
+        errorCode: ErrorCode.NotYours,
+      });
     }
   }
 

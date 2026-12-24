@@ -6,6 +6,7 @@ import { DataSource, LessThanOrEqual } from 'typeorm';
 import { Sessions } from './entities/sessions.entity.js';
 import { Users } from '../users/entities/users.entity.js';
 import { Role } from '../common/enums/role.enum.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 export type LoginTokens = {
   accessToken: string;
@@ -59,7 +60,9 @@ export class SessionsService {
     const tokens =
       id && refreshToken ? await this.exchange(id, refreshToken) : null;
     if (!tokens) {
-      throw new UnauthorizedException('Please log in again');
+      throw new UnauthorizedException('Please log in again', {
+        errorCode: ErrorCode.SessionEnded,
+      });
     }
     return tokens;
   }
@@ -77,14 +80,19 @@ export class SessionsService {
             .getOne()
         : null;
     if (!session || session.expiresAt <= new Date()) {
-      throw new UnauthorizedException('Please log in again');
+      throw new UnauthorizedException('Please log in again', {
+        errorCode: ErrorCode.SessionEnded,
+      });
     }
     if (!session.user.isActive) {
-      throw new UnauthorizedException('This account is deactivated');
+      throw new UnauthorizedException('This account is deactivated', {
+        errorCode: ErrorCode.AccountDisabled,
+      });
     }
     if (this.isOlderThanPassword(session, session.user)) {
       throw new UnauthorizedException(
         'The password was changed, please log in again',
+        { errorCode: ErrorCode.SessionEnded },
       );
     }
     return session.user;

@@ -16,6 +16,7 @@ import { AuditLogs } from './entities/audit-logs.entity.js';
 import { AuditQueryDto } from './dtos/audit-query.dto.js';
 import type { AuditContext } from './audit-context.decorator.js';
 import { AuditAction } from '../common/enums/audit-action.enum.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 export type AuditEntry = {
   userId: number | null;
@@ -79,7 +80,9 @@ export class AuditService {
     }
     if (query.from && query.to) {
       if (new Date(query.from) > new Date(query.to)) {
-        throw new BadRequestException('from must be before to');
+        throw new BadRequestException('from must be before to', {
+          errorCode: ErrorCode.WrongDateRange,
+        });
       }
       where.createdAt = Between(new Date(query.from), new Date(query.to));
     } else if (query.from) {

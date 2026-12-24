@@ -33,6 +33,7 @@ import { MailService } from '../mail/mail.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuditContext } from '../audit/audit-context.decorator.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 export type BookingDetails = Bookings & { holds: SeatHolds[] };
 
@@ -84,6 +85,7 @@ export class BookingsService {
         if (hold.user.id !== user.id) {
           throw new ForbiddenException(
             `Hold with id ${hold.id} does not belong to you`,
+            { errorCode: ErrorCode.NotYours },
           );
         }
       }
@@ -92,6 +94,7 @@ export class BookingsService {
         if (hold.bookingId) {
           throw new ConflictException(
             `Hold with id ${hold.id} already belongs to booking ${hold.bookingId}`,
+            { errorCode: ErrorCode.HoldInBooking },
           );
         }
         if (
@@ -100,6 +103,7 @@ export class BookingsService {
         ) {
           throw new ConflictException(
             `Hold with id ${hold.id} is not active or has expired`,
+            { errorCode: ErrorCode.HoldEnded },
           );
         }
       }
@@ -107,6 +111,7 @@ export class BookingsService {
       if (holds.some((hold) => hold.seat.resource.id !== resource.id)) {
         throw new ConflictException(
           'All holds in one booking must be for the same resource',
+          { errorCode: ErrorCode.DifferentResources },
         );
       }
       if (
@@ -116,6 +121,7 @@ export class BookingsService {
       ) {
         throw new ConflictException(
           `Resource with id ${resource.id} is not open for booking`,
+          { errorCode: ErrorCode.ResourceNotOpen },
         );
       }
 
@@ -192,7 +198,9 @@ export class BookingsService {
       !(user.role === Role.Customer && isOwner) &&
       !(user.role === Role.Organizer && isOrganizer)
     ) {
-      throw new ForbiddenException('You can only view your own bookings');
+      throw new ForbiddenException('You can only view your own bookings', {
+        errorCode: ErrorCode.NotYours,
+      });
     }
     return booking;
   }
@@ -216,17 +224,20 @@ export class BookingsService {
       if (booking.status === BookingStatus.Cancelled) {
         throw new ConflictException(
           `Booking with id ${id} is already cancelled`,
+          { errorCode: ErrorCode.BookingCancelled },
         );
       }
       if (booking.status === BookingStatus.Expired) {
         throw new ConflictException(
           `Booking with id ${id} has expired and cannot be cancelled`,
+          { errorCode: ErrorCode.BookingExpired },
         );
       }
 
       if (booking.status === BookingStatus.Review) {
         throw new ConflictException(
           `The payment of booking ${id} is being checked; it cannot be cancelled now`,
+          { errorCode: ErrorCode.BookingInReview },
         );
       }
 
@@ -248,6 +259,7 @@ export class BookingsService {
         if (hoursLeft < cutoffHours) {
           throw new ConflictException(
             `A confirmed booking can only be cancelled until ${cutoffHours} hours before the start`,
+            { errorCode: ErrorCode.TooLateToCancel },
           );
         }
 
@@ -299,6 +311,7 @@ export class BookingsService {
         if (tickets.some((ticket) => ticket.status === TicketStatus.Used)) {
           throw new ConflictException(
             'This booking has a used ticket and cannot be cancelled',
+            { errorCode: ErrorCode.TicketUsed },
           );
         }
         cancelledTickets = tickets.filter(
@@ -368,6 +381,7 @@ export class BookingsService {
       if (booking.status !== BookingStatus.Pending) {
         throw new ConflictException(
           `Booking with id ${id} is ${booking.status}; only a pending booking can be deleted`,
+          { errorCode: ErrorCode.BookingNotDeletable },
         );
       }
       const attempts = await queryRunner.manager.count(Payments, {
@@ -376,6 +390,7 @@ export class BookingsService {
       if (attempts > 0) {
         throw new ConflictException(
           'Booking has payment attempts; cancel it instead',
+          { errorCode: ErrorCode.BookingNotDeletable },
         );
       }
 
@@ -523,7 +538,9 @@ export class BookingsService {
 
   private checkOwner(booking: Bookings, user: JwtPayload): void {
     if (user.role !== Role.Admin && booking.user.id !== user.id) {
-      throw new ForbiddenException('You can only change your own bookings');
+      throw new ForbiddenException('You can only change your own bookings', {
+        errorCode: ErrorCode.NotYours,
+      });
     }
   }
 }

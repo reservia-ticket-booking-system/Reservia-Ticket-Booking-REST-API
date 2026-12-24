@@ -30,6 +30,7 @@ import { LoginDto } from './dtos/login.dto.js';
 import { UpdateProfileDto } from './dtos/update-profile.dto.js';
 import { ChangePasswordDto } from './dtos/change-password.dto.js';
 import { Users } from '../users/entities/users.entity.js';
+import { IgnoreBadLogin } from '../common/decorators/ignore-bad-login.decorator.js';
 import { Public } from '../common/decorators/public.decorator.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import type { JwtPayload } from './jwt.strategy.js';
@@ -46,6 +47,7 @@ export class AuthController {
 
   @StrictRateLimit()
   @Public()
+  @IgnoreBadLogin()
   @Post('register')
   async register(@Body() user: RegisterDto): Promise<Users> {
     return await this.emailVerificationService.register(user);
@@ -53,6 +55,7 @@ export class AuthController {
 
   @StrictRateLimit()
   @Public()
+  @IgnoreBadLogin()
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
@@ -67,6 +70,7 @@ export class AuthController {
   }
 
   @Public()
+  @IgnoreBadLogin()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(
@@ -85,6 +89,7 @@ export class AuthController {
   }
 
   @Public()
+  @IgnoreBadLogin()
   @Post('logout')
   @HttpCode(HttpStatus.OK)
   async logout(
@@ -113,6 +118,7 @@ export class AuthController {
 
   @StrictRateLimit()
   @Public()
+  @IgnoreBadLogin()
   @Post('verify-email')
   @HttpCode(HttpStatus.OK)
   async verifyEmail(
@@ -127,6 +133,7 @@ export class AuthController {
 
   @StrictRateLimit()
   @Public()
+  @IgnoreBadLogin()
   @Post('resend-code')
   @HttpCode(HttpStatus.OK)
   resendCode(@Body() body: ForgotPasswordDto): string {
@@ -135,6 +142,7 @@ export class AuthController {
 
   @StrictRateLimit()
   @Public()
+  @IgnoreBadLogin()
   @Post('google')
   @HttpCode(HttpStatus.OK)
   async loginWithGoogle(
@@ -149,6 +157,7 @@ export class AuthController {
 
   @StrictRateLimit()
   @Public()
+  @IgnoreBadLogin()
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
   forgotPassword(@Body() body: ForgotPasswordDto): string {
@@ -157,6 +166,7 @@ export class AuthController {
 
   @StrictRateLimit()
   @Public()
+  @IgnoreBadLogin()
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
   async resetPassword(

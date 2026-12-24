@@ -15,6 +15,7 @@ import type { JwtPayload } from '../auth/jwt.strategy.js';
 import { PaymentMethod } from '../common/enums/payment-method.enum.js';
 import { PaymentStatus } from '../common/enums/payment-status.enum.js';
 import { SmsMatch } from '../common/enums/sms-match.enum.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 const MAX_MESSAGES = 50;
 
@@ -44,11 +45,14 @@ export class BkashMatcher {
   ): Promise<{ confirmed: number; results: SmsResult[] }> {
     const messages = readBkashSms(text);
     if (messages.length === 0) {
-      throw new BadRequestException('No bKash message was found in this text');
+      throw new BadRequestException('No bKash message was found in this text', {
+        errorCode: ErrorCode.NoSmsFound,
+      });
     }
     if (messages.length > MAX_MESSAGES) {
       throw new BadRequestException(
         `Send at most ${MAX_MESSAGES} messages at a time`,
+        { errorCode: ErrorCode.TooManySms },
       );
     }
     const results: SmsResult[] = [];

@@ -7,6 +7,7 @@ import { Users } from '../users/entities/users.entity.js';
 import { LoginAttemptsService } from './login-attempts.service.js';
 import { UsersService } from '../users/users.service.js';
 import { MailService } from '../mail/mail.service.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 const RESEND_WAIT_MS = 60_000;
 
@@ -54,7 +55,9 @@ export class PasswordResetService {
           })
         : null;
       if (!owner || !owner.user.isActive) {
-        throw new BadRequestException('This reset link is invalid or expired');
+        throw new BadRequestException('This reset link is invalid or expired', {
+          errorCode: ErrorCode.ResetLinkInvalid,
+        });
       }
 
       const now = new Date();
