@@ -486,7 +486,7 @@ Base URL: `http://localhost:3000` · Swagger: `http://localhost:3000/api/docs`
 | Method | Path | Access | Purpose | Success |
 | --- | --- | --- | --- | --- |
 | POST | `/resources` | A, O | Create a resource and all its seats (T1); caller becomes organizer | 201 |
-| GET | `/resources` | P | List; filters `locationId`, `type`, `city`, `from`, `to`, `search` | 200 |
+| GET | `/resources` | P | List with `availableSeats`; filters `locationId`, `type`, `city`, `from`, `to`, `search`, `minPrice`, `maxPrice`; `sort` | 200 |
 | GET | `/resources/my` | A, O | Resources organized by the caller | 200 |
 | GET | `/resources/:id` | P | Get one, with its location | 200 |
 | GET | `/resources/:id/seat-map` | P (token optional) | Every seat with its availability for this viewer (BR-04) | 200 |
@@ -536,7 +536,7 @@ Base URL: `http://localhost:3000` · Swagger: `http://localhost:3000/api/docs`
 | Method | Path | Access | Purpose | Success |
 | --- | --- | --- | --- | --- |
 | POST | `/payments` | C | Pay for own pending booking; body `{ "bookingId": 5, "paymentMethod": "mobile" }` (§6.1, BR-13) | 201 |
-| GET | `/payments` | A | All payments; filter `status` | 200 |
+| GET | `/payments` | A | All payments; filter `status`, `search` by transaction ID or bKash number | 200 |
 | GET | `/payments/:id` | C (own), A | One payment | 200 |
 
 ### 7.9 Audit log (Rafsan)

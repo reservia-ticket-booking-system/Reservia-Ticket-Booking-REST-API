@@ -7,6 +7,15 @@ type Totals = { revenue: number; bookings: number; tickets: number };
 type Day = Totals & { date: string };
 type TypeCount = { type: string; tickets: number };
 type StatusCount = { status: string; count: number; amount: number };
+type BusyHour = { weekday: number; hour: number; bookings: number };
+type PricePoint = {
+  id: number;
+  name: string;
+  type: string;
+  price: number;
+  capacity: number;
+  ticketsSold: number;
+};
 type EventRow = {
   id: number;
   name: string;
@@ -29,16 +38,27 @@ export class StatsService {
   }
 
   async getAdminStats(days: number) {
-    const [salesPerDay, previous, byType, payments, topEvents, users, blocked] =
-      await Promise.all([
-        this.salesPerDay(days, null),
-        this.previousTotals(days, null),
-        this.ticketsByType(days, null),
-        this.paymentsByStatus(days),
-        this.events(null, false),
-        this.users(days),
-        this.countBlockedIps(),
-      ]);
+    const [
+      salesPerDay,
+      previous,
+      byType,
+      payments,
+      topEvents,
+      users,
+      blocked,
+      busyHours,
+      prices,
+    ] = await Promise.all([
+      this.salesPerDay(days, null),
+      this.previousTotals(days, null),
+      this.ticketsByType(days, null),
+      this.paymentsByStatus(days),
+      this.events(null, false),
+      this.users(days),
+      this.countBlockedIps(),
+      this.busyHours(days, null),
+      this.priceVsSales(days, null),
+    ]);
     return {
       days: days,
       totals: this.sum(salesPerDay),
@@ -50,17 +70,22 @@ export class StatsService {
       ticketsByType: byType,
       paymentsByStatus: payments,
       topEvents: topEvents,
+      busyHours: busyHours,
+      priceVsSales: prices,
     };
   }
 
   async getOrganizerStats(organizerId: number, days: number) {
-    const [salesPerDay, previous, byType, upcoming, live] = await Promise.all([
-      this.salesPerDay(days, organizerId),
-      this.previousTotals(days, organizerId),
-      this.ticketsByType(days, organizerId),
-      this.events(organizerId, true),
-      this.liveEvents(organizerId),
-    ]);
+    const [salesPerDay, previous, byType, upcoming, live, busyHours, prices] =
+      await Promise.all([
+        this.salesPerDay(days, organizerId),
+        this.previousTotals(days, organizerId),
+        this.ticketsByType(days, organizerId),
+        this.events(organizerId, true),
+        this.liveEvents(organizerId),
+        this.busyHours(days, organizerId),
+        this.priceVsSales(days, organizerId),
+      ]);
     return {
       days: days,
       totals: this.sum(salesPerDay),
@@ -70,6 +95,8 @@ export class StatsService {
       salesPerDay: salesPerDay,
       ticketsByType: byType,
       upcomingEvents: upcoming,
+      busyHours: busyHours,
+      priceVsSales: prices,
     };
   }
 
@@ -198,6 +225,50 @@ export class StatsService {
        GROUP BY s.status, s.position
        ORDER BY s.position`,
       [days, this.timezone],
+    );
+  }
+
+  private async busyHours(
+    days: number,
+    organizerId: number | null,
+  ): Promise<BusyHour[]> {
+    return await this.query<BusyHour>(
+      `SELECT EXTRACT(ISODOW FROM b.created_at AT TIME ZONE $2)::int AS "weekday",
+              EXTRACT(HOUR FROM b.created_at AT TIME ZONE $2)::int AS "hour",
+              COUNT(*)::int AS "bookings"
+       FROM bookings b
+       JOIN resources r ON r.id = b.resource_id
+       WHERE b.status = 'confirmed'
+         AND b.created_at >= (((now() AT TIME ZONE $2)::date - ($1::int - 1))::timestamp AT TIME ZONE $2)
+         AND ($3::int IS NULL OR r.organizer_id = $3)
+       GROUP BY 1, 2
+       ORDER BY 1, 2`,
+      [days, this.timezone, organizerId],
+    );
+  }
+
+  private async priceVsSales(
+    days: number,
+    organizerId: number | null,
+  ): Promise<PricePoint[]> {
+    return await this.query<PricePoint>(
+      `SELECT r.id AS "id",
+              r.name AS "name",
+              r.type AS "type",
+              r.price_per_ticket::float AS "price",
+              r.capacity AS "capacity",
+              (
+                SELECT COUNT(*) FROM tickets t
+                JOIN bookings b ON b.id = t.booking_id
+                WHERE b.resource_id = r.id AND t.status IN ('issued', 'used')
+              )::int AS "ticketsSold"
+       FROM resources r
+       WHERE r.deleted_at IS NULL
+         AND r.starts_at >= (((now() AT TIME ZONE $2)::date - ($1::int - 1))::timestamp AT TIME ZONE $2)
+         AND ($3::int IS NULL OR r.organizer_id = $3)
+       ORDER BY r.id DESC
+       LIMIT 200`,
+      [days, this.timezone, organizerId],
     );
   }
 
