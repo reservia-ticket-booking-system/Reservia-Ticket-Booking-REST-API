@@ -111,32 +111,6 @@ $ npm run test:e2e
 $ npm run test:cov
 ```
 
-## Test the whole API with Postman
-
-`docs/postman/Reservia.postman_collection.json` covers all endpoints: 182
-requests that follow the real flow from register to refund.
-
-1. Start the API with `npm run start:dev`.
-2. In Postman choose **Import** and pick the file.
-3. Open the collection, press **Run**, keep the order and start the run.
-
-The same run from a terminal, in the repository root:
-
-```bash
-npx newman run docs/postman/Reservia.postman_collection.json
-```
-
-- Run the whole collection. Requests use data from the ones before them.
-- Each run makes its own users and events, so it can be repeated. The rows stay
-  in the database, so use a development database only.
-- It expects `NODE_ENV=development`, `MAX_SEATS_PER_CUSTOMER=4` and
-  `CANCELLATION_CUTOFF_HOURS=24`.
-- If your `SEED_ADMIN_*` values differ from `.env.example`, change
-  `adminEmail` and `adminPassword` in the Variables tab.
-- With Redis on, two runs within a minute hit the login limit. Set
-  `IP_ALLOWLIST=127.0.0.1,::1` in `.env` to avoid that.
-- With Redis off, the IP blocking checks are skipped.
-
 ## Deployment
 
 When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.

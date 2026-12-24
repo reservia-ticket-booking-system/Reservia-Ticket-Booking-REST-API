@@ -8,8 +8,6 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Added
 
-- Postman collection in `docs/postman/` that tests all endpoints in one run,
-  including two customers taking the same seat at the same moment.
 - Security headers with `helmet` and a CORS allow-list (`CORS_ORIGINS`).
 - Redis-backed rate limiting: 100 requests/minute per IP on all routes and
   10/minute on login, register and change-password. See ADR 0004.
