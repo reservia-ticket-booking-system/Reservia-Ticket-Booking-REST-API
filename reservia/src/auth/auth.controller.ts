@@ -16,6 +16,7 @@ import { ResetPasswordDto } from './dtos/reset-password.dto.js';
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dtos/register.dto.js';
 import { LoginDto } from './dtos/login.dto.js';
+import { UpdateProfileDto } from './dtos/update-profile.dto.js';
 import { ChangePasswordDto } from './dtos/change-password.dto.js';
 import { Users } from '../users/entities/users.entity.js';
 import { Public } from '../common/decorators/public.decorator.js';
@@ -96,6 +97,14 @@ export class AuthController {
   @Get('me')
   async getProfile(@CurrentUser() user: JwtPayload): Promise<Users> {
     return await this.authService.getProfile(user.id);
+  }
+
+  @Patch('me')
+  async updateProfile(
+    @CurrentUser() user: JwtPayload,
+    @Body() profile: UpdateProfileDto,
+  ): Promise<Users> {
+    return await this.authService.updateProfile(user.id, profile);
   }
 
   @StrictRateLimit()

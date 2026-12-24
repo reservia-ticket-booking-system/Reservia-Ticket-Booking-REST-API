@@ -4,6 +4,7 @@ import * as bcrypt from 'bcrypt';
 import { UsersService } from '../users/users.service.js';
 import { Users } from '../users/entities/users.entity.js';
 import { LoginDto } from './dtos/login.dto.js';
+import { UpdateProfileDto } from './dtos/update-profile.dto.js';
 import { ChangePasswordDto } from './dtos/change-password.dto.js';
 import { EmailVerificationService } from './email-verification.service.js';
 import { GoogleLoginService } from './google-login.service.js';
@@ -70,6 +71,10 @@ export class AuthService {
 
   async getProfile(id: number): Promise<Users> {
     return await this.usersService.getUserById(id);
+  }
+
+  async updateProfile(id: number, profile: UpdateProfileDto): Promise<Users> {
+    return await this.usersService.updateProfile(id, profile);
   }
 
   async changePassword(id: number,passwords: ChangePasswordDto,):Promise<string>

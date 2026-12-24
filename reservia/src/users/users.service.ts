@@ -187,6 +187,20 @@ export class UsersService implements OnModuleInit {
     return await this.getUserById(id);
   }
 
+  async updateProfile(
+    id: number,
+    profile: { name?: string; phoneNumber?: string | null },
+  ): Promise<Users> {
+    if (profile.name === undefined && profile.phoneNumber === undefined) {
+      throw new BadRequestException('Nothing to update');
+    }
+    await this.usersRepo.update(id, {
+      name: profile.name,
+      phoneNumber: profile.phoneNumber,
+    });
+    return await this.getUserById(id);
+  }
+
   async deleteUser(id: number, currentUserId: number): Promise<string> {
     await this.getUserById(id);
 
