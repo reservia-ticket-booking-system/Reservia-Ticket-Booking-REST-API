@@ -18,6 +18,8 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | Refresh cookie, real logout, lock after wrong passwords | ✅ done | `walid` | [#45](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/45) |
 | Price filter, sorting, free seats, chart data, payment search | ✅ done | `walid` | [#46](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/46) |
 | Close Swagger on live, replace the mail package | 🔄 waiting for review | `walid` | – |
+| Live seat map, bKash messages, changing ticket code | 🔄 waiting for review | `walid` | – |
+| Test with 500 users at the same time | ⏳ next | `walid` | – |
 | Dockerfile + docker-compose (api, postgres, redis, nginx) | ⏳ next | `chore/docker` | – |
 | GitHub Actions CI (lint, test, build, migration check, Docker build) | ⏳ next | `ci/github-actions` | – |
 

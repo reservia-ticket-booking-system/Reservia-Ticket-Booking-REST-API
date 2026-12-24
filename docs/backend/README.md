@@ -144,6 +144,7 @@ and logs a warning. Details and defaults: ADR 0004.
    `PAYMENT_REVIEW_HOURS`, but not past the start of the event.
 3. The admin opens `GET /payments?status=pending` and compares it with bKash.
    - `PATCH /payments/:id/confirm` issues the tickets.
+   - Quicker: paste the messages from bKash, see below.
    - `PATCH /payments/:id/reject` `{ "reason" }` for a wrong transaction ID. The
      customer can send it again.
    - `PATCH /payments/:id/reject` `{ "reason", "moneyReceived": true }` when the
@@ -158,6 +159,72 @@ Settings: `BKASH_NUMBER` (empty switches it off), `BKASH_ACCOUNT_TYPE`
 (`personal` or `merchant`), `PAYMENT_REVIEW_HOURS`, `PAYMENT_ALERT_EMAIL` (gets a
 mail for every new payment), `MOCK_PAYMENTS` (`POST /payments`, off in production
 unless set to `true`). See ADR 0005.
+
+### Paste the bKash messages
+
+`POST /payments/bkash/match` `{ "messages": "..." }` (admin) takes one or up to 50
+messages copied from the phone. A payment is confirmed when the transaction ID,
+the amount and the sender number are all the same. The answer has one line for
+every message with a `result`:
+
+| result | What it means | What to do |
+| --- | --- | --- |
+| `confirmed` | Tickets are issued | Nothing |
+| `already_checked` | Confirmed or rejected before | Nothing |
+| `not_found` | The customer has not sent this transaction ID yet | Paste it again later |
+| `amount_differs` | Another amount came in | Check by hand |
+| `sender_differs` | The money came from another number | Check by hand |
+| `not_confirmed` | For example the seats are gone, `message` says why | Reject with `moneyReceived` |
+| `unreadable` | Not a message about received money | Check by hand |
+
+**Copy only messages whose sender is `bKash`.** Anyone can send a normal SMS that
+looks the same. The text is not stored, because it also has the balance.
+
+## Live seat map
+
+`GET /resources/:id/seat-map/live` is a stream (server-sent events), open for
+everybody like the seat map:
+
+```js
+const live = new EventSource(`${API}/resources/${id}/seat-map/live`);
+live.addEventListener('all', (e) => showAll(JSON.parse(e.data).seats));
+live.addEventListener('changed', (e) => update(JSON.parse(e.data).seats));
+```
+
+- `all` comes first, and again after a reconnect. `changed` has only the seats
+  that changed. Both have `{ "seats": [{ "id", "availability" }] }`.
+- `availability` is `Available`, `Unavailable` or `Blocked`. The stream does not
+  know who is watching: a seat you hold yourself is `Unavailable` here, so keep
+  your own holds from `POST /holds` or `GET /resources/:id/seat-map`.
+- A change shows within about a second. The browser connects again by itself.
+- One address can have 100 streams open, after that `429`. Call `live.close()`
+  when the page closes.
+- Behind nginx keep `proxy_read_timeout` above 30 seconds (the default is 60).
+
+## Ticket code (QR) and check-in
+
+- `GET /tickets/:id/code-key` (the owner) gives `ticketNumber`, `key`,
+  `stepSeconds` (30) and `serverTime`. The website makes the QR from it and needs
+  no internet after that:
+  1. `step = floor(time in seconds / 30)`. Use `serverTime` to correct a phone
+     clock that is wrong.
+  2. `mark` = the first 16 bytes of HMAC-SHA256 of `<ticketNumber>.<step>` with
+     `key` (used as plain text), in base64url without `=`.
+  3. The QR text is `RSV1.<ticketNumber>.<step>.<mark>`. Draw it again when `step`
+     changes.
+- `POST /tickets/scan` `{ "resourceId", "code" }` (organizer of the event, or an
+  admin) checks the ticket in and gives the seat number and the name.
+  - `400`: not a Reservia code.
+  - `409`: already used (with the time), a ticket for another event, or an old
+    code such as a screenshot.
+- A code works for 30 to 60 seconds after it was made. It cannot be printed.
+- `PATCH /tickets/:id/use` checks a ticket in by hand when a phone is dead. Look
+  the ticket up with its number and ask for a name first. The audit log has
+  `method`: `code` or `by hand`.
+- The keys come from `JWT_SECRET`. When that changes, customers must open their
+  ticket once more.
+
+See ADR 0008 for all three.
 
 ## Event list and payment search
 

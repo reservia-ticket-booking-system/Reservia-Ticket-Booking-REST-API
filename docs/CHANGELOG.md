@@ -8,6 +8,11 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Added
 
+- Live seat map: `GET /resources/:id/seat-map/live`. See ADR 0008.
+- The admin pastes bKash messages and matching payments are confirmed:
+  `POST /payments/bkash/match`.
+- Ticket code that changes every 30 seconds: `GET /tickets/:id/code-key` and
+  `POST /tickets/scan`. The audit log says if a check-in was by code or by hand.
 - Event list: price filter, five ways to sort, and the number of free seats.
 - Payment search by transaction ID or bKash number for the admin.
 - Dashboard data for a busy-hours chart and a price and sales scatter chart.
