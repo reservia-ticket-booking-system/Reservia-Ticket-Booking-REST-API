@@ -12,6 +12,7 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | Repository structure: docs in `docs/`, code-only backend, `dev` branch flow | ✅ done | `chore/project-structure` | [#41](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/41) |
 | Migrations (synchronize off) + database indexes | ✅ done | `feature/database-migrations` | [#42](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/42) |
 | Security: helmet, CORS, Redis rate limit and IP blocking | 🔄 PR open | `feature/security-hardening` | [#43](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/43) |
+| Postman collection: every endpoint in one run | 🔄 waiting for review | `walid` | – |
 | Health check endpoint | ⏳ next | `feature/health-check` | – |
 | Dockerfile + docker-compose (api, postgres, redis, nginx) | ⏳ next | `chore/docker` | – |
 | GitHub Actions CI (lint, test, build, migration check, Docker build) | ⏳ next | `ci/github-actions` | – |
@@ -22,6 +23,16 @@ See the plan in [LAUNCH_BRIEF.md](LAUNCH_BRIEF.md). Rows are added here as
 work starts.
 
 ## Daily log
+
+### 2026-12-24
+
+- Work now goes to the `walid` branch first. It is merged into `dev` after
+  Walid checks it.
+- Postman collection added: 182 requests, 256 checks, all passing on real
+  PostgreSQL and Redis. The booking flow and the same-seat race are tested for
+  the first time.
+- Found on the way: `/security/ip-blocks` answers 500 when Redis is off, and
+  the payment request waits for the confirmation mail before it answers.
 
 ### 2026-12-16
 
