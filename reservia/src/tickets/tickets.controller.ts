@@ -1,6 +1,7 @@
-import { Controller, Get, Param, ParseIntPipe, Patch, Query,
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, Query,
 } from '@nestjs/common';
 import { TicketsService } from './tickets.service.js';
+import { ScanTicketDto } from './dtos/scan-ticket.dto.js';
 import { TicketQueryDto } from './dtos/ticket-query.dto.js';
 import { Tickets } from './entities/tickets.entity.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
@@ -30,6 +31,27 @@ export class TicketsController {
     @CurrentUser() user: JwtPayload,
   ): Promise<Tickets> {
     return await this.ticketsService.getTicketByNumber(ticketNumber, user);}
+
+  @Get(':id/code-key')
+  @Roles(Role.Customer)
+  async getCodeKey(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return await this.ticketsService.getCodeKey(id, user);
+  }
+
+  @Post('scan')
+  @HttpCode(HttpStatus.OK)
+  @Roles(Role.Organizer, Role.Admin)
+  @SkipAudit()
+  async scanTicket(
+    @Body() scan: ScanTicketDto,
+    @CurrentUser() user: JwtPayload,
+    @AuditInfo() context: AuditContext,
+  ) {
+    return await this.ticketsService.scanTicket(scan, user, context);
+  }
 
   @Patch(':id/use')
   @Roles(Role.Organizer, Role.Admin)

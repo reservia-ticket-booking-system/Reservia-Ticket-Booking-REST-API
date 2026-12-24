@@ -30,14 +30,14 @@ export class MailService {
       `Your booking #${mail.bookingId} for ${mail.resourceName} (${startsAt}) is confirmed.\n` +
       `Amount paid: ${mail.amount}\n` +
       `Ticket numbers: ${mail.ticketNumbers.join(', ')}\n\n` +
-      `Show your ticket number at the entrance.\n\nReservia`;
+      `Open My tickets on your phone at the entrance and show the code there.\n\nReservia`;
     const html =
       `<p>Hello ${this.escape(mail.name)},</p>` +
       `<p>Your booking <b>#${mail.bookingId}</b> for <b>${this.escape(mail.resourceName)}</b> (${startsAt}) is confirmed.</p>` +
       `<p>Amount paid: <b>${mail.amount}</b></p>` +
       `<p>Ticket numbers:</p><ul>` +
       mail.ticketNumbers.map((number) => `<li>${number}</li>`).join('') +
-      `</ul><p>Show your ticket number at the entrance.</p><p>Reservia</p>`;
+      `</ul><p>Open My tickets on your phone at the entrance and show the code there.</p><p>Reservia</p>`;
     await this.send(mail.to, subject, text, html);
   }
 
