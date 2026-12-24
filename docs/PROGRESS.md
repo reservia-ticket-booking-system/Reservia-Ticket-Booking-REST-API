@@ -17,9 +17,10 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | Event description and poster, own profile | ✅ done | `walid` | [#45](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/45) |
 | Refresh cookie, real logout, lock after wrong passwords | ✅ done | `walid` | [#45](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/45) |
 | Price filter, sorting, free seats, chart data, payment search | ✅ done | `walid` | [#46](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/46) |
-| Close Swagger on live, replace the mail package | 🔄 waiting for review | `walid` | – |
-| Live seat map, bKash messages, changing ticket code | 🔄 waiting for review | `walid` | – |
-| Test with 500 users at the same time, fixes from it | 🔄 waiting for review | `walid` | – |
+| Close Swagger on live, replace the mail package | ✅ done | `walid` | [#47](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/47) |
+| Live seat map, bKash messages, changing ticket code | ✅ done | `walid` | [#47](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/47) |
+| Test with 500 users at the same time, fixes from it | ✅ done | `walid` | [#47](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/47) |
+| Check of the backend for the website, 1 critical and 7 high points fixed | 🔄 waiting for review | `walid` | – |
 | Dockerfile + docker-compose (api, postgres, redis, nginx) | ⏳ next | `chore/docker` | – |
 | GitHub Actions CI (lint, test, build, migration check, Docker build) | ⏳ next | `ci/github-actions` | – |
 
@@ -36,8 +37,11 @@ work starts.
   clicked in the same moment. Fixed, and a test with 30 buyers guards it.
 - 260 seats for 500 people: all sold, none twice. Numbers are in
   [backend/README.md](backend/README.md).
-- The backend for the website is complete on `walid` and waits for Walid's check.
-  Still open: real mail, a real Google account and real bKash messages were not
+- #47 merged into `dev`.
+- The backend was checked from the side of the website: 1 critical, 7 high, 13
+  medium and 8 low points. The critical and high ones are fixed on `walid` and wait
+  for Walid's check. The others come next.
+- Still open: real mail, a real Google account and real bKash messages were not
   tried yet.
 
 ### 2026-12-24

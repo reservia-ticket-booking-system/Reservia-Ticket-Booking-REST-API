@@ -84,12 +84,16 @@ Redis is needed for rate limiting and IP blocking (`REDIS_HOST`,
 `REDIS_PORT`). If Redis is not running the API still works, without limits,
 and logs a warning. Details and defaults: ADR 0004.
 
-- Every route: `RATE_LIMIT_MAX_REQUESTS` per `RATE_LIMIT_TTL_SECONDS` per IP.
-  Login, register and change-password: `RATE_LIMIT_AUTH_*` (stricter).
-  Over the limit the API answers `429` with a `Retry-After` header.
-- An IP that hits a limit `IP_BLOCK_AFTER_VIOLATIONS` times within
-  `IP_BLOCK_WINDOW_MINUTES` is blocked for `IP_BLOCK_MINUTES` and gets `403`
-  on every route. `IP_ALLOWLIST` IPs are never limited or blocked.
+- Somebody who is logged in: `RATE_LIMIT_MAX_REQUESTS` (100) for each account.
+  Everybody else: `RATE_LIMIT_MAX_REQUESTS_PER_IP` (300) for each IP. Both count
+  per route and per `RATE_LIMIT_TTL_SECONDS`.
+- Login, register, code and password routes: `RATE_LIMIT_AUTH_*` (10), always by
+  IP.
+- Over the limit the API answers `429` with a `Retry-After` header.
+- An IP that goes over the limit of the login and code routes
+  `IP_BLOCK_AFTER_VIOLATIONS` times within `IP_BLOCK_WINDOW_MINUTES` is blocked for
+  `IP_BLOCK_MINUTES` and gets `403` on every route. Reading pages never leads to a
+  block. `IP_ALLOWLIST` IPs are never limited or blocked.
 - Admin endpoints (Swagger tag `security`):
   `GET /security/ip-blocks`, `POST /security/ip-blocks`
   (`{ "ip": "203.0.113.7", "minutes": 60, "reason": "..." }`, leave out
@@ -97,6 +101,59 @@ and logs a warning. Details and defaults: ADR 0004.
 - `CORS_ORIGINS`: comma-separated browser origins allowed to call the API.
 - Behind nginx set `TRUST_PROXY=1`, otherwise every client looks like the
   proxy's IP.
+
+### Website in front of the API
+
+When the website server calls the API for its visitors, all calls come from one
+address. Without these settings all visitors share one limit:
+
+1. The website sends the address of the visitor along: `X-Forwarded-For`.
+2. The API runs with `TRUST_PROXY=1` (the number of proxies in front of it).
+3. `IP_ALLOWLIST` has the address of the website server, for pages it builds
+   without a visitor. If step 1 is forgotten, this switches the limits off for
+   everybody.
+4. The API cannot be reached from outside without going through the website or
+   nginx. Otherwise anybody can write a false address in the header.
+
+## Answers
+
+```json
+{ "success": true, "message": "OK", "data": {}, "meta": {} }
+```
+
+- `meta` (`page`, `limit`, `total`, `totalPages`) is there for lists with pages.
+- Every route is described in `/api/docs`, so the website can make its types from
+  `/api/docs-json`.
+- Amounts and prices are numbers: `800`. Show them with two decimals yourself.
+- The fields of an answer are listed in `src/<module>/responses`. A new column is
+  not sent until it is added there.
+- Routes that only change something answer with `data: null` and a `message`.
+
+## Errors
+
+```json
+{
+  "success": false,
+  "statusCode": 409,
+  "error": "Conflict",
+  "code": "SEAT_HELD",
+  "message": "Seat A1 is already held",
+  "fields": [],
+  "path": "/holds",
+  "requestId": "...",
+  "timestamp": "..."
+}
+```
+
+- Decide with `code`, never with `message`: the sentence can change. The list is
+  in `src/common/enums/error-code.enum.ts` and in Swagger as `ErrorCode`.
+- `fields` is for forms: `[{ "field": "email", "messages": ["..."] }]`. It is
+  filled for `INVALID_VALUES` and for rules that belong to one field, such as
+  `EMAIL_TAKEN`.
+- An error without its own code has the name of the status, such as `NOT_FOUND`.
+- `401` also comes on open pages when an old token is sent along. Get a new one
+  with `POST /auth/refresh` and try once more. Without a token open pages stay
+  open.
 
 ## Login, refresh and logout
 
@@ -228,12 +285,27 @@ See ADR 0008 for all three.
 
 ## Event list and payment search
 
-- `GET /resources` also takes `minPrice`, `maxPrice` and `sort`: `soonest`
-  (default), `newest`, `price_low`, `price_high`, `popular` (most tickets sold).
-- Every event in the list has `availableSeats`: not blocked, not sold and not
-  held by anybody right now.
+- `GET /resources` shows events that are on sale and have not started. The page of
+  another event, `GET /resources/:id`, still opens.
+- `GET /resources/my` (organizer) and `GET /resources/all` (admin) show everything.
+  Both also take `isAvailable=true|false` and `time=upcoming|past`.
+- All three take `minPrice`, `maxPrice` and `sort`: `soonest` (default), `newest`,
+  `price_low`, `price_high`, `popular` (most tickets sold).
+- Every event has `availableSeats` (not blocked, not sold and not held by anybody
+  right now) and the name of the organizer, in the lists and on its page.
 - `GET /payments?search=` (admin) finds a part of a transaction ID or of the
   bKash number, at least 3 characters. It works together with `status`.
+
+## Booking list
+
+Every row of `GET /bookings/me` and `GET /bookings` has what a card needs, so the
+website does not have to open each booking:
+
+- `seatNumbers`: `["A1", "A2"]`.
+- `expiresAt` and `remainingSeconds` while the booking is `pending` or `review`,
+  otherwise `null`. Use `remainingSeconds` for the clock, a phone can be wrong.
+- `lastPayment`: `id`, `paymentMethod`, `status` and the `note` of the admin, for
+  example why a payment was rejected.
 
 ## Event description and poster
 
@@ -297,11 +369,11 @@ means one request every second or so per person.
 | Test | Result |
 | --- | --- |
 | 500 people log in at once | 7 s for all, no error. Checking a password is slow on purpose |
-| 500 people look around for 15 s | 498 requests a second, 95 % answered within 20 ms |
+| 500 people look around for 15 s | 493 requests a second, 95 % answered within 50 ms |
 | 500 people with the live seat map open | A change arrives within 1 second |
-| 500 people want the same 260 seats, everybody pays twice | 260 seats sold in 13 s, none twice, one payment per booking |
-| Holding a seat during that rush | Half within 0.65 s, 95 % within 2.1 s |
-| Memory | At most 460 MB |
+| 500 people want the same 260 seats, everybody pays twice | 260 seats sold in 14 s, none twice, one payment per booking |
+| Holding a seat during that rush | Half within 0.65 s, 95 % within 3.1 s |
+| Memory | At most 465 MB |
 
 Rules that keep it working:
 

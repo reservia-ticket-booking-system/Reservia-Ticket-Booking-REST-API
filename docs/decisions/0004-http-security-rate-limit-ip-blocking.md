@@ -1,6 +1,6 @@
 # 0004. HTTP security, Redis rate limiting and IP blocking
 
-- **Status:** Accepted
+- **Status:** Accepted, points 3 and 4 changed by [ADR 0009](0009-answers-errors-and-limits-for-the-website.md)
 - **Date:** 2026-12-17
 - **Deciders:** M. Jahan Walid (Product Owner), tech lead
 
