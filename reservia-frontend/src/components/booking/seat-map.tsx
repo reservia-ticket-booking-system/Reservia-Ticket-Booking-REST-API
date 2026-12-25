@@ -4,7 +4,12 @@ import { Box, Minus, Plus } from "lucide-react";
 import { useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
-import { countColumns, type SeatRow, type ShownSeat } from "@/lib/seat-rows";
+import {
+  aisleAfter,
+  countColumns,
+  type SeatRow,
+  type ShownSeat,
+} from "@/lib/seat-rows";
 import { SeatLegend } from "./seat-legend";
 import { SeatRowLine } from "./seat-row-line";
 
@@ -23,6 +28,8 @@ type SeatMapProps = {
   rows: SeatRow[];
   front: string;
   starts3d?: boolean;
+  mine?: string;
+  canPickBlocked?: boolean;
   onPick: (seat: ShownSeat) => void;
 };
 
@@ -30,6 +37,8 @@ export function SeatMap({
   rows,
   front,
   starts3d = false,
+  mine = "Held by you",
+  canPickBlocked = false,
   onPick,
 }: SeatMapProps) {
   const frame = useRef<HTMLDivElement>(null);
@@ -38,8 +47,8 @@ export function SeatMap({
   const [lastSeat, setLastSeat] = useState<number | null>(null);
 
   const columns = countColumns(rows);
-  const aisleAfter = columns >= 8 ? Math.ceil(columns / 2) : columns;
-  const lines = columns + (aisleAfter < columns ? 1 : 0);
+  const aisle = aisleAfter(columns);
+  const lines = columns + (aisle < columns ? 1 : 0);
   const seatSize = `calc(min(3rem, (100cqw - 3rem) / ${lines}) * ${zoom})`;
   const seats = rows.flatMap((row) => row.seats);
   const tabStop =
@@ -90,7 +99,8 @@ export function SeatMap({
     }
     setLastSeat(seat.id);
     const isTaken =
-      seat.availability === "Unavailable" || seat.availability === "Blocked";
+      seat.availability === "Unavailable" ||
+      (seat.availability === "Blocked" && !canPickBlocked);
     if (!isTaken && seat.mark !== "busy") onPick(seat);
   }
 
@@ -155,7 +165,9 @@ export function SeatMap({
             <SeatRowLine
               key={row.letter}
               row={row}
-              aisleAfter={aisleAfter}
+              aisleAfter={aisle}
+              mine={mine}
+              canPickBlocked={canPickBlocked}
               tabStop={
                 row.seats.some((seat) => seat.id === tabStop) ? tabStop : null
               }
@@ -193,7 +205,7 @@ export function SeatMap({
           <Plus size={20} aria-hidden />
         </Button>
       </div>
-      <SeatLegend />
+      <SeatLegend mine={mine} />
     </div>
   );
 }

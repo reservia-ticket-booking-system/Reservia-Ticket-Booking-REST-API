@@ -27,7 +27,7 @@ export class ApiError extends Error {
 }
 
 export type ApiOptions = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   token?: string;
   cookie?: string;
@@ -41,7 +41,8 @@ export async function callApi<T>(
   { method = "GET", body, token, cookie, visitorIp }: ApiOptions = {},
 ): Promise<ApiAnswer<T>> {
   const headers = new Headers();
-  if (body !== undefined) headers.set("Content-Type", "application/json");
+  const isUpload = body instanceof FormData;
+  if (body !== undefined && !isUpload) headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
   if (cookie) headers.set("Cookie", cookie);
   if (visitorIp) headers.set("X-Forwarded-For", visitorIp);
@@ -49,8 +50,8 @@ export async function callApi<T>(
   const response = await fetch(`${apiUrl}${path}`, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(10_000),
+    body: isUpload || body === undefined ? body : JSON.stringify(body),
+    signal: AbortSignal.timeout(isUpload ? 60_000 : 10_000),
   }).catch(() => {
     throw new ApiError(503, "SERVICE_UNAVAILABLE");
   });

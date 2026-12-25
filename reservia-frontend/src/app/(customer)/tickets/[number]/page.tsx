@@ -1,3 +1,4 @@
+import { Smartphone, Sun } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -32,9 +33,14 @@ function TicketHelp({ ticket }: { ticket: TicketDetails }) {
     );
   }
   return (
-    <Notice tone="success" title="Show this page at the gate">
-      The organizer finds your ticket with the number.
-    </Notice>
+    <>
+      <Notice tone="warning" icon={Sun} title="Turn the brightness up">
+        The scanner reads it faster.
+      </Notice>
+      <Notice tone="neutral" icon={Smartphone} title="Phone is dead?">
+        Tell the number {ticket.ticketNumber} at the gate.
+      </Notice>
+    </>
   );
 }
 

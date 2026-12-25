@@ -6,11 +6,13 @@ type SeatRowLineProps = {
   row: SeatRow;
   aisleAfter: number;
   tabStop: number | null;
+  mine: string;
+  canPickBlocked: boolean;
 };
 
-function seatName(seat: ShownSeat) {
-  const wheelchair = seat.isAccessible ? ", wheelchair" : "";
-  return `Seat ${seat.seatNumber}, ${seat.availability}${wheelchair}`;
+function seatName(seat: ShownSeat, mine: string) {
+  const state = seat.availability === "Held by you" ? mine : seat.availability;
+  return `Seat ${seat.seatNumber}, ${state}${seat.isAccessible ? ", wheelchair" : ""}`;
 }
 
 function markStyle(seat: ShownSeat) {
@@ -27,6 +29,8 @@ export const SeatRowLine = memo(function SeatRowLine({
   row,
   aisleAfter,
   tabStop,
+  mine,
+  canPickBlocked,
 }: SeatRowLineProps) {
   return (
     <div
@@ -46,11 +50,11 @@ export const SeatRowLine = memo(function SeatRowLine({
           type="button"
           data-seat={seat.id}
           tabIndex={seat.id === tabStop ? 0 : -1}
-          aria-label={seatName(seat)}
+          aria-label={seatName(seat, mine)}
           aria-pressed={seat.availability === "Held by you"}
           aria-disabled={
             seat.availability === "Unavailable" ||
-            seat.availability === "Blocked" ||
+            (seat.availability === "Blocked" && !canPickBlocked) ||
             undefined
           }
           aria-busy={seat.mark === "busy" || undefined}

@@ -4,6 +4,7 @@ import { TiltCard } from "@/components/motion/tilt-card";
 import { CopyButton } from "@/components/ui/copy-button";
 import type { TicketDetails } from "@/lib/api/types";
 import { formatDate, formatTime } from "@/lib/format";
+import { LiveCode } from "./live-code";
 
 export function TicketCard({ ticket }: { ticket: TicketDetails }) {
   const { resource, user } = ticket.booking;
@@ -52,13 +53,15 @@ export function TicketCard({ ticket }: { ticket: TicketDetails }) {
         <div
           className={`flex flex-col items-center gap-4 px-6 pt-4 pb-7 text-center ${isReady ? "" : "opacity-60"}`}
         >
-          <p className="text-label text-ink-muted">Your ticket number</p>
-          <p
-            className={`font-mono text-2xl font-bold tracking-wide break-all sm:text-3xl ${isReady ? "" : "line-through"}`}
-          >
-            {ticket.ticketNumber}
-          </p>
-          <p className="font-semibold">{user.name}</p>
+          {isReady && <LiveCode ticketId={ticket.id} />}
+          <div>
+            <p className="font-semibold">{user.name}</p>
+            <p
+              className={`font-mono text-xl font-bold tracking-wide break-all ${isReady ? "" : "line-through"}`}
+            >
+              {ticket.ticketNumber}
+            </p>
+          </div>
           {isReady && (
             <CopyButton text={ticket.ticketNumber} label="the ticket number" />
           )}

@@ -95,7 +95,51 @@ const messages: Record<string, Message> = {
   },
   NOT_YOURS: {
     title: "This belongs to another account",
-    text: "Log in with the account that made the booking.",
+    text: "Log in with the account that made it.",
+  },
+  NOT_FOUND: {
+    title: "This does not exist any more",
+    text: "Somebody deleted it. Load the page again.",
+  },
+  CHANGED_AT_SAME_MOMENT: {
+    title: "Somebody changed this at the same moment",
+    text: "Look at it again, then try once more.",
+  },
+  RESOURCE_HAS_BOOKINGS: {
+    title: "People already booked this event",
+    text: "It cannot be deleted. Take it off sale instead.",
+  },
+  RESOURCE_HAS_HOLDS: {
+    title: "Somebody is picking seats right now",
+    text: "Take it off sale, then try again in 15 minutes.",
+  },
+  LOCATION_EXISTS: {
+    title: "This location is already there",
+    text: "The same name and address exist.",
+  },
+  LOCATION_IN_USE: {
+    title: "An event uses this location",
+    text: "It cannot be deleted. Switch it off instead.",
+  },
+  LOCATION_NOT_ACTIVE: {
+    title: "This location is switched off",
+    text: "Pick another one or switch it on.",
+  },
+  SEAT_EXISTS: {
+    title: "This seat is already there",
+    text: "Pick another row or number.",
+  },
+  SEAT_IN_USE: {
+    title: "Somebody picked this seat before",
+    text: "It cannot be deleted. Block it instead.",
+  },
+  LAST_SEAT: {
+    title: "This is the last seat",
+    text: "An event needs at least one seat.",
+  },
+  RESOURCE_FULL: {
+    title: "The hall is full",
+    text: "An event can have 5000 seats.",
   },
   SERVICE_UNAVAILABLE: {
     title: "We cannot reach the server",

@@ -1,7 +1,6 @@
 import { Search } from "lucide-react";
 import type { Metadata } from "next";
 import Form from "next/form";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { WaitingPayment } from "@/components/booking/waiting-payment";
 import { EventShelf } from "@/components/events/event-shelf";
@@ -19,8 +18,6 @@ export const metadata: Metadata = { title: "Home" };
 async function Welcome() {
   await requireRole("customer");
   const user = await getCurrentUser();
-  if (!user) redirect("/login?reason=ended");
-
   const hello = greeting(new Date());
 
   return (
@@ -29,7 +26,7 @@ async function Welcome() {
         {hello}
       </p>
       <h1 className="font-display text-headline font-bold tracking-tight break-words">
-        Hi {user.name.split(" ")[0]}, <br />
+        Hi{user && ` ${user.name.split(" ")[0]}`}, <br />
         where to {hello === "Good evening" ? "tonight" : "today"}?
       </h1>
     </div>

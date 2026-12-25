@@ -49,20 +49,19 @@ export async function callAsUser<T>(
   }
 }
 
-export const getCurrentUser = cache(async (): Promise<User | null> => {
-  const session = await getSession();
-  if (!session) return null;
+export const requireUser = cache(
+  async () => (await callAsUser<User>("/auth/me")).data,
+);
+
+export async function getCurrentUser() {
+  if (!(await getSession())) return null;
 
   try {
-    const { data } = await callApi<User>("/auth/me", {
-      token: session.token,
-      visitorIp: await visitorIp(),
-    });
-    return data;
+    return await requireUser();
   } catch {
     return null;
   }
-});
+}
 
 export async function requireRole(role: Role) {
   const session = await getSession();

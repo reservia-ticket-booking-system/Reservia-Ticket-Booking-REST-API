@@ -3,4 +3,9 @@ export const rules = {
   seatsPerPerson: 4,
   cancelHours: 24,
   codeSeconds: 30,
+  mostSeats: 5000,
+  mostSeatsInRow: 50,
+  seatsAtOnce: 50,
+  posterMegabytes: 5,
+  descriptionLetters: 3000,
 };

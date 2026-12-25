@@ -40,3 +40,12 @@ export function countColumns(rows: SeatRow[]) {
     ...rows.flatMap((row) => row.seats.map((seat) => seat.columnNumber)),
   );
 }
+
+export function rowName(index: number): string {
+  const last = String.fromCharCode(65 + (index % 26));
+  return index < 26 ? last : rowName(Math.floor(index / 26) - 1) + last;
+}
+
+export function aisleAfter(columns: number) {
+  return columns >= 8 ? Math.ceil(columns / 2) : columns;
+}

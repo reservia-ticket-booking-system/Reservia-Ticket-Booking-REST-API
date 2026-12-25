@@ -172,6 +172,64 @@ export type PaymentMethods = {
   };
 };
 
+export type Location = Place & { isActive: boolean };
+
+export type EventBooking = Booking & {
+  user: { id: number; name: string; email: string; phoneNumber: string | null };
+};
+
+export type TicketKey = {
+  ticketNumber: string;
+  key: string;
+  stepSeconds: number;
+  serverTime: number;
+};
+
+export type SalesTotals = {
+  revenue: number;
+  bookings: number;
+  tickets: number;
+};
+
+export type SalesDay = SalesTotals & { date: string };
+
+export type TypeCount = { type: EventType; tickets: number };
+
+export type BusyHour = { weekday: number; hour: number; bookings: number };
+
+export type PricePoint = {
+  id: number;
+  name: string;
+  type: EventType;
+  price: number;
+  capacity: number;
+  ticketsSold: number;
+};
+
+export type EventSales = {
+  id: number;
+  name: string;
+  startsAt: string;
+  capacity: number;
+  ticketsSold: number;
+  revenue: number;
+};
+
+export type SalesStats = {
+  totals: SalesTotals;
+  previousTotals: SalesTotals;
+  salesPerDay: SalesDay[];
+  ticketsByType: TypeCount[];
+  busyHours: BusyHour[];
+  priceVsSales: PricePoint[];
+};
+
+export type OrganizerStats = SalesStats & {
+  liveEvents: number;
+  fillRatePercent: number;
+  upcomingEvents: EventSales[];
+};
+
 export type CustomerStats = {
   upcoming: number;
   confirmed: number;

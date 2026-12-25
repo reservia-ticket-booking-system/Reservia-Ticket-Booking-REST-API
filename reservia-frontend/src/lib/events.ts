@@ -4,6 +4,7 @@ import { callApi, isApiError } from "./api/client";
 import type { EventDetails, EventRow, Place } from "./api/types";
 
 export const eventsTag = "events";
+export const placesTag = "places";
 
 export async function findEvents(query: string) {
   "use cache";
@@ -31,6 +32,7 @@ export async function getEvent(id: string) {
 export async function getPlaces() {
   "use cache";
   cacheLife("hours");
+  cacheTag(placesTag);
 
   return (await callApi<Place[]>("/locations?limit=100")).data;
 }
