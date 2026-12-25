@@ -78,6 +78,8 @@ check-in, make an event that starts within that time.
 
 `docker compose down --volumes` deletes the database and the posters for good.
 
+For a dashboard and a mail when something breaks see [MONITORING.md](MONITORING.md).
+
 ## Update
 
 1. Make a backup, see below.

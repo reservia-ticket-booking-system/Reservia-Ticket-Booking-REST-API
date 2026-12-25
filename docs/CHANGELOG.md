@@ -6,6 +6,14 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Monitoring
+
+- `COMPOSE_PROFILES=monitoring` starts a dashboard, the logs of all services in one
+  place and mails when something breaks. How to use it is in
+  [MONITORING.md](MONITORING.md), the reasons are in ADR 0013.
+- New env variable `METRICS_PORT` for the numbers of the API. Empty means off.
+- With `NODE_ENV=production` the API writes its logs as JSON.
+
 ### Kubernetes
 
 - `kubectl apply -k k8s` runs the whole project on a local cluster, with two copies
