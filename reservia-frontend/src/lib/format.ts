@@ -53,6 +53,13 @@ const longDateFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone,
 });
 
+const dayAndYearFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone,
+});
+
 const hourFormat = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   hour12: false,
@@ -83,6 +90,10 @@ export function formatDay(iso: string) {
 
 export function formatChartDay(date: string) {
   return formatDay(`${date}T00:00:00+06:00`);
+}
+
+export function formatDayAndYear(iso: string) {
+  return dayAndYearFormat.format(new Date(iso));
 }
 
 export function formatHour(hour: number) {

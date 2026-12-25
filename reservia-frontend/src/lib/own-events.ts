@@ -15,6 +15,11 @@ export async function getMyEvents(query: string) {
   return { events: data, meta };
 }
 
+export async function getAllEvents(query: string) {
+  const { data, meta } = await callAsUser<EventRow[]>(`/resources/all?${query}`);
+  return { events: data, meta };
+}
+
 export const getMyEvent = cache(async (id: string | number) => {
   if (!/^\d{1,9}$/.test(String(id))) return null;
   try {

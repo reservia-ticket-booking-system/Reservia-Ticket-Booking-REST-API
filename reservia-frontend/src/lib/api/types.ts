@@ -17,6 +17,12 @@ export type User = {
   role: Role;
 };
 
+export type UserRow = User & {
+  isActive: boolean;
+  emailVerifiedAt: string | null;
+  createdAt: string;
+};
+
 export type Place = {
   id: number;
   name: string;
