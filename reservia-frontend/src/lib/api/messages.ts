@@ -93,6 +93,18 @@ const messages: Record<string, Message> = {
     title: "bKash payment is not ready",
     text: "Do not send money now. Try again later.",
   },
+  SEATS_LOST: {
+    title: "The seats are gone",
+    text: "Reject it, switch on “The money did come” and send the money back.",
+  },
+  NO_SMS_FOUND: {
+    title: "No bKash message found",
+    text: "Copy the whole message, from “You have received” to the date.",
+  },
+  TOO_MANY_SMS: {
+    title: "Too many messages",
+    text: "Paste up to 50 at a time.",
+  },
   NOT_YOURS: {
     title: "This belongs to another account",
     text: "Log in with the account that made it.",

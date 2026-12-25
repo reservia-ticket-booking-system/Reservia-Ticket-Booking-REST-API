@@ -6,12 +6,14 @@ import { useId, useState, type ComponentProps } from "react";
 type TextAreaProps = ComponentProps<"textarea"> & {
   label: string;
   maxLength: number;
+  hint?: string;
   error?: string;
 };
 
 export function TextArea({
   label,
   maxLength,
+  hint,
   error,
   defaultValue,
   ...props
@@ -41,7 +43,7 @@ export function TextArea({
         {error && (
           <OctagonX size={16} aria-hidden className="mt-0.5 shrink-0" />
         )}
-        {error ?? `${count} of ${maxLength} letters`}
+        {error ?? hint ?? `${count} of ${maxLength} letters`}
       </p>
     </div>
   );

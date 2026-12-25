@@ -15,6 +15,7 @@ type ConfirmDialogProps = {
   yes: string;
   no: string;
   icon: LucideIcon;
+  tone?: "danger" | "success";
   trigger: ReactNode;
   action: () => Promise<FormState>;
 };
@@ -25,6 +26,7 @@ export function ConfirmDialog({
   yes,
   no,
   icon: Icon,
+  tone = "danger",
   trigger,
   action,
 }: ConfirmDialogProps) {
@@ -37,7 +39,7 @@ export function ConfirmDialog({
 
   return (
     <Dialog
-      tone="danger"
+      tone={tone}
       title={title}
       description={text}
       trigger={trigger}
@@ -49,7 +51,7 @@ export function ConfirmDialog({
         <Button variant="secondary">{no}</Button>
       </DialogClose>
       <form ref={formRef} action={formAction}>
-        <SubmitButton variant="danger">
+        <SubmitButton variant={tone === "danger" ? "danger" : "primary"}>
           <Icon size={20} aria-hidden />
           {yes}
         </SubmitButton>

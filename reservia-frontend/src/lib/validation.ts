@@ -73,6 +73,7 @@ export const checks = {
     /^[A-Z]{1,2}$/.test(value) ? null : "One or two letters, like A or AB.",
   blockMinutes: (value) =>
     value === "" ? null : wholeNumber(rules.mostBlockMinutes)(value),
+  neededReason: length(3, rules.reasonLetters, "a reason"),
   reason: (value) =>
     value.length <= rules.reasonLetters
       ? null

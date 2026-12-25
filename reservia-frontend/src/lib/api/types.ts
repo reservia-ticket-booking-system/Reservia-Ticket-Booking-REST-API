@@ -142,10 +142,39 @@ export type Payment = {
   paymentMethod: PaymentMethod;
   status: PaymentStatus;
   transactionId: string | null;
+  senderNumber: string | null;
   note: string | null;
   paidAt: string | null;
   createdAt: string;
   updatedAt: string;
+};
+
+export type PaymentRow = Payment & {
+  booking: {
+    id: number;
+    status: BookingStatus;
+    user: { id: number; name: string; email: string };
+    resource: { id: number; name: string };
+  };
+};
+
+export type SmsAnswer =
+  | "confirmed"
+  | "already_checked"
+  | "not_found"
+  | "amount_differs"
+  | "sender_differs"
+  | "not_confirmed"
+  | "unreadable";
+
+export type SmsMatches = {
+  confirmed: number;
+  results: {
+    result: SmsAnswer;
+    transactionId: string | null;
+    amount: number | null;
+    paymentId: number | null;
+  }[];
 };
 
 export type BookingDetails = Booking & {

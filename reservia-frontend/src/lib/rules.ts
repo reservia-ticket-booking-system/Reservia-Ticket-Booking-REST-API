@@ -10,4 +10,6 @@ export const rules = {
   descriptionLetters: 3000,
   mostBlockMinutes: 525600,
   reasonLetters: 200,
+  messagesAtOnce: 50,
+  messageLetters: 20000,
 };
