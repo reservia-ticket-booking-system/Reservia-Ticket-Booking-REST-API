@@ -1,0 +1,72 @@
+# Tests of the website
+
+The tests open the real website in a browser and use it like a person would:
+register, pick seats, pay, confirm, scan. They run against the real backend with
+its own empty database, so your own data is never touched and no mail leaves the PC.
+
+## Before the first run
+
+1. PostgreSQL and Redis are running, and the backend works on this PC
+   (`reservia/.env` is filled in).
+2. Build the backend once, and again after every pull that changes it:
+
+   ```
+   cd reservia
+   npm install
+   npm run build
+   ```
+
+3. Install the website:
+
+   ```
+   cd reservia-frontend
+   pnpm install
+   ```
+
+The tests use Microsoft Edge, which is part of Windows. On another system run
+`pnpm exec playwright install msedge` once.
+
+## Run
+
+| What | Command |
+| --- | --- |
+| Everything, with a fresh build | `pnpm test` |
+| One file, without a new build | `pnpm exec playwright test booking` |
+| Watch it step by step | `pnpm exec playwright test booking --ui` |
+| Look at the last report | `pnpm exec playwright show-report` |
+
+`pnpm test` takes about a minute and a half. After a change in `src/`, build again
+before you run a single file, because the tests open the built website.
+
+## What starts by itself
+
+| Address | What |
+| --- | --- |
+| `localhost:3101` | The website |
+| `localhost:3102` | The backend with the database `reservia_website_test` |
+| `localhost:3103` and `3104` | A mailbox that catches every mail, so a test can read the code |
+
+The database `reservia_website_test` is deleted and made again at every start. Keep
+nothing in it.
+
+## What is tested
+
+| File | What |
+| --- | --- |
+| `account.spec.ts` | Register, code, login, wrong passwords, new password, log out |
+| `explore.spec.ts` | Filters in the link, event page, 404, light and dark |
+| `booking.spec.ts` | From the seat to the gate, held seats, payment twice, rejected, cancelled |
+| `organizer.spec.ts` | New event, blocked seats, sale on and off, locations |
+| `admin.spec.ts` | Accounts, IP blocks, editing an event, audit log, charts |
+| `safety.spec.ts` | Closed pages, made-up login, hidden tokens, foreign forms, headers |
+| `phone.spec.ts` | Menu, picking with a finger, no sideways scrolling |
+
+Reading a code with the camera is not tested here. The tests let people in with the
+ticket number.
+
+## Write a new one
+
+- `customer` gives a new customer, `makeEvent()` a new event. Use them instead of the
+  demo data, then tests can run at the same time.
+- `openAs(person, path)` opens a browser of its own and logs in.
+- Find things by the words people see: `getByRole("button", { name: "Continue" })`.

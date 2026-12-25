@@ -18,16 +18,16 @@ export function MoreTab({ account }: { account: ReactNode }) {
     <MobileMenu
       menu="admin"
       account={account}
-      trigger={
-        <button
-          type="button"
-          aria-current={onAnotherTab ? undefined : "true"}
-          className={tabStyles}
-        >
-          <NavIcon icon={FileText} />
-          More
-        </button>
-      }
+      button={{
+        "aria-current": onAnotherTab ? undefined : "true",
+        className: tabStyles,
+        children: (
+          <>
+            <NavIcon icon={FileText} />
+            More
+          </>
+        ),
+      }}
     />
   );
 }

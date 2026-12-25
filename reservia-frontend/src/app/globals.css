@@ -39,9 +39,9 @@
   --shadow-card: var(--shadow-soft);
   --shadow-raised: var(--shadow-high);
 
-  --font-sans: var(--font-inter), var(--font-bengali), sans-serif;
-  --font-display: var(--font-bricolage), var(--font-bengali), sans-serif;
-  --font-mono: var(--font-jetbrains), var(--font-bengali), monospace;
+  --font-sans: var(--font-inter), var(--font-taka), var(--font-bengali), sans-serif;
+  --font-display: var(--font-bricolage), var(--font-taka), var(--font-bengali), sans-serif;
+  --font-mono: var(--font-jetbrains), var(--font-taka), var(--font-bengali), monospace;
 
   --radius-control: 0.75rem;
   --radius-card: 1.25rem;
@@ -199,7 +199,7 @@
   body {
     background: var(--bg);
     color: var(--ink);
-    font-family: var(--font-inter), var(--font-bengali), sans-serif;
+    font-family: var(--font-inter), var(--font-taka), var(--font-bengali), sans-serif;
   }
 
   :focus-visible {

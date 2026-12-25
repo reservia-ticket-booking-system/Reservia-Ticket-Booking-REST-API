@@ -1,7 +1,6 @@
 import { Menu, User } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentUser } from "@/lib/session";
@@ -37,16 +36,11 @@ export async function NavbarAccount() {
         <MobileMenu
           menu={user?.role ?? "visitor"}
           account={user ? <UserBox /> : <LoginLink />}
-          trigger={
-            <Button
-              variant="secondary"
-              size="icon"
-              aria-label="Open menu"
-              className="rounded-r-3xl"
-            >
-              <Menu size={20} aria-hidden />
-            </Button>
-          }
+          button={{
+            "aria-label": "Open menu",
+            className: `${buttonStyles("secondary", "icon")} rounded-r-3xl`,
+            children: <Menu size={20} aria-hidden />,
+          }}
         />
       </div>
     </>
