@@ -132,7 +132,7 @@ describe('Ticket codes', () => {
     organizer = await api.organizer(admin);
     customer = await api.customer();
     codes = api.app.get(TicketCode);
-    const event = await api.event(organizer);
+    const event = await api.event(organizer, { startsInHours: 5 });
     eventId = event.id;
     const paid = await api.pay(
       customer,
@@ -240,6 +240,41 @@ describe('Ticket codes', () => {
     expect(both.map((res) => res.status).sort((a, b) => a - b)).toEqual([
       200, 409, 409, 409, 409, 409,
     ]);
+  });
+
+  it('opens the gate only some hours before the start', async () => {
+    const event = await api.event(organizer, { startsInHours: 7 });
+    const paid = await api.pay(
+      customer,
+      await api.book(customer, event.seats.slice(0, 2)),
+    );
+    const [first, second] = paid.body.data.booking.tickets;
+    const early = async (who: Person) => [
+      await scan(codes.create(first.ticketNumber), who, event.id),
+      await api.call('patch', `/tickets/${first.id}/use`, who),
+    ];
+    for (const res of [...(await early(organizer)), ...(await early(admin))]) {
+      expect([res.status, res.body.code]).toEqual([409, 'CHECK_IN_NOT_OPEN']);
+      expect(res.body.message).toMatch(/opens at \d+ \w+,? \d\d:\d\d/);
+    }
+    expect((await key(first.id)).status).toBe(200);
+
+    await api.db.query(
+      `UPDATE resources SET starts_at = now() + interval '5 hours 59 minutes' WHERE id = $1`,
+      [event.id],
+    );
+    const code = codes.create(first.ticketNumber);
+    expect((await scan(code, organizer, event.id)).status).toBe(200);
+    const use = `/tickets/${second.id}/use`;
+    expect((await api.call('patch', use, organizer)).status).toBe(200);
+
+    await api.db.query(
+      `UPDATE resources SET starts_at = now() + interval '3 days', ends_at = now() + interval '4 days' WHERE id = $1`,
+      [event.id],
+    );
+    const [scanned, byHand] = await early(organizer);
+    expect(scanned.body.code).toBe('TICKET_USED');
+    expect(byHand.body.code).toBe('TICKET_USED');
   });
 
   it('gives the key only to the owner, while the ticket is good', async () => {

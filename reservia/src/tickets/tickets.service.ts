@@ -221,6 +221,13 @@ export class TicketsService {
     context: AuditContext,
   ): Promise<Date | null> {
     const usedAt = new Date();
+    const opensAt = this.checkInOpensAt(ticket.booking.resource.startsAt);
+    if (ticket.status === TicketStatus.Issued && usedAt < opensAt) {
+      throw new ConflictException(
+        `Check-in for this event opens at ${this.timeOf(opensAt)}`,
+        { errorCode: ErrorCode.CheckInNotOpen },
+      );
+    }
     const result = await this.ticketsRepo
       .createQueryBuilder()
       .update(Tickets)
@@ -241,6 +248,11 @@ export class TicketsService {
       context: context,
     });
     return usedAt;
+  }
+
+  private checkInOpensAt(startsAt: Date): Date {
+    const hours = Number(this.configService.get('CHECK_IN_OPENS_HOURS') ?? 6);
+    return new Date(new Date(startsAt).getTime() - hours * 3_600_000);
   }
 
   private timeOf(date: Date): string {

@@ -272,12 +272,15 @@ live.addEventListener('changed', (e) => update(JSON.parse(e.data).seats));
 - `POST /tickets/scan` `{ "resourceId", "code" }` (organizer of the event, or an
   admin) checks the ticket in and gives the seat number and the name.
   - `400`: not a Reservia code.
-  - `409`: already used (with the time), a ticket for another event, or an old
-    code such as a screenshot.
+  - `409`: already used (with the time), a ticket for another event, an old
+    code such as a screenshot, or `CHECK_IN_NOT_OPEN` when it is too early.
 - A code works for 30 to 60 seconds after it was made. It cannot be printed.
 - `PATCH /tickets/:id/use` checks a ticket in by hand when a phone is dead. Look
   the ticket up with its number and ask for a name first. The audit log has
   `method`: `code` or `by hand`.
+- Both ways work from `CHECK_IN_OPENS_HOURS` (6) before the start, for admins too.
+  To show a check-in in a demo, make an event that starts within that time or set
+  the variable higher.
 - The keys come from `JWT_SECRET`. When that changes, customers must open their
   ticket once more.
 

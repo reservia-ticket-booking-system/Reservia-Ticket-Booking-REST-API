@@ -32,6 +32,9 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Fixed
 
+- A ticket could be checked in days before the event and was used up by mistake.
+  Now check-in by code and by hand opens `CHECK_IN_OPENS_HOURS` (new, default 6)
+  before the start. Earlier the answer is `409` with `CHECK_IN_NOT_OPEN`.
 - An organizer could block a seat while a customer was holding it or paying for
   it. Now the answer is `409` with `SEAT_HELD` until the hold is over.
 - Visitors of the website could block each other: they all share its address.

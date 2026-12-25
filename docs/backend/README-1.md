@@ -361,7 +361,7 @@ The audit log is required by the Audit log bonus feature, which is why the schem
 | BR-09 | A confirmed booking can be cancelled until `CANCELLATION_CUTOFF_HOURS` (24) before `starts_at`. Its tickets become `cancelled`, its payment becomes `refunded` (mock, full refund), its holds become `cancelled`, and its seats become available again. Later cancellation returns `409`, and so does cancelling a booking that has a `used` ticket. A `pending` booking can be cancelled at any time (holds → `cancelled`), or deleted with `DELETE /bookings/:id` (holds → `cancelled`, then the booking row is removed). Deleting a booking that is not `pending` returns `409`. |
 | BR-10 | Paying for or cancelling another customer's booking returns `403`. Paying a booking that is not `pending` (already paid, cancelled or expired) returns `409`. |
 | BR-11 | Pending bookings are not expired by a background job. They are expired when someone tries to pay (BR-08). When reading bookings, a `pending` booking whose holds have all expired may be shown as `expired`. |
-| BR-12 | Ticket check-in (`PATCH /tickets/:id/use`) works only on an `issued` ticket and only by an admin or the resource's organizer. A `used` or `cancelled` ticket returns `409`. `used_at` records the time. The ticket row is locked (or updated with `WHERE status = 'issued'`), so two scans at the same moment give one `200` and one `409`. |
+| BR-12 | Ticket check-in (`PATCH /tickets/:id/use`) works only on an `issued` ticket and only by an admin or the resource's organizer. A `used` or `cancelled` ticket returns `409`, and so does a check-in earlier than `CHECK_IN_OPENS_HOURS` (6) before `starts_at`. `used_at` records the time. The ticket row is locked (or updated with `WHERE status = 'issued'`), so two scans at the same moment give one `200` and one `409`. |
 | BR-13 | **Mock gateway:** a payment succeeds unless the body contains `"simulateFailure": true` (accepted only when `NODE_ENV=development`). A failed attempt is saved as a `failed` payment row and committed; the booking stays `pending`, and the customer may try again while the holds are valid. |
 
 ### 5.2 Locations, resources and seats
@@ -909,6 +909,7 @@ UPLOAD_DIR=uploads
 HOLD_DURATION_MINUTES=15
 MAX_SEATS_PER_CUSTOMER=4
 CANCELLATION_CUTOFF_HOURS=24
+CHECK_IN_OPENS_HOURS=6
 
 # Seed admin (created on start-up if missing)
 SEED_ADMIN_EMAIL=admin@reservia.test

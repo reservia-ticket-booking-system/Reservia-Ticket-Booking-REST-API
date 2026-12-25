@@ -85,6 +85,10 @@ const messages: Record<string, Message> = {
     title: "A ticket of this booking is already used",
     text: "The booking cannot be cancelled any more.",
   },
+  CHECK_IN_NOT_OPEN: {
+    title: "The gate is not open yet",
+    text: "Tickets work from a few hours before the start. This one is still good.",
+  },
   TOO_MANY_WAITING_PAYMENTS: {
     title: "You have too many payments waiting",
     text: "Wait until we have checked them, then send this one.",

@@ -52,6 +52,7 @@ export const envValidationSchema = Joi.object({
   HOLD_DURATION_MINUTES: Joi.number().integer().min(1).default(15),
   MAX_SEATS_PER_CUSTOMER: Joi.number().integer().min(1).default(4),
   CANCELLATION_CUTOFF_HOURS: Joi.number().integer().min(0).default(24),
+  CHECK_IN_OPENS_HOURS: Joi.number().integer().min(1).default(6),
 
   SEED_ADMIN_EMAIL: Joi.string()
     .email({ tlds: { allow: false } })
