@@ -114,6 +114,7 @@ services:
     environment:
       API_URL: http://api:3000
       SITE_URL: ${SITE_URL}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     networks:
       app:
         ipv4_address: 172.30.10.10

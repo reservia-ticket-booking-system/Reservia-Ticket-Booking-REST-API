@@ -3,8 +3,16 @@ import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { googleKey, openGoogle } from "./google.mjs";
 import { openMailbox } from "./mailbox.mjs";
-import { admin, api, bkashNumber, mailPort, site } from "./settings.mjs";
+import {
+  admin,
+  api,
+  bkashNumber,
+  googleClientId,
+  mailPort,
+  site,
+} from "./settings.mjs";
 
 const home = resolve(import.meta.dirname, "../../../reservia");
 const database = "reservia_website_test";
@@ -33,6 +41,8 @@ const env = {
   SEED_ADMIN_EMAIL: admin.email,
   SEED_ADMIN_PASSWORD: admin.password,
   BKASH_NUMBER: bkashNumber,
+  GOOGLE_CLIENT_ID: googleClientId,
+  GOOGLE_TEST_KEY: googleKey,
   PAYMENT_ALERT_EMAIL: "payments@reservia.test",
   MAIL_HOST: "127.0.0.1",
   MAIL_PORT: String(mailPort),
@@ -90,8 +100,11 @@ await Promise.all([makeEmptyDatabase(), forgetOldKeys()]);
 run("node_modules/typeorm/cli.js", "migration:run", "-d", "dist/database/data-source.js");
 run("scripts/seed-demo.mjs");
 openMailbox();
+openGoogle();
 
-const backend = spawn(process.execPath, ["dist/main.js"], {
+const trustTestGoogle = new URL("trust-test-google.mjs", import.meta.url).href;
+const start = ["--import", trustTestGoogle, "dist/main.js"];
+const backend = spawn(process.execPath, start, {
   cwd: home,
   env,
   stdio: ["ignore", "ignore", "inherit"],

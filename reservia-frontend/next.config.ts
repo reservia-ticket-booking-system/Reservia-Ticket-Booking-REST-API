@@ -4,16 +4,18 @@ const apiUrl = process.env.API_URL ?? "http://localhost:3000";
 
 const isDev = process.env.NODE_ENV === "development";
 
+const googleLogin = "https://accounts.google.com/gsi/";
+
 const contentRules = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline' ${googleLogin}client${isDev ? " 'unsafe-eval'" : ""}`,
+  `style-src 'self' 'unsafe-inline' ${googleLogin}style`,
   "img-src 'self' blob: data:",
-  `connect-src 'self'${isDev ? " ws:" : ""}`,
+  `connect-src 'self' ${googleLogin}${isDev ? " ws:" : ""}`,
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'self'",
-  "frame-src 'none'",
+  `frame-src ${googleLogin}`,
   "frame-ancestors 'none'",
 ];
 
@@ -22,7 +24,12 @@ const safetyHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=31536000" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Referrer-Policy",
+    value: isDev
+      ? "no-referrer-when-downgrade"
+      : "strict-origin-when-cross-origin",
+  },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
   {
     key: "Permissions-Policy",

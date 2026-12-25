@@ -76,6 +76,23 @@ export async function login(
   redirect(page);
 }
 
+export async function loginWithGoogle(
+  _state: FormState,
+  form: FormData,
+): Promise<FormState> {
+  let page: string;
+  try {
+    page = await startSession(
+      "/auth/google",
+      { idToken: form.get("idToken") },
+      form.get("next"),
+    );
+  } catch (error) {
+    return failedForm(error);
+  }
+  redirect(page);
+}
+
 export async function register(
   _state: FormState,
   form: FormData,
