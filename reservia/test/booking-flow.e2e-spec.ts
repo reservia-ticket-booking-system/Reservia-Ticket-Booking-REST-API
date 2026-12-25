@@ -53,6 +53,61 @@ describe('Booking flow', () => {
     }
   });
 
+  it('does not let the organizer block a seat somebody is holding', async () => {
+    const event = await api.event(organizer);
+    const [first, second] = event.seats;
+    const block = (seatId: number) =>
+      api.call('patch', `/seats/${seatId}`, organizer, { status: 'blocked' });
+    const holdId = await api.hold(alice, first);
+
+    const refused = await block(first);
+    expect([refused.status, refused.body.code]).toEqual([409, 'SEAT_HELD']);
+    const seat = await api.call('get', `/seats/${first}`);
+    const replaced = await api.call('put', `/seats/${first}`, organizer, {
+      rowLetter: seat.body.data.rowLetter,
+      columnNumber: seat.body.data.columnNumber,
+      status: 'blocked',
+    });
+    expect(replaced.body.code).toBe('SEAT_HELD');
+    const marked = await api.call('patch', `/seats/${first}`, organizer, {
+      isAccessible: true,
+    });
+    expect(marked.status).toBe(200);
+    const booked = await api.call('post', '/bookings', alice, {
+      holdIds: [holdId],
+    });
+    expect(booked.status).toBe(201);
+
+    const secondHold = await api.hold(bob, second);
+    await api.db.query(
+      `UPDATE seat_holds SET expires_at = now() - interval '1 second' WHERE id = $1`,
+      [secondHold],
+    );
+    expect((await block(second)).status).toBe(200);
+  });
+
+  it('never holds and blocks one seat in the same moment', async () => {
+    const event = await api.event(organizer, { capacity: 12 });
+    const buyers = [alice, bob, await api.customer()];
+    const pairs = await Promise.all(
+      event.seats.map((seatId, i) =>
+        Promise.all([
+          api.call('post', '/holds', buyers[i % 3], { seatId }),
+          api.call('patch', `/seats/${seatId}`, organizer, {
+            status: 'blocked',
+          }),
+        ]),
+      ),
+    );
+    for (const [hold, block] of pairs) {
+      expect([hold.status, block.status]).toSatisfy(
+        ([held, blocked]: number[]) =>
+          (held === 201 && blocked === 409) ||
+          (held === 409 && blocked === 200),
+      );
+    }
+  });
+
   it('serves many buyers in the same moment', async () => {
     const event = await api.event(organizer, { capacity: 30 });
     const buyers: Person[] = [];
