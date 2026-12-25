@@ -1,6 +1,6 @@
 # Progress
 
-Live link: _not deployed yet_ (first deploy planned for Day 2).
+Live link: _not deployed yet_.
 
 Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 
@@ -20,17 +20,45 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | Close Swagger on live, replace the mail package | ✅ done | `walid` | [#47](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/47) |
 | Live seat map, bKash messages, changing ticket code | ✅ done | `walid` | [#47](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/47) |
 | Test with 500 users at the same time, fixes from it | ✅ done | `walid` | [#47](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/47) |
-| Check of the backend for the website, 1 critical and 7 high points fixed | 🔄 waiting for review | `walid` | – |
-| Events with up to 5000 seats | 🔄 waiting for review | `walid` | – |
-| Dockerfile + docker-compose (api, postgres, redis, nginx) | ⏳ next | `chore/docker` | – |
-| GitHub Actions CI (lint, test, build, migration check, Docker build) | ⏳ next | `ci/github-actions` | – |
+| Check of the backend for the website, 1 critical and 7 high points fixed | ✅ done | `walid` | [#48](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/48) |
+| Events with up to 5000 seats | ✅ done | `walid` | [#48](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/48) |
+| Website: all pages, dark mode, browser tests | ✅ done | `pronoy`, `rafsan` | [#49](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/49) to [#67](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/67) |
+| Held seats cannot be blocked | ✅ done | `walid` | [#68](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/68) |
 
-## Day 2 onwards
+## Next parts
 
-See the plan in [LAUNCH_BRIEF.md](LAUNCH_BRIEF.md). Rows are added here as
-work starts.
+| Part | Who | Task | Status |
+| --- | --- | --- | --- |
+| 1 | Walid | Check-in opens only hours before the event | 🔄 PR open |
+| 2 | Walid | Docker: nginx, website, API, PostgreSQL and Redis with one command | 🔄 PR open |
+| 3 | Pronoy | CI with GitHub Actions on every PR | ⏳ next |
+| 4 | Walid | Branch protection for `dev` and `main` | ⏳ |
+| 5 | Walid | Decisions: server, domain, budget, Google Client ID, chatbot | ⏳ |
+| 6 | Walid | Server: HTTPS, firewall, daily backup, tested restore | ⏳ |
+| 7 | Walid | First release: `dev` into `main`, live link | ⏳ |
+| 8 | Walid | CD with a way back to the old version | ⏳ |
+| 9 | Pronoy | Google login on the website | ⏳ |
+| 10 | Walid | Trial online with real mail, bKash and Google | ⏳ |
+| 11 | Walid | Chatbot backend | ⏳ |
+| 12 | Pronoy | Chat window on the website | ⏳ |
+| 13 | Walid | Kubernetes on a local cluster | ⏳ |
+| 14 | Walid | Monitoring | ⏳ |
+| 15 | Pronoy | Camera scan in all browsers | ⏳ |
+| 16 | Walid | Small backend gaps, and mails that show the time of the event in GMT | ⏳ |
+| 17 | Walid | Cost estimate, security test results, README | ⏳ |
+| 18 | Rafsan, Pronoy | Test on real phones | ⏳ |
+| 19 | Ema | Five small website tasks | ⏳ |
 
 ## Daily log
+
+### 2026-12-26
+
+- Website and backend were tried together in a browser, from register to the gate.
+  It works. Found: a ticket could be used up days before the event, and mails show
+  the time in GMT. The first is fixed, the second is in part 16.
+- #68 merged into `dev`: a seat that somebody holds cannot be blocked.
+- Docker: the whole project runs with one command. Tried with a booking in the
+  browser, a restart, a crash of the API, and a backup and restore.
 
 ### 2026-12-25
 

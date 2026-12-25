@@ -86,5 +86,6 @@ export enum ErrorCode {
   TicketCancelled = 'TICKET_CANCELLED',
   TicketNotValid = 'TICKET_NOT_VALID',
   WrongEvent = 'WRONG_EVENT',
+  CheckInNotOpen = 'CHECK_IN_NOT_OPEN',
   EventOver = 'EVENT_OVER',
 }

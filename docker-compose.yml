@@ -1,0 +1,155 @@
+name: reservia
+
+x-common: &common
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+x-api: &api
+  <<: *common
+  image: reservia-api
+  init: true
+  env_file: .env
+  environment:
+    NODE_ENV: production
+    PORT: "3000"
+    DATABASE_HOST: postgres
+    DATABASE_PORT: "5432"
+    DATABASE_MIGRATIONS_RUN: "false"
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    UPLOAD_DIR: uploads
+    FRONTEND_URL: ${SITE_URL:?Set SITE_URL in .env}
+    CORS_ORIGINS: ${SITE_URL}
+    TRUST_PROXY: "1"
+    IP_ALLOWLIST: 172.30.10.10
+    JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+    SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?Set SEED_ADMIN_PASSWORD in .env}
+
+services:
+  postgres:
+    <<: *common
+    image: postgres:16
+    user: postgres
+    shm_size: 128m
+    environment:
+      POSTGRES_USER: ${DATABASE_USERNAME:?Set DATABASE_USERNAME in .env}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+      POSTGRES_DB: ${DATABASE_NAME:?Set DATABASE_NAME in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks: [data]
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  redis:
+    <<: *common
+    image: redis:8-alpine
+    user: redis
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass $$REDISCLI_AUTH"]
+    volumes:
+      - redis-data:/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  migrate:
+    <<: *api
+    build: ./reservia
+    restart: "no"
+    command: ["node", "node_modules/typeorm/cli.js", "migration:run", "-d", "dist/database/data-source.js"]
+    networks: [data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *api
+    build: ./reservia
+    volumes:
+      - uploads:/app/uploads
+    networks: [data, app]
+    stop_grace_period: 20s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+
+  website:
+    <<: *common
+    image: reservia-website
+    build:
+      context: ./reservia-frontend
+      args:
+        API_URL: http://api:3000
+        SITE_URL: ${SITE_URL}
+    init: true
+    environment:
+      API_URL: http://api:3000
+      SITE_URL: ${SITE_URL}
+    networks:
+      app:
+        ipv4_address: 172.30.10.10
+      edge:
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3001/about"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+
+  nginx:
+    <<: *common
+    image: nginxinc/nginx-unprivileged:stable-alpine
+    ports:
+      - "${HTTP_PORT:-8080}:8080"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [edge]
+    depends_on:
+      website:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/nginx-health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+networks:
+  edge:
+  app:
+    ipam:
+      config:
+        - subnet: 172.30.10.0/24
+  data:
+    internal: true
+
+volumes:
+  postgres-data:
+  redis-data:
+  uploads:

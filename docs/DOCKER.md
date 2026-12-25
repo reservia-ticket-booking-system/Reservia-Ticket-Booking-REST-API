@@ -1,0 +1,171 @@
+# Docker
+
+One command starts the whole of Reservia: nginx, website, API, PostgreSQL and
+Redis. Why it is built this way is in
+[ADR 0011](decisions/0011-docker-with-nginx-as-the-only-way-in.md).
+
+Run every command from the root of the repository. All of them work the same in
+PowerShell and in a Linux or macOS terminal.
+
+## What runs
+
+| Service | What it does | Reachable from outside |
+| --- | --- | --- |
+| `nginx` | Takes every request and passes it to the website | Yes, port `HTTP_PORT` |
+| `website` | Next.js, calls the API for the visitor | No |
+| `api` | NestJS | No |
+| `migrate` | Runs the migrations before the API starts, then ends | No |
+| `postgres` | Database | No |
+| `redis` | Limits, blocked addresses, login locks | No |
+
+The data lives in three volumes: `postgres-data`, `redis-data` and `uploads`
+(posters).
+
+## First start
+
+You need Docker with Compose: Docker Desktop on Windows and macOS, Docker Engine on
+Linux.
+
+1. Copy `.env.example` in the root to `.env`. This file is not the one in
+   `reservia/`, and it never goes into Git.
+2. Make a value for each of `DATABASE_PASSWORD`, `REDIS_PASSWORD` and `JWT_SECRET`.
+   Run this three times:
+
+   ```bash
+   docker run --rm node:24-alpine node -p "require('crypto').randomBytes(32).toString('hex')"
+   ```
+
+3. Choose `SEED_ADMIN_PASSWORD`: 8 to 20 characters with a small letter, a capital
+   letter, a number and a special character. Do not use `$` or `#` in this file,
+   Compose reads them as something else.
+4. Fill in `MAIL_*` and `BKASH_NUMBER`. Without real mail settings nobody gets the
+   code for a new account. Without the number the pay page says that bKash is not
+   ready.
+5. Start:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+6. Open <http://localhost:8080> and log in with `SEED_ADMIN_EMAIL`.
+
+`docker compose ps` must show `healthy` for five services. `migrate` is finished
+and shows up only with `docker compose ps -a`, as `Exited (0)`.
+
+If port 8080 is taken, change `HTTP_PORT` and the port in `SITE_URL`, then start
+again with `--build`.
+
+### Demo data
+
+Only for trying things out, the passwords are public:
+
+```bash
+docker compose run --rm -e NODE_ENV=development -v ./reservia/scripts:/app/scripts:ro api node scripts/seed-demo.mjs
+```
+
+A ticket opens the gate only `CHECK_IN_OPENS_HOURS` before the start. To show a
+check-in, make an event that starts within that time.
+
+## Every day
+
+| Task | Command |
+| --- | --- |
+| Start | `docker compose up -d` |
+| Stop, the data stays | `docker compose down` |
+| State of the services | `docker compose ps` |
+| Follow the log | `docker compose logs -f api` |
+| Restart one service | `docker compose restart api` |
+
+`docker compose down --volumes` deletes the database and the posters for good.
+
+## Update
+
+1. Make a backup, see below.
+2. Get the new code: `git pull`.
+3. Build and start:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+The migrations run by themselves. If one fails, the new API does not start:
+`docker compose logs migrate` says why.
+
+- `SITE_URL` is built into the website. After changing it, start with `--build`.
+- After changing anything else in `.env`, `docker compose up -d` is enough.
+- `DATABASE_USERNAME`, `DATABASE_PASSWORD` and `DATABASE_NAME` count only when the
+  database is made. Changing them later in `.env` alone locks the API out.
+- After changing `nginx/default.conf` run `docker compose restart nginx`.
+- Newer versions of PostgreSQL 16, Redis and nginx come with
+  `docker compose pull --ignore-buildable`.
+
+## Backup
+
+A backup has two parts, the database and the posters. It holds personal data: keep
+it outside the repository and never send it to GitHub.
+
+```bash
+docker compose exec postgres sh -c 'pg_dump -U $POSTGRES_USER -Fc $POSTGRES_DB -f /tmp/reservia.dump'
+```
+```bash
+docker compose cp postgres:/tmp/reservia.dump ../reservia.dump
+```
+```bash
+docker compose exec api tar -czf /tmp/uploads.tgz -C /app uploads
+```
+```bash
+docker compose cp api:/tmp/uploads.tgz ../uploads.tgz
+```
+
+Keep a copy of `.env` too, in a safe place. With another `JWT_SECRET` everybody is
+logged out and the codes on open tickets change.
+
+## Restore
+
+This replaces what is in the database now. The services must be running.
+
+```bash
+docker compose stop api
+```
+```bash
+docker compose cp ../reservia.dump postgres:/tmp/reservia.dump
+```
+```bash
+docker compose exec postgres sh -c 'pg_restore -U $POSTGRES_USER -d $POSTGRES_DB --clean --if-exists --single-transaction /tmp/reservia.dump'
+```
+```bash
+docker compose start api
+```
+```bash
+docker compose cp ../uploads.tgz api:/tmp/uploads.tgz
+```
+```bash
+docker compose exec api tar -xzf /tmp/uploads.tgz -C /app
+```
+
+If the backup is older than the code, run `docker compose up -d` afterwards. It
+brings the database up to date.
+
+## Good to know
+
+- **Login needs HTTPS or `localhost`.** The login cookies are marked as secure, so a
+  browser drops them on a plain `http://` address of a server. HTTPS comes with the
+  server.
+- **Docker Desktop hides the address of the visitor.** On Windows and macOS all
+  visitors look like one, so they share the limits. On a Linux server the API sees
+  the real address.
+- **Swagger is closed**, and the API cannot be opened from outside. Use the
+  development setup in [backend/README.md](backend/README.md) for that.
+- **The subnet `172.30.10.0/24` is fixed**, because the API must know the address of
+  the website (`IP_ALLOWLIST`). If another network on the machine has it, change it
+  in the three places in `docker-compose.yml`.
+
+## When something does not start
+
+| What you see | Why |
+| --- | --- |
+| `required variable ... is missing a value` | That value is empty in `.env` |
+| `port is already allocated` | Another program has the port, change `HTTP_PORT` |
+| `api` restarts again and again | `docker compose logs api` names the wrong value in `.env` |
+| `password authentication failed` | The database was made with another password, see Update |
+| `Pool overlaps with other one` | The subnet is taken, see above |

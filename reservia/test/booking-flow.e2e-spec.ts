@@ -19,7 +19,7 @@ describe('Booking flow', () => {
   });
 
   it('goes from hold to a checked-in ticket', async () => {
-    const event = await api.event(organizer);
+    const event = await api.event(organizer, { startsInHours: 5 });
     const bookingId = await api.book(alice, event.seats.slice(0, 2));
     const paid = await api.pay(alice, bookingId);
     expect(paid.status).toBe(201);
@@ -31,12 +31,17 @@ describe('Booking flow', () => {
     const use = `/tickets/${ticket.id}/use`;
     expect((await api.call('patch', use, organizer)).status).toBe(200);
     expect((await api.call('patch', use, organizer)).status).toBe(409);
+
+    await api.db.query(
+      `UPDATE resources SET starts_at = now() + interval '3 days', ends_at = now() + interval '4 days' WHERE id = $1`,
+      [event.id],
+    );
     const cancel = await api.call(
       'patch',
       `/bookings/${bookingId}/cancel`,
       alice,
     );
-    expect(cancel.status).toBe(409);
+    expect([cancel.status, cancel.body.code]).toEqual([409, 'TICKET_USED']);
   });
 
   it('gives one seat to only one of many customers', async () => {
