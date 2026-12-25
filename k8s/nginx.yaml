@@ -33,7 +33,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: nginx
-          image: nginxinc/nginx-unprivileged:stable-alpine
+          image: nginx:stable-alpine
           ports:
             - containerPort: 8080
           readinessProbe:
@@ -56,8 +56,11 @@ spec:
           volumeMounts:
             - { name: config, mountPath: /etc/nginx/conf.d }
             - { name: tmp, mountPath: /tmp }
+            - { name: run, mountPath: /run }
       volumes:
         - name: config
           configMap: { name: nginx }
         - name: tmp
+          emptyDir: {}
+        - name: run
           emptyDir: {}

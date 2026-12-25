@@ -74,7 +74,7 @@ test("the password still works when Google cannot be reached", async ({
 }) => {
   await page.route(googleScript, (route) => route.abort());
   await page.goto("/login");
-  await expect(page.getByText("or", { exact: true })).toBeHidden();
+  await expect(page.getByText("or", { exact: true })).toHaveCount(0);
   await fillLogin(page, customer);
   await page.waitForURL("**/home");
 });
@@ -86,7 +86,7 @@ test("nothing comes from Google when it is not set up", async ({ page }) => {
   });
   for (const path of ["/login", "/register"]) {
     await page.goto(`${site}${path}`, { waitUntil: "networkidle" });
-    await expect(page.getByText("or", { exact: true })).toBeHidden();
+    await expect(page.getByText("or", { exact: true })).toHaveCount(0);
   }
   expect(asked).toEqual([]);
 });

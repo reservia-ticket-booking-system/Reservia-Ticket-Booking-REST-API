@@ -34,12 +34,14 @@ AI chatbot.
 - `monitoring/` – dashboard, logs and alerts, see [MONITORING.md](MONITORING.md).
 - `k8s/` – the same on a local Kubernetes cluster, see
   [KUBERNETES.md](KUBERNETES.md).
-- `docs/` – every document. The team deletes this folder before the
+- `README.md` – what Reservia is and how to start it. It has no links into `docs/`.
+- `docs/` – every other document. The team deletes this folder before the
   defence, so nothing in the code may depend on it.
   - `PROJECT_GUIDE.md` – this file.
   - `LAUNCH_BRIEF.md` – goal, plan, requirements.
   - `PROGRESS.md` – task status, PR links, live link.
   - `CHANGELOG.md` – changes, newest first, `Unreleased` on top.
+  - `SECURITY_TESTS.md`, `COST_ESTIMATE.md` – results of the security test, costs.
   - `decisions/` – one ADR per decision (`NNNN-short-title.md`, never
     renumbered).
   - `backend/` – backend README, the team's original README and the NestJS
