@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services: &services
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: reservia_test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+    env: &settings
+      DATABASE_HOST: localhost
+      DATABASE_PORT: "5432"
+      DATABASE_USERNAME: postgres
+      DATABASE_PASSWORD: postgres
+      DATABASE_NAME: reservia_test
+      REDIS_HOST: localhost
+      REDIS_PORT: "6379"
+      JWT_SECRET: only-for-tests-only-for-tests-only-for-tests
+    defaults:
+      run:
+        working-directory: reservia
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: reservia/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Migrations match the code
+        run: npm run migration:run && npm run migration:check
+      - name: End-to-end tests
+        run: npm run test:e2e
+
+  website:
+    name: Website
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: reservia-frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: reservia-frontend/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: reservia-frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
+      - name: Types
+        run: pnpm typecheck
+      - name: Build
+        run: pnpm build
+
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services: *services
+    env: *settings
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: reservia-frontend/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: reservia-frontend/pnpm-lock.yaml
+      - name: Build the backend
+        working-directory: reservia
+        run: npm ci && npm run build && touch .env
+      - name: Install the website
+        working-directory: reservia-frontend
+        run: pnpm install --frozen-lockfile
+      - name: Browser tests
+        working-directory: reservia-frontend
+        run: pnpm test
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-report
+          path: reservia-frontend/playwright-report
+          retention-days: 7
+
+  docker:
+    name: Docker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Make throwaway settings
+        run: |
+          for name in DATABASE_PASSWORD REDIS_PASSWORD JWT_SECRET; do
+            sed -i "s/^$name=.*/$name=$(openssl rand -hex 32)/" .env.example
+          done
+          sed -i "s/^SEED_ADMIN_PASSWORD=.*/SEED_ADMIN_PASSWORD=Admin@1234/" .env.example
+          mv .env.example .env
+      - name: Build and start everything
+        run: docker compose up -d --build
+      - name: Open the website
+        run: |
+          for page in / /events /login; do
+            curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors --output /dev/null "http://localhost:8080$page"
+          done
+      - name: Show the logs
+        if: failure()
+        run: docker compose logs --tail 100
