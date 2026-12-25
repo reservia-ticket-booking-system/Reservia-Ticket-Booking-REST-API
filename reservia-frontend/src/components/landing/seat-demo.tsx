@@ -6,6 +6,7 @@ import { TimerPill } from "@/components/ui/timer-pill";
 import type { MapSeat, SeatAvailability } from "@/lib/api/types";
 import { rules } from "@/lib/rules";
 import { changeSeat, toRows, type ShownSeat } from "@/lib/seat-rows";
+import styles from "./landing.module.css";
 
 const plan = [
   "oooxoxxxooox",
@@ -56,7 +57,9 @@ export function SeatDemo() {
   }
 
   return (
-    <div className="flex flex-col gap-5 rounded-card bg-surface p-4 text-ink shadow-raised md:p-6">
+    <div
+      className={`flex flex-col gap-5 rounded-card bg-surface p-4 text-ink shadow-raised md:p-6 ${styles.builds}`}
+    >
       <SeatMap rows={rows} front="Stage" starts3d onPick={pick} />
       <div className="flex flex-wrap items-center gap-3">
         {picked.length > 0 && (

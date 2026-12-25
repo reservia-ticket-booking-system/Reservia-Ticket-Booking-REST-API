@@ -187,7 +187,6 @@
 
 @keyframes rise-3d {
   from {
-    opacity: 0.2;
     transform: perspective(1000px) translateY(56px) rotateX(-22deg);
   }
 }

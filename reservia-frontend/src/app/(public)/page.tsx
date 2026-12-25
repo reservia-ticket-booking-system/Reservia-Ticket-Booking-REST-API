@@ -2,8 +2,13 @@ import { Search } from "lucide-react";
 import Link from "next/link";
 import { EventShelf } from "@/components/events/event-shelf";
 import { TypeLinks } from "@/components/events/type-links";
+import { HeroTicket } from "@/components/landing/hero-ticket";
 import { HowItWorks } from "@/components/landing/how-it-works";
+import styles from "@/components/landing/landing.module.css";
+import { SafeTicket } from "@/components/landing/safe-ticket";
+import { SampleTicket } from "@/components/landing/sample-ticket";
 import { SeatDemo } from "@/components/landing/seat-demo";
+import { SeatField } from "@/components/landing/seat-field";
 import { buttonStyles } from "@/components/ui/button-styles";
 import {
   toneIcons,
@@ -37,12 +42,16 @@ export default function LandingPage() {
   return (
     <div className="flex flex-col gap-16 pt-12 md:gap-24 md:pt-18">
       <section className="page-width flex flex-col gap-10">
-        <div className="flex flex-col gap-6">
+        <div className="relative flex flex-col gap-6">
+          <HeroTicket>
+            <SampleTicket />
+          </HeroTicket>
           <p className="font-mono text-xs font-semibold tracking-[0.15em] text-brand-ink uppercase">
             Concerts · Movies · Buses · Seminars
           </p>
           <h1 className="font-display text-hero font-extrabold tracking-tight">
-            Every seat, <br />a story.
+            <span className={`block ${styles.line}`}>Every seat, </span>
+            <span className={`block ${styles.line}`}>a story.</span>
           </h1>
           <div className="flex flex-wrap items-end justify-between gap-6">
             <p className="max-w-xl text-lg text-ink-muted md:text-xl">
@@ -55,7 +64,9 @@ export default function LandingPage() {
             </Link>
           </div>
         </div>
-        <div className="grid items-center gap-8 rounded-card bg-brand p-4 text-on-brand md:p-10 lg:grid-cols-2 xl:p-14">
+        <div
+          className={`grid items-center gap-8 rounded-card bg-brand p-4 text-on-brand md:p-10 lg:grid-cols-2 xl:p-14 ${styles.panel}`}
+        >
           <SeatDemo />
           <div className="flex flex-col gap-5 pb-4 lg:pb-0 xl:pl-4">
             <h2 className="font-display text-headline font-bold tracking-tight">
@@ -86,6 +97,8 @@ export default function LandingPage() {
 
       <HowItWorks />
 
+      <SafeTicket />
+
       <section className="page-width flex flex-col gap-8">
         <h2 className="max-w-3xl font-display text-headline font-bold tracking-tight">
           Colour tells you what happens.
@@ -107,7 +120,7 @@ export default function LandingPage() {
         </ul>
         <dl className="grid gap-8 border-t border-ink pt-8 md:grid-cols-3">
           {numbers.map(({ value, text }) => (
-            <div key={value} className="flex flex-col-reverse gap-2">
+            <div key={value} className="rise-3d flex flex-col-reverse gap-2">
               <dt>{text}</dt>
               <dd className="font-display text-headline font-bold tracking-tight">
                 {value}
@@ -117,19 +130,22 @@ export default function LandingPage() {
         </dl>
       </section>
 
-      <section className="-mb-16 bg-accent py-16 text-on-accent md:-mb-24 md:py-24">
-        <div className="page-width flex flex-col items-start gap-8">
-          <h2 className="font-display text-headline font-bold tracking-tight">
-            Your seat is <br />
-            still free.
-          </h2>
-          <Link
-            href="/events"
-            className="inline-flex h-14 items-center gap-2 rounded-control bg-surface px-6 text-button font-semibold text-ink transition duration-150 hover:bg-surface-raised active:scale-98"
-          >
-            <Search size={20} aria-hidden />
-            Find an event
-          </Link>
+      <section className="-mb-16 overflow-hidden bg-accent pt-16 pb-8 text-on-accent md:-mb-24 md:py-24">
+        <div className="page-width grid items-center gap-8 lg:grid-cols-2">
+          <div className="flex flex-col items-start gap-8">
+            <h2 className="font-display text-headline font-bold tracking-tight">
+              Your seat is <br />
+              still free.
+            </h2>
+            <Link
+              href="/events"
+              className="inline-flex h-14 items-center gap-2 rounded-control bg-surface px-6 text-button font-semibold text-ink transition duration-150 hover:bg-surface-raised active:scale-98"
+            >
+              <Search size={20} aria-hidden />
+              Find an event
+            </Link>
+          </div>
+          <SeatField />
         </div>
       </section>
     </div>

@@ -1,0 +1,393 @@
+.notched {
+  mask:
+    radial-gradient(circle 0.6rem at 0 62%, #0000 97%, #000) 0 0 / 51% 100%
+      no-repeat,
+    radial-gradient(circle 0.6rem at 100% 62%, #0000 97%, #000) 100% 0 / 51%
+      100% no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .line {
+    transform-origin: bottom;
+    animation: unfold 800ms cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+  }
+
+  .line + .line {
+    animation-delay: 140ms;
+  }
+
+  .arrive {
+    animation: arrive 1500ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  }
+
+  @supports (animation-timeline: view()) {
+    .leave {
+      animation: leave linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 90vh;
+    }
+
+    .panel {
+      transform-origin: top;
+      animation: stand-up linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+
+    .builds {
+      view-timeline: --seats block;
+    }
+
+    .builds [role="group"] > [role="group"] {
+      animation: row-in linear backwards;
+      animation-timeline: --seats;
+      animation-range: entry calc(var(--row) * 9% - 12%)
+        entry calc(var(--row) * 9% + 16%);
+    }
+
+    .builds [role="group"] > :nth-child(2) {
+      --row: 1;
+    }
+
+    .builds [role="group"] > :nth-child(3) {
+      --row: 2;
+    }
+
+    .builds [role="group"] > :nth-child(4) {
+      --row: 3;
+    }
+
+    .builds [role="group"] > :nth-child(5) {
+      --row: 4;
+    }
+
+    .builds [role="group"] > :nth-child(6) {
+      --row: 5;
+    }
+
+    .builds [role="group"] > :nth-child(7) {
+      --row: 6;
+    }
+
+    .builds [role="group"] > :nth-child(8) {
+      --row: 7;
+    }
+
+    .part {
+      --clock: --part;
+      --from: cover 15%;
+      --to: cover 45%;
+
+      view-timeline: --part block;
+    }
+
+    .held,
+    .ring,
+    .paid {
+      animation: held linear backwards;
+      animation-timeline: var(--clock);
+      animation-range: var(--from) var(--to);
+    }
+
+    .ring {
+      animation-name: ring;
+    }
+
+    .paid {
+      animation-name: paid;
+    }
+
+    .ground {
+      view-timeline: --ground block;
+    }
+
+    .field {
+      animation: field linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 0%;
+    }
+
+    .yours {
+      animation: yours linear backwards;
+      animation-timeline: --ground;
+      animation-range: entry 40% entry 100%;
+    }
+
+    @media (width >= 64rem) and (height >= 44rem) {
+      .story {
+        height: 280vh;
+        padding-block: 0;
+        view-timeline: --story block;
+      }
+
+      .stage {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        justify-content: center;
+        padding-top: 5.5rem;
+        perspective: 1600px;
+      }
+
+      .table {
+        transform-style: preserve-3d;
+        animation: put-down linear backwards;
+        animation-timeline: --story;
+        animation-range: entry 20% entry 100%;
+      }
+
+      .ticket {
+        position: relative;
+        gap: 0;
+        transform-style: preserve-3d;
+        animation: straighten linear both;
+        animation-timeline: --story;
+        animation-range: contain 0% contain 96%;
+      }
+
+      .ticket::before {
+        content: "";
+        position: absolute;
+        inset: 12% 3% -9%;
+        background: radial-gradient(
+          closest-side,
+          rgb(0 0 0 / 0.28),
+          transparent
+        );
+        transform: translateZ(-4rem);
+      }
+
+      .part {
+        --clock: --story;
+        --solid: linear-gradient(#000 0 0) 0 0 / 51% 100% no-repeat;
+        --holes-left: radial-gradient(
+            circle 0.35rem at 0 50%,
+            #0000 95%,
+            #000
+          )
+          0 0 / 51% 1.1rem repeat-y;
+        --holes-right: radial-gradient(
+            circle 0.35rem at 100% 50%,
+            #0000 95%,
+            #000
+          )
+          100% 0 / 51% 1.1rem repeat-y;
+
+        border-radius: 0;
+        animation: linear both;
+        animation-timeline: --story;
+        animation-range: contain 0% contain 96%;
+      }
+
+      .part:nth-child(1) {
+        --from: contain 6%;
+        --to: contain 20%;
+
+        border-start-start-radius: 1.25rem;
+        border-end-start-radius: 1.25rem;
+        mask: var(--solid), var(--holes-right);
+        animation-name: pick;
+      }
+
+      .part:nth-child(2) {
+        --from: contain 28%;
+        --to: contain 46%;
+
+        mask: var(--holes-left), var(--holes-right);
+        animation-name: hold;
+      }
+
+      .part:nth-child(3) {
+        --from: contain 52%;
+        --to: contain 70%;
+
+        border-start-end-radius: 1.25rem;
+        border-end-end-radius: 1.25rem;
+        mask:
+          var(--holes-left),
+          linear-gradient(#000 0 0) 100% 0 / 51% 100% no-repeat;
+        animation-name: pay;
+      }
+
+      .word {
+        display: inline-block;
+        position: relative;
+      }
+
+      .word::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 -0.06em;
+        height: 0.09em;
+        border-radius: 1em;
+        background: currentColor;
+        transform-origin: left;
+        animation: underline linear both;
+        animation-timeline: --story;
+        animation-range: contain 6% contain 20%;
+      }
+
+      .word:nth-child(2)::after {
+        animation-range: contain 28% contain 46%;
+      }
+
+      .word:nth-child(3)::after {
+        animation-range: contain 52% contain 70%;
+      }
+    }
+  }
+}
+
+@keyframes unfold {
+  from {
+    transform: perspective(900px) rotateX(-80deg);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translate3d(8rem, 6rem, -40rem) rotateY(-220deg);
+  }
+}
+
+@keyframes leave {
+  to {
+    transform: translate3d(0, 6rem, -10rem) rotateX(-25deg) rotateY(190deg);
+  }
+}
+
+@keyframes stand-up {
+  from {
+    transform: perspective(1600px) rotateX(-24deg) scale(0.94);
+  }
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: perspective(700px) translate3d(0, 5rem, 12rem) rotateX(-75deg);
+  }
+}
+
+@keyframes held {
+  from {
+    opacity: 0;
+    transform: translateZ(8rem) rotateX(-90deg);
+  }
+}
+
+@keyframes ring {
+  from {
+    transform: rotateX(35deg) rotateY(-62deg) scale(0.8);
+  }
+}
+
+@keyframes paid {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6rem, -10rem) rotateX(50deg) rotateY(-80deg);
+  }
+}
+
+@keyframes field {
+  from {
+    transform: translateZ(-26rem) rotateX(75deg) rotateZ(20deg);
+  }
+
+  to {
+    transform: rotateX(48deg) rotateZ(-30deg);
+  }
+}
+
+@keyframes yours {
+  from {
+    opacity: 0;
+    transform: translateZ(9rem) rotateX(80deg);
+  }
+}
+
+@keyframes put-down {
+  from {
+    transform: translate3d(0, 12rem, -30rem) rotateX(55deg) rotateZ(-14deg);
+  }
+}
+
+@keyframes straighten {
+  0% {
+    transform: rotateX(20deg) rotateZ(-4deg);
+  }
+
+  45% {
+    transform: rotateX(12deg) rotateY(8deg);
+  }
+
+  80% {
+    transform: rotateX(10deg) rotateY(-6deg) rotateZ(1deg);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes pick {
+  4% {
+    transform: none;
+  }
+
+  12%,
+  22% {
+    transform: translate3d(0.75rem, 0, 3.5rem);
+  }
+
+  32%,
+  80% {
+    transform: none;
+  }
+
+  100% {
+    transform: translate3d(-1.25rem, 0, 0) rotateZ(-1.5deg);
+  }
+}
+
+@keyframes hold {
+  26% {
+    transform: none;
+  }
+
+  34%,
+  46% {
+    transform: translateZ(4.5rem);
+  }
+
+  56%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes pay {
+  50% {
+    transform: none;
+  }
+
+  60%,
+  78% {
+    transform: translate3d(-0.75rem, 0, 3.5rem);
+  }
+
+  88% {
+    transform: translate3d(0.25rem, 0.5rem, 3rem) rotateY(-15deg) rotateZ(2deg);
+  }
+
+  100% {
+    transform: translate3d(1.5rem, 0.75rem, 1rem) rotateZ(3.5deg);
+  }
+}
+
+@keyframes underline {
+  from {
+    transform: scaleX(0);
+  }
+}

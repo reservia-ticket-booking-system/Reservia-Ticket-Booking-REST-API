@@ -6,7 +6,12 @@ export function QrCode({ text, label, className = "" }: QrCodeProps) {
   const { data, size } = encode(text, { ecc: "M", border: 4 });
   const path = data
     .flatMap((row, y) =>
-      row.map((isDark, x) => (isDark ? `M${x} ${y}h1v1h-1z` : "")),
+      row.map((isDark, x) => {
+        if (!isDark || row[x - 1]) return "";
+        const end = row.indexOf(false, x);
+        const width = (end < 0 ? size : end) - x;
+        return `M${x} ${y}h${width}v1h-${width}z`;
+      }),
     )
     .join("");
 
