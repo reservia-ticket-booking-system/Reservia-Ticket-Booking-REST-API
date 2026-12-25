@@ -7,7 +7,9 @@ import { StateTile } from "./state-tile";
 export function ErrorState({ retry }: { error: unknown; retry: () => void }) {
   return (
     <div className="page-width py-12">
+      <title>Something broke | Reservia</title>
       <StateTile
+        heading="h1"
         tone="danger"
         title="Something broke"
         text="We could not load this page. Try again in a moment."

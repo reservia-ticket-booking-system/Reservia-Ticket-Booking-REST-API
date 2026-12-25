@@ -25,10 +25,10 @@ export async function NavbarAccount() {
       {user ? (
         <Link
           href="/profile"
-          aria-label={`Profile of ${user.name}`}
           className="grid size-12 place-items-center rounded-full"
         >
           <Avatar name={user.name} />
+          <span className="sr-only">Profile of {user.name}</span>
         </Link>
       ) : (
         <LoginLink />
