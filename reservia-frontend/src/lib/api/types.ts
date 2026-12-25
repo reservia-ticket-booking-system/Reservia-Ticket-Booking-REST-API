@@ -259,6 +259,15 @@ export type OrganizerStats = SalesStats & {
   upcomingEvents: EventSales[];
 };
 
+export type AdminStats = SalesStats & {
+  days: number;
+  activeUsers: number;
+  blockedIps: number | null;
+  newUsersPerDay: { date: string; users: number }[];
+  paymentsByStatus: { status: PaymentStatus; count: number; amount: number }[];
+  topEvents: EventSales[];
+};
+
 export type CustomerStats = {
   upcoming: number;
   confirmed: number;

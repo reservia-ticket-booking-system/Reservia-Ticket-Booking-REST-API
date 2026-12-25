@@ -11,7 +11,7 @@ export function Axis({ steps }: AxisProps) {
       style={{ bottom: `${(step / highest) * 100}%` }}
     >
       <span className="absolute right-full mr-2 -translate-y-1/2 text-xs text-ink-muted tabular-nums">
-        {step}
+        {step.toLocaleString("en-IN")}
       </span>
     </div>
   ));

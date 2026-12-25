@@ -3,7 +3,9 @@ export function niceSteps(highest: number, wanted = 4) {
   const power = 10 ** Math.floor(Math.log10(rough));
   const step = Math.max(
     1,
-    [1, 2, 5, 10].map((size) => size * power).find((size) => size >= rough) ?? 1,
+    [1, 2, 2.5, 5, 10]
+      .map((size) => size * power)
+      .find((size) => size >= rough && Number.isInteger(size)) ?? 1,
   );
   const count = Math.max(1, Math.ceil(highest / step));
   return Array.from({ length: count + 1 }, (_, index) => index * step);

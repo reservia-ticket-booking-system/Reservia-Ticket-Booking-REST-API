@@ -2,6 +2,7 @@ import { Armchair, Banknote, LayoutGrid, Plus, Ticket } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { DayLinks } from "@/components/charts/day-links";
 import { SalesCharts } from "@/components/charts/sales-charts";
 import { Trend } from "@/components/charts/trend";
 import { TypeMark } from "@/components/events/type-mark";
@@ -10,22 +11,20 @@ import { SafeArea } from "@/components/states/safe-area";
 import { StateTile } from "@/components/states/state-tile";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button-styles";
-import { ChipLink } from "@/components/ui/chip-link";
 import { DataCell, DataRow, DataTable } from "@/components/ui/data-table";
 import { PageTitle } from "@/components/ui/page-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatTile } from "@/components/ui/stat-tile";
 import type { EventRow, EventSales } from "@/lib/api/types";
+import { readDays } from "@/lib/chart-days";
 import { formatDate, formatMoney, greeting } from "@/lib/format";
-import { firstOf, linkWith, saleState } from "@/lib/own-event-views";
+import { saleState } from "@/lib/own-event-views";
 import { getMyEvents, getOrganizerStats } from "@/lib/own-events";
 import { getCurrentUser, requireRole } from "@/lib/session";
 
 type DashboardProps = PageProps<"/organizer">;
 
 export const metadata: Metadata = { title: "Dashboard" };
-
-const ranges = [7, 30, 90];
 
 const heads = [
   { name: "Event" },
@@ -73,8 +72,7 @@ function ComingEvent({ sales, event }: { sales: EventSales; event?: EventRow }) 
 }
 
 async function Numbers({ searchParams }: DashboardProps) {
-  const wanted = Number(firstOf((await searchParams).days));
-  const days = ranges.includes(wanted) ? wanted : 30;
+  const days = readDays((await searchParams).days);
   await requireRole("organizer");
   const [stats, { events }] = await Promise.all([
     getOrganizerStats(days),
@@ -84,19 +82,7 @@ async function Numbers({ searchParams }: DashboardProps) {
 
   return (
     <>
-      <nav aria-label="Time" className="flex flex-wrap gap-2">
-        {ranges.map((range) => (
-          <ChipLink
-            key={range}
-            active={range === days}
-            href={linkWith("/organizer", {
-              days: range === 30 ? undefined : range,
-            })}
-          >
-            {range} days
-          </ChipLink>
-        ))}
-      </nav>
+      <DayLinks path="/organizer" days={days} />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
         <StatTile
           tone="neutral"

@@ -81,6 +81,10 @@ export function formatDay(iso: string) {
   return dayFormat.format(new Date(iso));
 }
 
+export function formatChartDay(date: string) {
+  return formatDay(`${date}T00:00:00+06:00`);
+}
+
 export function formatHour(hour: number) {
   return `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}`;
 }

@@ -7,9 +7,23 @@ import { ChartTip } from "./chart-tip";
 
 type LinePoint = { label: string; value: number; words: string };
 
-type LineChartProps = { label: string; points: LinePoint[] };
+type LineChartProps = {
+  label: string;
+  points: LinePoint[];
+  tone?: "brand" | "success";
+};
 
-export function LineChart({ label, points }: LineChartProps) {
+const colors = {
+  brand: { area: "fill-brand/10", line: "stroke-brand", dot: "bg-brand" },
+  success: {
+    area: "fill-success/10",
+    line: "stroke-success",
+    dot: "bg-success",
+  },
+};
+
+export function LineChart({ label, points, tone = "brand" }: LineChartProps) {
+  const color = colors[tone];
   const [active, setActive] = useState<number | null>(null);
   const last = points.length - 1;
   const steps = niceSteps(Math.max(...points.map((point) => point.value)));
@@ -35,7 +49,9 @@ export function LineChart({ label, points }: LineChartProps) {
   }
 
   return (
-    <div className="flex flex-1 flex-col pt-3 pr-2 pb-7 pl-9">
+    <div
+      className={`flex flex-1 flex-col pt-3 pr-2 pb-7 ${highest < 1000 ? "pl-9" : "pl-12"}`}
+    >
       <div
         role="slider"
         tabIndex={0}
@@ -61,7 +77,7 @@ export function LineChart({ label, points }: LineChartProps) {
         >
           <polygon
             points={`${xOf(0)},100 ${line} ${xOf(last)},100`}
-            className="fill-brand/10"
+            className={color.area}
           />
           <polyline
             points={line}
@@ -70,7 +86,7 @@ export function LineChart({ label, points }: LineChartProps) {
             strokeLinejoin="round"
             strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
-            className="stroke-brand"
+            className={color.line}
           />
         </svg>
         {active !== null && (
@@ -82,7 +98,7 @@ export function LineChart({ label, points }: LineChartProps) {
         )}
         <span
           aria-hidden
-          className="absolute size-2.5 -translate-1/2 rounded-full bg-brand ring-2 ring-surface"
+          className={`absolute size-2.5 -translate-1/2 rounded-full ring-2 ring-surface ${color.dot}`}
           style={{
             left: `${xOf(shown)}%`,
             top: `${yOf(points[shown].value)}%`,

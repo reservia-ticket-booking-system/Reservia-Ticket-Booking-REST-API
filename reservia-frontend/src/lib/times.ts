@@ -17,6 +17,13 @@ export function timeLeft(iso: string) {
   return hours < 48 ? `in ${hours} hours` : `in ${Math.round(hours / 24)} days`;
 }
 
+export function ageOf(iso: string) {
+  const hours = Math.floor(-secondsUntil(iso) / 3600);
+  if (hours < 1) return "less than an hour";
+  if (hours < 48) return hours === 1 ? "1 hour" : `${hours} hours`;
+  return `${Math.floor(hours / 24)} days`;
+}
+
 export function compareTimes(one: string, other: string) {
   return new Date(one).getTime() - new Date(other).getTime();
 }
