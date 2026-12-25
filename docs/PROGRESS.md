@@ -41,10 +41,11 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 10 | Walid | Trial online with real mail, bKash and Google | ⏳ |
 | 11 | Walid | Chatbot backend | ⏳ |
 | 12 | Pronoy | Chat window on the website | ⏳ |
-| 13 | Walid | Kubernetes on a local cluster | ⏳ |
+| 13 | Walid | Kubernetes on a local cluster | 🔄 PR open |
 | 14 | Walid | Monitoring | ⏳ |
 | 15 | Pronoy | Camera scan in all browsers | ⏳ |
-| 16 | Walid | Small backend gaps, time in mails; cancelling an event comes next | 🔄 PR open |
+| 16 | Walid | Small backend gaps, time in mails | ✅ done, [#71](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/71) |
+| 16b | Walid | Cancelling an event | ⏳ Walid decides who may do it |
 | 17 | Walid | Cost estimate, security test results, README | ⏳ |
 | 18 | Rafsan, Pronoy | Test on real phones | ⏳ |
 | 19 | Ema | Five small website tasks | ⏳ |
@@ -65,6 +66,12 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 - On #70 one browser test failed once, "a used transaction ID is refused": the seat
   map did not say Live within 10 seconds. The same code passed on `dev` and 24 times
   in a row on its own. The reason is not known, look at it if it comes back.
+- #71 merged into `dev`. After it another browser test failed, "a seat that somebody
+  else holds cannot be picked". This one is a real mistake in the website: when the
+  live news comes in the same moment as the answer to a click, the own seat is shown
+  as Unavailable. The cure was tried and waits for Pronoy.
+- Kubernetes: the whole project runs on a local cluster. What was tried is in
+  [KUBERNETES.md](KUBERNETES.md).
 
 ### 2026-12-25
 

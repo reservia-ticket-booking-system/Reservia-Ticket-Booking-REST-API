@@ -31,6 +31,8 @@ AI chatbot.
 - `reservia-frontend/` – the Next.js website.
 - `docker-compose.yml`, `nginx/`, `.env.example` – run everything together, see
   [DOCKER.md](DOCKER.md).
+- `k8s/` – the same on a local Kubernetes cluster, see
+  [KUBERNETES.md](KUBERNETES.md).
 - `docs/` – every document. The team deletes this folder before the
   defence, so nothing in the code may depend on it.
   - `PROJECT_GUIDE.md` – this file.
