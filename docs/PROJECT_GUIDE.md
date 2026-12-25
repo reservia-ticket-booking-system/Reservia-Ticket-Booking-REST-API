@@ -28,6 +28,9 @@ AI chatbot.
 
 - `reservia/` – the NestJS 12 backend. **Code and its config only**: no
   READMEs, notes or code comments. Run npm commands from here.
+- `reservia-frontend/` – the Next.js website.
+- `docker-compose.yml`, `nginx/`, `.env.example` – run everything together, see
+  [DOCKER.md](DOCKER.md).
 - `docs/` – every document. The team deletes this folder before the
   defence, so nothing in the code may depend on it.
   - `PROJECT_GUIDE.md` – this file.

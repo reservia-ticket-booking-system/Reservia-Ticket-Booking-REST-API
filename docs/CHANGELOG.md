@@ -6,6 +6,12 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Docker
+
+- `docker compose up -d --build` starts nginx, the website, the API, PostgreSQL and
+  Redis. Only nginx can be reached from outside. How to start, update and back up is
+  in [DOCKER.md](DOCKER.md), the reasons are in ADR 0011.
+
 ### Changed for the website (see ADR 0009)
 
 - Amounts and prices are numbers in every answer, `800` instead of `"800.00"`.

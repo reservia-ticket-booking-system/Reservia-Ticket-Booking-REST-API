@@ -30,8 +30,8 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | Part | Who | Task | Status |
 | --- | --- | --- | --- |
 | 1 | Walid | Check-in opens only hours before the event | 🔄 PR open |
-| 2 | Walid | Docker: nginx, website, API, PostgreSQL and Redis with one command | ⏳ next |
-| 3 | Pronoy | CI with GitHub Actions on every PR | ⏳ |
+| 2 | Walid | Docker: nginx, website, API, PostgreSQL and Redis with one command | 🔄 PR open |
+| 3 | Pronoy | CI with GitHub Actions on every PR | ⏳ next |
 | 4 | Walid | Branch protection for `dev` and `main` | ⏳ |
 | 5 | Walid | Decisions: server, domain, budget, Google Client ID, chatbot | ⏳ |
 | 6 | Walid | Server: HTTPS, firewall, daily backup, tested restore | ⏳ |
@@ -57,6 +57,8 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
   It works. Found: a ticket could be used up days before the event, and mails show
   the time in GMT. The first is fixed, the second is in part 16.
 - #68 merged into `dev`: a seat that somebody holds cannot be blocked.
+- Docker: the whole project runs with one command. Tried with a booking in the
+  browser, a restart, a crash of the API, and a backup and restore.
 
 ### 2026-12-25
 

@@ -78,6 +78,8 @@ the tables, so the first migration fails with "relation already exists". There
 is no production data yet: drop and recreate the local database, then run
 `npm run migration:run`.
 
+To run the whole project in containers see [DOCKER.md](../DOCKER.md).
+
 ## Security: rate limiting and IP blocking
 
 Redis is needed for rate limiting and IP blocking (`REDIS_HOST`,
