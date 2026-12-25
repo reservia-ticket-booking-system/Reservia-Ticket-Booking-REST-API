@@ -27,6 +27,7 @@ import { getAdminStats, getTopEvents } from "@/lib/admin-stats";
 import type { AdminStats } from "@/lib/api/types";
 import { readDays } from "@/lib/chart-days";
 import { formatMoney } from "@/lib/format";
+import { countCancelRequests } from "@/lib/own-events";
 import { getWaitingPayments } from "@/lib/payments";
 import { requireRole } from "@/lib/session";
 
@@ -69,6 +70,30 @@ async function Waiting() {
       }
     >
       {oldest && `The oldest one is ${oldest} old.`}
+    </Notice>
+  );
+}
+
+async function Requests() {
+  await requireRole("admin");
+  const count = await countCancelRequests();
+  if (count === 0) return null;
+
+  return (
+    <Notice
+      tone="warning"
+      title={`${count} ${count === 1 ? "event waits" : "events wait"} for your yes or no`}
+      action={
+        <Link
+          href="/admin/events?view=asked"
+          className={buttonStyles("secondary")}
+        >
+          <ArrowRight size={20} aria-hidden />
+          Look at it
+        </Link>
+      }
+    >
+      The organizer asked to cancel. The sale is closed until you answer.
     </Notice>
   );
 }
@@ -189,6 +214,11 @@ export default function AdminDashboard(props: DashboardProps) {
       <SafeArea title="We could not count the waiting payments">
         <Suspense>
           <Waiting />
+        </Suspense>
+      </SafeArea>
+      <SafeArea title="We could not count the cancel requests">
+        <Suspense>
+          <Requests />
         </Suspense>
       </SafeArea>
       <SafeArea title="We could not load the numbers">

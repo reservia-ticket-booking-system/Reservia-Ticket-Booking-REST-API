@@ -1,5 +1,6 @@
 import { TicketBadge } from "@/components/booking/status-badge";
 import { eventTypes } from "@/components/events/event-types";
+import { Stamp } from "@/components/motion/stamp";
 import { TiltCard } from "@/components/motion/tilt-card";
 import { CopyButton } from "@/components/ui/copy-button";
 import type { TicketDetails } from "@/lib/api/types";
@@ -50,6 +51,11 @@ export function TicketCard({ ticket }: { ticket: TicketDetails }) {
           <span className="absolute top-1/2 -right-3 size-6 -translate-y-1/2 rounded-full bg-bg" />
           <span className="absolute inset-x-6 top-1/2 border-t-2 border-dashed border-line-strong" />
         </div>
+        {resource.cancelledAt && (
+          <div aria-hidden className="pt-6 pb-2 text-center">
+            <Stamp>Cancelled</Stamp>
+          </div>
+        )}
         <div
           className={`flex flex-col items-center gap-4 px-6 pt-4 pb-7 text-center ${isReady ? "" : "opacity-60"}`}
         >

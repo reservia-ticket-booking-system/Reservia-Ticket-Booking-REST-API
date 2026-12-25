@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isInnerPath, pageAfterLogin } from "@/lib/access";
 import { callApi, isApiError } from "@/lib/api/client";
@@ -34,8 +34,15 @@ async function rememberEmail(email: string) {
   );
 }
 
-function verifyPage(form: FormData) {
+async function nextPage(form: FormData) {
   const next = form.get("next");
+  if (next !== null) return next;
+  const address = (await headers()).get("referer") ?? "";
+  return URL.parse(address)?.searchParams.get("next");
+}
+
+async function verifyPage(form: FormData) {
+  const next = await nextPage(form);
   return isInnerPath(next)
     ? `/verify?next=${encodeURIComponent(next)}`
     : "/verify";
@@ -64,14 +71,14 @@ export async function login(
 
   let page: string;
   try {
-    page = await startSession("/auth/login", values, form.get("next"));
+    page = await startSession("/auth/login", values, await nextPage(form));
   } catch (error) {
     if (!isApiError(error, "EMAIL_NOT_VERIFIED")) {
       return failedForm(error, values);
     }
     await rememberEmail(values.email);
     await resendCode();
-    page = verifyPage(form);
+    page = await verifyPage(form);
   }
   redirect(page);
 }
@@ -121,7 +128,7 @@ export async function register(
     return failedForm(error, values);
   }
   await rememberEmail(values.email);
-  redirect(verifyPage(form));
+  redirect(await verifyPage(form));
 }
 
 export async function verifyEmail(
@@ -139,7 +146,7 @@ export async function verifyEmail(
     page = await startSession(
       "/auth/verify-email",
       { email, code: values.code },
-      form.get("next"),
+      await nextPage(form),
     );
   } catch (error) {
     if (isApiError(error, "WRONG_EMAIL_CODE")) {

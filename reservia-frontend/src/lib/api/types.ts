@@ -39,6 +39,9 @@ export type EventBrief = {
   posterUrl: string | null;
   startsAt: string;
   endsAt: string;
+  postponedAt: string | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
   location: Place;
 };
 
@@ -49,6 +52,8 @@ export type EventRow = EventBrief & {
   availableSeats: number;
   pricePerTicket: number;
   isAvailable: boolean;
+  cancelRequestedAt?: string | null;
+  cancelRequestReason?: string | null;
 };
 
 export type EventDetails = EventRow & { description: string | null };

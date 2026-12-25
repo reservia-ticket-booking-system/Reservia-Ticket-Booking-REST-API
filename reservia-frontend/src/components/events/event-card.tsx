@@ -81,6 +81,9 @@ export function EventCard({ event }: { event: EventRow }) {
         <p className="flex items-center gap-2 text-label text-ink-muted">
           <Calendar size={16} aria-hidden className="shrink-0" />
           {formatDateTime(event.startsAt)}
+          {event.postponedAt && (
+            <span className="font-semibold text-brand-ink">New date</span>
+          )}
         </p>
         <p className="flex items-center gap-2 text-label text-ink-muted">
           <MapPin size={16} aria-hidden className="shrink-0" />

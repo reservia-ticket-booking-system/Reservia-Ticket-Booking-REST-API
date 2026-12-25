@@ -37,7 +37,7 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 6 | Walid | Server: HTTPS, firewall, daily backup, tested restore | ⏳ |
 | 7 | Walid | First release: `dev` into `main`, live link | ⏳ |
 | 8 | Walid | CD with a way back to the old version | ⏳ |
-| 9 | Pronoy | Google login on the website | ⏳ |
+| 9 | Pronoy | Google login on the website | ✅ done, [#76](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/76) |
 | 10 | Walid | Trial online with real mail, bKash and Google | ⏳ |
 | 11 | Walid | Chatbot backend | ⏳ |
 | 12 | Pronoy | Chat window on the website | ⏳ |
@@ -45,7 +45,7 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 14 | Walid | Monitoring: dashboard, logs, mail when something breaks | ✅ done, [#74](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/74) |
 | 15 | Pronoy | Camera scan in all browsers | ⏳ |
 | 16 | Walid | Small backend gaps, time in mails | ✅ done, [#71](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/71) |
-| 16b | Walid | Cancelling and postponing an event | 🔄 PR open, the website buttons are missing |
+| 16b | Walid | Cancelling and postponing an event | 🔄 backend done in #75, PR for the website open |
 | 17 | Walid | Cost estimate, security test results, README | ⏳ |
 | 18 | Rafsan, Pronoy | Test on real phones | ⏳ |
 | 19 | Ema | Five small website tasks | ⏳ |
@@ -81,6 +81,8 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 - An event can be cancelled or postponed. Walid's rule: the admin cancels, an
   organizer only while nobody has booked, otherwise with a request. Cancelling an
   event with 5000 bookings takes 1 second. The buttons on the website wait for Pronoy.
+- #75 merged into `dev`: cancelling and postponing in the backend. The screens for it
+  follow in the next PR.
 
 ### 2026-12-25
 

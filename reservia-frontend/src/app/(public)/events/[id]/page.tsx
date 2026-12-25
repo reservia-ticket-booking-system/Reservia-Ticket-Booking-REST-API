@@ -12,8 +12,10 @@ import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BookingCard } from "@/components/events/booking-card";
+import { EventNews } from "@/components/events/event-news";
 import { eventTypes } from "@/components/events/event-types";
 import { TypeMark } from "@/components/events/type-mark";
+import { Stamp } from "@/components/motion/stamp";
 import { BackLink } from "@/components/ui/back-link";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -103,6 +105,7 @@ function Poster({ event }: { event: EventDetails }) {
           <TypeMark type={event.type} />
           {type.name}
         </span>
+        {event.cancelledAt && <Stamp>Cancelled</Stamp>}
         <h1 className="max-w-full font-display text-headline font-bold tracking-tight break-words">
           {event.name}
         </h1>
@@ -120,6 +123,11 @@ async function EventContent({ params }: Pick<EventPageProps, "params">) {
   return (
     <>
       <Poster event={event} />
+      <EventNews event={event}>
+        {event.cancelledAt
+          ? "Did you book? Your money comes back to the bKash number you paid from. “My bookings” shows when it is sent."
+          : "Every ticket stays valid. Did you book before the change? You can cancel until the new start and get everything back."}
+      </EventNews>
       <div className="grid gap-8 lg:grid-cols-[1fr_24rem] lg:items-start">
         <div className="order-last flex flex-col gap-8 lg:order-first">
           <ul className="grid gap-5 sm:grid-cols-2">
@@ -135,7 +143,11 @@ async function EventContent({ params }: Pick<EventPageProps, "params">) {
             />
             <Fact
               icon={Armchair}
-              title={`${event.availableSeats} of ${event.capacity} seats are free`}
+              title={
+                event.cancelledAt
+                  ? `${event.capacity} seats`
+                  : `${event.availableSeats} of ${event.capacity} seats are free`
+              }
               text={`${event.seatsPerRow} seats in a row`}
             />
             <Fact

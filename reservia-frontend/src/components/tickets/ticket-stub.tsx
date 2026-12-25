@@ -1,6 +1,7 @@
 import { CircleCheck, OctagonX, QrCode } from "lucide-react";
 import Link from "next/link";
 import { TicketBadge } from "@/components/booking/status-badge";
+import { NewDateBadge } from "@/components/events/event-news";
 import { eventTypes } from "@/components/events/event-types";
 import { TiltCard } from "@/components/motion/tilt-card";
 import type { Ticket, TicketStatus } from "@/lib/api/types";
@@ -39,7 +40,12 @@ export function TicketStub({ ticket, isPast }: TicketStubProps) {
               {resource.name}
             </Link>
           </h2>
-          <TicketBadge status={ticket.status} />
+          <span className="flex flex-wrap gap-2">
+            {resource.postponedAt && ticket.status === "issued" && (
+              <NewDateBadge />
+            )}
+            <TicketBadge status={ticket.status} />
+          </span>
         </div>
         <dl className="flex flex-wrap gap-x-10 gap-y-3">
           {facts.map(({ name, value }) => (

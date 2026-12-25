@@ -1,4 +1,4 @@
-import { Smartphone, Sun } from "lucide-react";
+import { CalendarClock, Smartphone, Sun } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -28,12 +28,23 @@ function TicketHelp({ ticket }: { ticket: TicketDetails }) {
   if (ticket.status === "cancelled") {
     return (
       <Notice tone="danger" title="This ticket is cancelled">
-        It does not open the gate.
+        {ticket.booking.resource.cancelledAt
+          ? "The event does not take place. Your booking shows what happens with your money."
+          : "It does not open the gate."}
       </Notice>
     );
   }
   return (
     <>
+      {ticket.booking.resource.postponedAt && (
+        <Notice
+          tone="brand"
+          icon={CalendarClock}
+          title={`New date: ${formatMoment(ticket.booking.resource.startsAt)}`}
+        >
+          This ticket is good for the new date.
+        </Notice>
+      )}
       <Notice tone="warning" icon={Sun} title="Turn the brightness up">
         The scanner reads it faster.
       </Notice>

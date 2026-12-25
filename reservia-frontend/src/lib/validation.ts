@@ -76,6 +76,7 @@ export const checks = {
   blockMinutes: (value) =>
     value === "" ? null : wholeNumber(rules.mostBlockMinutes)(value),
   neededReason: length(3, rules.reasonLetters, "a reason"),
+  eventReason: length(5, rules.reasonLetters, "a reason"),
   reason: (value) =>
     value.length <= rules.reasonLetters
       ? null

@@ -8,15 +8,14 @@ import { ChipLink } from "@/components/ui/chip-link";
 import { DataCell, DataRow, DataTable } from "@/components/ui/data-table";
 import { Pages } from "@/components/ui/pages";
 import type { BookingStatus, EventBooking } from "@/lib/api/types";
+import { isInTimeToCancel } from "@/lib/booking-rules";
 import { bookingStatuses, staffNames } from "@/lib/booking-status";
 import type { SearchParams } from "@/lib/event-filters";
 import { getEvent } from "@/lib/events";
 import { formatDate, formatMoment, formatMoney } from "@/lib/format";
 import { firstOf, linkWith, readPage } from "@/lib/own-event-views";
 import { getAllEvents, getEventBookings, getMyEvents } from "@/lib/own-events";
-import { rules } from "@/lib/rules";
 import { requireRole } from "@/lib/session";
-import { hoursUntil } from "@/lib/times";
 import { BookingBadge } from "./status-badge";
 
 type StaffRole = "organizer" | "admin";
@@ -52,11 +51,10 @@ async function getChoices(role: StaffRole, eventId: string) {
   ];
 }
 
-function canBeCancelled({ status, resource }: EventBooking) {
+function canBeCancelled(booking: EventBooking) {
   return (
-    status === "pending" ||
-    (status === "confirmed" &&
-      hoursUntil(resource.startsAt) >= rules.cancelHours)
+    booking.status === "pending" ||
+    (booking.status === "confirmed" && isInTimeToCancel(booking))
   );
 }
 

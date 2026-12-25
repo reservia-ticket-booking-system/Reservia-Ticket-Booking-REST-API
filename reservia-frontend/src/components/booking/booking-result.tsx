@@ -5,6 +5,7 @@ import { buttonStyles } from "@/components/ui/button-styles";
 import { RefreshEvery } from "@/components/ui/refresh-every";
 import { RefreshingTimer } from "@/components/ui/refreshing-timer";
 import type { BookingDetails } from "@/lib/api/types";
+import { mayHavePaid } from "@/lib/booking-rules";
 
 type ResultProps = { booking: BookingDetails };
 
@@ -26,9 +27,11 @@ export function InReview({
       tone="warning"
       title="We are checking"
       text={
-        booking.expiresAt
-          ? `An admin compares your transaction ID. This takes up to ${reviewHours} hours. Your seats are kept.`
-          : `An admin compares your transaction ID. This takes up to ${reviewHours} hours. The time was over, so we also check that your seats are still free.`
+        booking.resource.cancelledAt
+          ? `The event is cancelled. An admin looks for your payment and sends it back. This takes up to ${reviewHours} hours.`
+          : booking.expiresAt
+            ? `An admin compares your transaction ID. This takes up to ${reviewHours} hours. Your seats are kept.`
+            : `An admin compares your transaction ID. This takes up to ${reviewHours} hours. The time was over, so we also check that your seats are still free.`
       }
     >
       <RefreshEvery seconds={20} />
@@ -133,13 +136,27 @@ export function TimeIsOver({ booking }: ResultProps) {
 }
 
 export function Cancelled({ booking }: ResultProps) {
+  const isOff = booking.resource.cancelledAt !== null;
+
   return (
     <StateTile
       heading="h1"
       tone="danger"
-      title="Booking cancelled"
-      text="The seats are free for everybody again."
+      title={isOff ? "The event is cancelled" : "Booking cancelled"}
+      text={
+        isOff
+          ? "Your booking shows what happens with your money."
+          : "The seats are free for everybody again."
+      }
     >
+      {mayHavePaid(booking) && (
+        <Link
+          href={`/bookings/${booking.id}/pay`}
+          className={buttonStyles("secondary")}
+        >
+          I already paid
+        </Link>
+      )}
       <Link href={`/bookings/${booking.id}`} className={buttonStyles()}>
         <Eye size={20} aria-hidden />
         See my booking
