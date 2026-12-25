@@ -84,6 +84,48 @@ test("a seat that somebody else holds cannot be picked", async ({
   await pickSeats(other, "A5");
 });
 
+test("an own seat stays held when live news comes with the answer", async ({
+  openAs,
+  customer,
+}) => {
+  const event = await makeEvent();
+  const page = await openAs(customer);
+  await page.addInitScript(() => {
+    const drawLate = (draw: () => void) => setTimeout(draw, 100);
+    Object.assign(window, { setImmediate: drawLate });
+    window.EventSource = class extends EventSource {
+      constructor(url: string | URL) {
+        super(url);
+        Object.assign(window, { liveSeats: this });
+      }
+    };
+  });
+  await page.goto(`/events/${event.id}/seats`);
+  await expect(page.getByText("Live", { exact: true })).toBeVisible();
+
+  await seat(page, "A5").evaluate(async (button: HTMLElement) => {
+    const { liveSeats } = window as unknown as { liveSeats: EventSource };
+    const id = Number(button.dataset.seat);
+    const data = JSON.stringify({ seats: [{ id, availability: "Unavailable" }] });
+    const { port1, port2 } = new MessageChannel();
+    let wasBusy = false;
+
+    button.click();
+    await new Promise<void>((done) => {
+      port1.onmessage = () => {
+        const isBusy = button.ariaBusy === "true";
+        if (wasBusy && !isBusy) return done();
+        wasBusy ||= isBusy;
+        liveSeats.dispatchEvent(new MessageEvent("changed", { data }));
+        port2.postMessage(null);
+      };
+      port2.postMessage(null);
+    });
+  });
+  await expect(seat(page, "A5")).toHaveAccessibleName(/Held by you/);
+  await expect(page.getByRole("button", { name: "Give seat A5 back" })).toBeVisible();
+});
+
 test("seats can be picked with the keyboard, four at most", async ({
   openAs,
   customer,
