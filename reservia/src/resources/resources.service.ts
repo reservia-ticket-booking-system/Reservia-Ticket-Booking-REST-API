@@ -32,8 +32,10 @@ import { MAX_ROWS, inSeatOrder, rowName } from '../seats/seat-rows.js';
 
 export type ResourceListItem = Resources & { availableSeats: number };
 
-type ResourcePage = {
-  data: ResourceListItem[];
+type OwnResourceListItem = ResourceListItem & { ticketsSold: number };
+
+type ResourcePage<Item = ResourceListItem> = {
+  data: Item[];
   meta: { page: number; limit: number; total: number; totalPages: number };
 };
 
@@ -131,8 +133,8 @@ export class ResourcesService {
   async getAllResources(
     query: OwnResourceQueryDto,
     organizerId?: number,
-  ): Promise<ResourcePage> {
-    return await this.findPage(query, (list) => {
+  ): Promise<ResourcePage<OwnResourceListItem>> {
+    const page = await this.findPage(query, (list) => {
       if (organizerId) {
         list.andWhere('resource.organizer = :organizerId', { organizerId });
       }
@@ -148,6 +150,13 @@ export class ResourcesService {
         list.andWhere('resource.endsAt <= now()');
       }
     });
+    const sold = await this.countSoldTickets(page.data.map(({ id }) => id));
+    return {
+      data: page.data.map((resource) =>
+        Object.assign(resource, { ticketsSold: sold.get(resource.id) ?? 0 }),
+      ),
+      meta: page.meta,
+    };
   }
 
   private async findPage(
@@ -172,9 +181,10 @@ export class ResourcesService {
       list.andWhere('resource.type = :type', { type: query.type });
     }
     if (query.search) {
-      list.andWhere('resource.name ILIKE :search', {
-        search: `%${query.search}%`,
-      });
+      list.andWhere(
+        '(resource.name ILIKE :search OR location.name ILIKE :search OR location.city ILIKE :search)',
+        { search: `%${query.search}%` },
+      );
     }
     if (query.from) {
       list.andWhere('resource.startsAt >= :from', { from: query.from });
@@ -264,6 +274,17 @@ export class ResourcesService {
       list.orderBy('resource.startsAt', 'ASC');
     }
     list.addOrderBy('resource.id', 'ASC');
+  }
+
+  private async countSoldTickets(ids: number[]): Promise<Map<number, number>> {
+    const rows: { id: number; sold: number }[] = await this.dataSource.query(
+      `SELECT b.resource_id AS "id", COUNT(*)::int AS "sold"
+       FROM bookings b JOIN tickets t ON t.booking_id = b.id
+       WHERE b.resource_id = ANY($1::int[]) AND t.status IN ('issued', 'used')
+       GROUP BY b.resource_id`,
+      [ids],
+    );
+    return new Map(rows.map((row) => [row.id, row.sold]));
   }
 
   private async countFreeSeats(ids: number[]): Promise<Map<number, number>> {

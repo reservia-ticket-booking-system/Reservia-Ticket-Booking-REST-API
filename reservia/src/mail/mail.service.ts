@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Transporter } from 'nodemailer';
+import { localTime } from '../common/local-time.js';
 import { MAIL_TRANSPORT } from './mail.constants.js';
 
 const SHUTDOWN_WAIT_MS = 8000;
@@ -43,7 +44,7 @@ export class MailService implements OnApplicationShutdown {
   }
 
   async sendBookingConfirmation(mail: BookingMail): Promise<void> {
-    const startsAt = new Date(mail.startsAt).toUTCString();
+    const startsAt = this.time(mail.startsAt);
     const subject = `Reservia booking #${mail.bookingId} confirmed`;
     const text =
       `Hello ${mail.name},\n\n` +
@@ -64,7 +65,7 @@ export class MailService implements OnApplicationShutdown {
   async sendCancellationNotice(
     mail: BookingMail & { refunded: boolean; refundLater?: boolean },
   ): Promise<void> {
-    const startsAt = new Date(mail.startsAt).toUTCString();
+    const startsAt = this.time(mail.startsAt);
     const subject = `Reservia booking #${mail.bookingId} cancelled`;
     const refundLine = mail.refunded
       ? mail.refundLater
@@ -213,6 +214,13 @@ export class MailService implements OnApplicationShutdown {
     if (!sent && this.configService.get<string>('NODE_ENV') === 'development') {
       this.logger.warn(`Development only, reset link: ${mail.link}`);
     }
+  }
+
+  private time(date: Date): string {
+    return localTime(
+      date,
+      this.configService.get<string>('APP_TIMEZONE', 'Asia/Dhaka'),
+    );
   }
 
   private money(amount: number | string): string {

@@ -6,11 +6,18 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, Repository } from 'typeorm';
+import {
+  FindOptionsWhere,
+  LessThanOrEqual,
+  MoreThan,
+  Repository,
+} from 'typeorm';
+import type { Bookings } from '../bookings/entities/bookings.entity.js';
 import { Tickets } from './entities/tickets.entity.js';
 import { STEP_SECONDS, TicketCode } from './ticket-code.service.js';
 import { ScanTicketDto } from './dtos/scan-ticket.dto.js';
 import { TicketQueryDto } from './dtos/ticket-query.dto.js';
+import { ResourceTime } from '../common/enums/resource-time.enum.js';
 import { TicketStatus } from '../common/enums/ticket-status.enum.js';
 import { AuditAction } from '../common/enums/audit-action.enum.js';
 import { Role } from '../common/enums/role.enum.js';
@@ -39,9 +46,15 @@ export class TicketsService {
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
 
-    const where: FindOptionsWhere<Tickets> = {
-      booking: { user: { id: user.id } },
-    };
+    const booking: FindOptionsWhere<Bookings> = { user: { id: user.id } };
+    if (query.time) {
+      const now = new Date();
+      booking.resource = {
+        endsAt:
+          query.time === ResourceTime.Past ? LessThanOrEqual(now) : MoreThan(now),
+      };
+    }
+    const where: FindOptionsWhere<Tickets> = { booking: booking };
     if (query.status) {
       where.status = query.status;
     }

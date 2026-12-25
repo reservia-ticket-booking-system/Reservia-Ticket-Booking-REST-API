@@ -6,6 +6,7 @@ import { Resources } from '../resources/entities/resources.entity.js';
 import { CreateSeatDto } from './dtos/create-seat.dto.js';
 import { ReplaceSeatDto } from './dtos/replace-seat.dto.js';
 import { UpdateSeatDto } from './dtos/update-seat.dto.js';
+import { UpdateSeatsDto } from './dtos/update-seats.dto.js';
 import { SeatQueryDto } from './dtos/seat-query.dto.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
 import { Role } from '../common/enums/role.enum.js';
@@ -148,6 +149,64 @@ export class SeatsService {
 
     await this.saveSeat(id, seat, seatNumber);
     return `Seat updated with id ${id}`;
+  }
+
+  async updateSeats(
+    { resourceId, seatIds, ...changes }: UpdateSeatsDto,
+    user: JwtPayload,
+  ): Promise<string> {
+    if (changes.status === undefined && changes.isAccessible === undefined) {
+      throw new BadRequestException('Nothing to update', {
+        errorCode: ErrorCode.NothingToChange,
+      });
+    }
+    await this.checkResourceOwner(resourceId, user);
+
+    await this.dataSource.transaction(async (manager) => {
+      const seats = await manager
+        .createQueryBuilder(Seats, 'seat')
+        .where('seat.id = ANY(:seatIds)', { seatIds })
+        .andWhere('seat.resource_id = :resourceId', { resourceId })
+        .orderBy('seat.id', 'ASC')
+        .setLock('pessimistic_write')
+        .getMany();
+      if (seats.length !== seatIds.length) {
+        const found = new Set(seats.map((seat) => seat.id));
+        const missing = seatIds.find((id) => !found.has(id));
+        throw new NotFoundException(
+          `Seat with id ${missing} not found in resource ${resourceId}`,
+        );
+      }
+
+      if (changes.status === SeatStatus.Blocked) {
+        const newlyBlocked = seats
+          .filter((seat) => seat.status !== SeatStatus.Blocked)
+          .map((seat) => seat.id);
+        const held = await manager
+          .createQueryBuilder(SeatHolds, 'hold')
+          .innerJoinAndSelect('hold.seat', 'seat')
+          .where('seat.id = ANY(:newlyBlocked)', { newlyBlocked })
+          .andWhere('hold.status = :status', { status: HoldStatus.Active })
+          .andWhere('hold.expires_at > now()')
+          .orderBy('seat.id', 'ASC')
+          .getMany();
+        if (held.length > 0) {
+          const names = held.slice(0, 5).map((hold) => hold.seat.seatNumber);
+          throw new ConflictException(
+            `${held.length} of these seats are held by customers and cannot be blocked now: ${names.join(', ')}`,
+            { errorCode: ErrorCode.SeatHeld },
+          );
+        }
+      }
+
+      await manager
+        .createQueryBuilder()
+        .update(Seats)
+        .set(changes)
+        .where('id = ANY(:seatIds)', { seatIds })
+        .execute();
+    });
+    return `${seatIds.length} seats updated in resource ${resourceId}`;
   }
 
   async deleteSeat(id: number, user: JwtPayload): Promise<string> {

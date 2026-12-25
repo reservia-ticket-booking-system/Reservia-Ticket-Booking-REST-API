@@ -54,6 +54,11 @@ export class ResourceRow extends ResourceWithOrganizer {
   updatedAt: Date;
 }
 
+export class OwnResourceRow extends ResourceRow {
+  @Field()
+  ticketsSold: number;
+}
+
 export class ResourceDetails extends ResourceRow {
   @Field({ type: String, nullable: true })
   description: string | null;
