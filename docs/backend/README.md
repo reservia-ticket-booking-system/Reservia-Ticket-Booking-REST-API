@@ -118,6 +118,15 @@ address. Without these settings all visitors share one limit:
 4. The API cannot be reached from outside without going through the website or
    nginx. Otherwise anybody can write a false address in the header.
 
+## Metrics and logs
+
+- `METRICS_PORT` opens a second port with numbers for Prometheus: requests, errors
+  and times by route, database connections and memory. Empty means off. The port has
+  no login, so it must never be reachable from outside.
+- With `NODE_ENV=production` every log entry is one line of JSON, otherwise it is
+  coloured text.
+- The dashboard is in [MONITORING.md](../MONITORING.md).
+
 ## Answers
 
 ```json

@@ -1,0 +1,12 @@
+modules:
+  page:
+    prober: http
+    timeout: 8s
+    http:
+      preferred_ip_protocol: ip4
+  redis:
+    prober: http
+    timeout: 8s
+    http:
+      preferred_ip_protocol: ip4
+      fail_if_body_not_matches_regexp: ['"redis":"up"']
