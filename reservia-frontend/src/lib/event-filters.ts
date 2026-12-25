@@ -26,6 +26,13 @@ export type EventFilters = {
 
 export const eventsPerPage = 12;
 
+export function readDay(value: string) {
+  const time = /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(value) : NaN;
+  const isRealDay =
+    !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
+  return isRealDay ? value : "";
+}
+
 export function readFilters(params: SearchParams): EventFilters {
   const text = (name: string) => {
     const value = params[name];
@@ -41,8 +48,8 @@ export function readFilters(params: SearchParams): EventFilters {
     search: text("search").slice(0, 100),
     type: types.includes(type) ? type : "",
     city: text("city").slice(0, 100),
-    from: matching("from", /^\d{4}-\d{2}-\d{2}$/),
-    to: matching("to", /^\d{4}-\d{2}-\d{2}$/),
+    from: readDay(text("from")),
+    to: readDay(text("to")),
     minPrice: matching("minPrice", /^\d{1,7}$/),
     maxPrice: matching("maxPrice", /^\d{1,7}$/),
     sort: sort in sorts ? sort : "soonest",
