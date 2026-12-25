@@ -3,17 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { EventGrid } from "@/components/events/event-grid";
-import { eventTypes } from "@/components/events/event-types";
 import { FilterForm } from "@/components/events/filter-form";
-import { TypeMark } from "@/components/events/type-mark";
+import { TypeChips } from "@/components/events/type-chips";
 import { EventSkeletons } from "@/components/states/event-skeletons";
 import { StateTile } from "@/components/states/state-tile";
 import { buttonStyles } from "@/components/ui/button-styles";
-import { ChipLink } from "@/components/ui/chip-link";
 import { Notice } from "@/components/ui/notice";
 import { Pages } from "@/components/ui/pages";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { EventType } from "@/lib/api/types";
 import {
   apiQuery,
   filterLink,
@@ -38,23 +35,10 @@ async function Filters({
   return (
     <>
       <FilterForm key={filterLink(filters)} filters={filters} cities={cities} />
-      <nav aria-label="Event types" className="flex flex-wrap gap-2">
-        {(Object.keys(eventTypes) as EventType[]).map((type) => {
-          const active = filters.type === type;
-          return (
-            <ChipLink
-              key={type}
-              active={active}
-              href={filterLink(filters, { type: active ? "" : type })}
-            >
-              <span className="-ml-2">
-                <TypeMark type={type} />
-              </span>
-              {eventTypes[type].name}
-            </ChipLink>
-          );
-        })}
-      </nav>
+      <TypeChips
+        picked={filters.type}
+        linkTo={(type) => filterLink(filters, { type })}
+      />
     </>
   );
 }

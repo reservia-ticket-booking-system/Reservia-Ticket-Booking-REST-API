@@ -20,12 +20,14 @@ export async function getAllEvents(query: string) {
   return { events: data, meta };
 }
 
-export const getMyEvent = cache(async (id: string | number) => {
+export const getEditableEvent = cache(async (id: string | number) => {
   if (!/^\d{1,9}$/.test(String(id))) return null;
   try {
     const { data } = await callAsUser<EventDetails>(`/resources/${id}`);
     const session = await getSession();
-    return data.organizer.id === session?.userId ? data : null;
+    const mayEdit =
+      session?.role === "admin" || data.organizer.id === session?.userId;
+    return mayEdit ? data : null;
   } catch (error) {
     if (isApiError(error, "NOT_FOUND")) return null;
     throw error;
