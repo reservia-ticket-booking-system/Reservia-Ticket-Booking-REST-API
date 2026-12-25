@@ -79,9 +79,11 @@ async function EventResults({ filters }: { filters: EventFilters }) {
 
   return (
     <>
-      <p role="status" className="text-ink-muted">
-        {meta.total} {meta.total === 1 ? "event" : "events"} found
-      </p>
+      <div role="status">
+        <h2 className="text-ink-muted">
+          {meta.total} {meta.total === 1 ? "event" : "events"} found
+        </h2>
+      </div>
       <EventGrid events={events} />
       <Pages meta={meta} linkTo={(page) => filterLink(filters, { page })} />
     </>

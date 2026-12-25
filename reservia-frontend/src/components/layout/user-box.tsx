@@ -19,7 +19,9 @@ export async function UserBox() {
       >
         <Avatar name={user.name} />
         <span className="flex min-w-0 flex-col">
-          <span className="truncate text-label font-semibold">{user.name}</span>
+          <span className="line-clamp-2 text-label font-semibold break-words">
+            {user.name}
+          </span>
           <span className="text-label text-ink-muted">
             {roleNames[user.role]}
           </span>
