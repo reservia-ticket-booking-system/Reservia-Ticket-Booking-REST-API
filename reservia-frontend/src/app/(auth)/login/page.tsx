@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthFrame } from "@/components/account/auth-frame";
+import { GoogleLogin } from "@/components/account/google-login";
 import { LoginForm } from "@/components/account/login-form";
 import { Notice } from "@/components/ui/notice";
 import { nextPageIn, pageAfterLogin } from "@/lib/access";
@@ -33,6 +34,8 @@ async function LoginNotice({
 }
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
+  const next = nextPageIn(searchParams);
+
   return (
     <AuthFrame
       headline={
@@ -47,7 +50,8 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <Suspense>
         <LoginNotice searchParams={searchParams} />
       </Suspense>
-      <LoginForm next={nextPageIn(searchParams)} />
+      <GoogleLogin text="signin_with" next={next} />
+      <LoginForm next={next} />
     </AuthFrame>
   );
 }

@@ -2,6 +2,10 @@ export const site = "http://localhost:3101";
 export const api = "http://localhost:3102";
 export const mailPort = 3103;
 export const mailbox = "http://localhost:3104";
+export const google = "http://localhost:3105";
+export const siteWithGoogle = "http://localhost:3106";
+
+export const googleClientId = "tests.apps.googleusercontent.com";
 
 export const bkashNumber = "01700000000";
 

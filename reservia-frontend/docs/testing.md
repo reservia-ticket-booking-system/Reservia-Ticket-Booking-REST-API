@@ -45,6 +45,8 @@ before you run a single file, because the tests open the built website.
 | `localhost:3101` | The website |
 | `localhost:3102` | The backend with the database `reservia_website_test` |
 | `localhost:3103` and `3104` | A mailbox that catches every mail, so a test can read the code |
+| `localhost:3105` | A stand-in for Google that signs logins for the tests |
+| `localhost:3106` | The website again, with Google login switched on |
 
 The database `reservia_website_test` is deleted and made again at every start. Keep
 nothing in it.
@@ -54,6 +56,7 @@ nothing in it.
 | File | What |
 | --- | --- |
 | `account.spec.ts` | Register, code, login, wrong passwords, new password, log out |
+| `google.spec.ts` | New customer with Google, same account later, refused logins, Google not reachable or not set up |
 | `explore.spec.ts` | Filters in the link, event page, 404, light and dark |
 | `booking.spec.ts` | From the seat to the gate, held seats, payment twice, rejected, cancelled |
 | `organizer.spec.ts` | New event, blocked seats, sale on and off, locations |
@@ -63,6 +66,10 @@ nothing in it.
 
 Reading a code with the camera is not tested here. The tests let people in with the
 ticket number.
+
+The window where a person picks a Google account belongs to Google and is not tested
+here either. The backend checks the logins as always, only the key comes from the
+stand-in. Try the real window by hand, see [google-login.md](google-login.md).
 
 ## Write a new one
 

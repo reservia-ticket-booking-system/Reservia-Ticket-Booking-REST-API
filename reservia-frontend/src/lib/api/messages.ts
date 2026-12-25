@@ -13,6 +13,18 @@ const messages: Record<string, Message> = {
     title: "This account is switched off",
     text: "Write to us if you think this is a mistake.",
   },
+  GOOGLE_LOGIN_FAILED: {
+    title: "Google login did not work",
+    text: "Try again, or use your email and password.",
+  },
+  GOOGLE_LOGIN_OFF: {
+    title: "Google login is not ready",
+    text: "Use your email and password for now.",
+  },
+  USE_PASSWORD_LOGIN: {
+    title: "This email already has an account",
+    text: "Log in with your email and password.",
+  },
   TOO_MANY_REQUESTS: {
     title: "Too many tries",
     text: "Wait a moment, then try again.",

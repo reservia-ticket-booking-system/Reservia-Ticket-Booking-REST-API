@@ -1,7 +1,21 @@
 import { defineConfig, devices } from "@playwright/test";
-import { api, site } from "./tests/setup/settings.mjs";
+import {
+  api,
+  googleClientId,
+  site,
+  siteWithGoogle,
+} from "./tests/setup/settings.mjs";
 
 const browser = { channel: "msedge" };
+
+function website(name: string, address: string, clientId: string) {
+  return {
+    name,
+    command: `pnpm exec next start -p ${new URL(address).port}`,
+    url: `${address}/about`,
+    env: { API_URL: api, SITE_URL: address, GOOGLE_CLIENT_ID: clientId },
+  };
+}
 
 export default defineConfig({
   testDir: "tests",
@@ -35,11 +49,7 @@ export default defineConfig({
       url: `${api}/health`,
       timeout: 120_000,
     },
-    {
-      name: "website",
-      command: `pnpm exec next start -p ${new URL(site).port}`,
-      url: `${site}/about`,
-      env: { API_URL: api, SITE_URL: site },
-    },
+    website("website", site, ""),
+    website("website with Google", siteWithGoogle, googleClientId),
   ],
 });
