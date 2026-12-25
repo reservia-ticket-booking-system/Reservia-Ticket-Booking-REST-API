@@ -1,12 +1,22 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { OfflineNotice } from "@/components/states/offline-notice";
+import { darkPage, lightPage } from "@/styles/colors";
 import { fontVariables } from "@/styles/fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Reservia", template: "%s | Reservia" },
   description: "Pick a seat, pay with bKash and carry the ticket on your phone.",
+  applicationName: "Reservia",
+  appleWebApp: { title: "Reservia" },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: lightPage },
+    { media: "(prefers-color-scheme: dark)", color: darkPage },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
