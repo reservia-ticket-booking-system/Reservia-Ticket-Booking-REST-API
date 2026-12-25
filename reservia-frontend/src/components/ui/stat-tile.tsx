@@ -9,6 +9,7 @@ type StatTileProps = {
   label: string;
   value: string | number;
   note?: ReactNode;
+  className?: string;
 };
 
 export function StatTile({
@@ -17,9 +18,12 @@ export function StatTile({
   label,
   value,
   note,
+  className = "",
 }: StatTileProps) {
+  const isLong = String(value).length > 10;
+
   return (
-    <Card className="flex flex-col gap-3">
+    <Card className={`flex flex-col gap-3 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span
           aria-hidden
@@ -31,7 +35,9 @@ export function StatTile({
       </div>
       <dl className="@container flex flex-col-reverse gap-1">
         <dt className="text-label text-ink-muted">{label}</dt>
-        <dd className="text-[min(1.5rem,16cqw)] leading-8 font-bold tabular-nums">
+        <dd
+          className={`leading-8 font-bold tabular-nums ${isLong ? "text-[min(1.5rem,11cqw)]" : "text-[min(1.5rem,16cqw)]"}`}
+        >
           {value}
         </dd>
       </dl>

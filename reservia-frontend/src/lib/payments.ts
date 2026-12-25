@@ -3,6 +3,7 @@ import type { PaymentRow, PaymentStatus } from "./api/types";
 import { formatMoment, formatMoney } from "./format";
 import { paymentMethods } from "./payment-status";
 import { callAsUser } from "./session";
+import { ageOf } from "./times";
 
 export async function getPayments(query: string) {
   const { data, meta } = await callAsUser<PaymentRow[]>(`/payments?${query}`);
@@ -31,4 +32,13 @@ export async function countPayments(status: PaymentStatus) {
     `/payments?status=${status}&limit=1`,
   );
   return meta.total;
+}
+
+export async function getWaitingPayments() {
+  const count = await countPayments("pending");
+  if (count === 0) return { count, oldest: null };
+  const { data } = await callAsUser<PaymentRow[]>(
+    `/payments?status=pending&limit=1&page=${count}`,
+  );
+  return { count, oldest: data[0] ? ageOf(data[0].createdAt) : null };
 }
