@@ -53,6 +53,8 @@ export const checks = {
     value.length <= rules.descriptionLetters
       ? null
       : `Use ${rules.descriptionLetters} letters or fewer.`,
+  role: (value) =>
+    /^(customer|organizer|admin)$/.test(value) ? null : "Pick a role.",
   eventType: (value) =>
     /^(concert|movie|bus|seminar|other)$/.test(value)
       ? null

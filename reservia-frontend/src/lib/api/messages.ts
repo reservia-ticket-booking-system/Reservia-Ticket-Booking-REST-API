@@ -125,6 +125,14 @@ const messages: Record<string, Message> = {
     title: "Somebody is picking seats right now",
     text: "Take it off sale, then try again in 15 minutes.",
   },
+  USER_IN_USE: {
+    title: "This person has bookings or events",
+    text: "The role has to stay. Switch the account off instead.",
+  },
+  OWN_ACCOUNT: {
+    title: "This is your own account",
+    text: "Another admin has to change this.",
+  },
   LOCATION_EXISTS: {
     title: "This location is already there",
     text: "The same name and address exist.",
