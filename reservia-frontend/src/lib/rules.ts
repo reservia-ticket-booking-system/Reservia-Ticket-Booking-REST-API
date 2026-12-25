@@ -8,4 +8,6 @@ export const rules = {
   seatsAtOnce: 50,
   posterMegabytes: 5,
   descriptionLetters: 3000,
+  mostBlockMinutes: 525600,
+  reasonLetters: 200,
 };

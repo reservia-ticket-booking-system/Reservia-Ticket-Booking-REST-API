@@ -236,3 +236,11 @@ export type CustomerStats = {
   pending: number;
   spent: number;
 };
+
+export type IpBlock = {
+  ip: string;
+  reason: string;
+  blockedBy: "auto" | number;
+  blockedAt: string;
+  expiresAt: string | null;
+};

@@ -10,6 +10,13 @@ export function hoursUntil(iso: string) {
   return secondsUntil(iso) / 3600;
 }
 
+export function timeLeft(iso: string) {
+  const minutes = Math.max(1, Math.ceil(secondsUntil(iso) / 60));
+  if (minutes < 120) return `in ${minutes} min`;
+  const hours = Math.round(minutes / 60);
+  return hours < 48 ? `in ${hours} hours` : `in ${Math.round(hours / 24)} days`;
+}
+
 export function compareTimes(one: string, other: string) {
   return new Date(one).getTime() - new Date(other).getTime();
 }
