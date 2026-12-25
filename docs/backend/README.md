@@ -95,7 +95,8 @@ and logs a warning. Details and defaults: ADR 0004.
 - An IP that goes over the limit of the login and code routes
   `IP_BLOCK_AFTER_VIOLATIONS` times within `IP_BLOCK_WINDOW_MINUTES` is blocked for
   `IP_BLOCK_MINUTES` and gets `403` on every route. Reading pages never leads to a
-  block. `IP_ALLOWLIST` IPs are never limited or blocked.
+  block. `IP_ALLOWLIST` IPs are never limited or blocked. It takes addresses and
+  ranges, `10.0.0.1,10.244.0.0/16`.
 - Admin endpoints (Swagger tag `security`):
   `GET /security/ip-blocks`, `POST /security/ip-blocks`
   (`{ "ip": "203.0.113.7", "minutes": 60, "reason": "..." }`, leave out

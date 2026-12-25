@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Redis } from 'ioredis';
+import { BlockList, isIP } from 'node:net';
 import { REDIS_CLIENT } from '../redis/redis.constants.js';
 
 export type IpBlock = {
@@ -16,13 +17,15 @@ export type IpBlock = {
   expiresAt: string | null;
 };
 
+const family = (ip: string) => (isIP(ip) === 6 ? 'ipv6' : 'ipv4');
+
 const BLOCK_PREFIX = 'ipblock:';
 const VIOLATION_PREFIX = 'ipviolations:';
 
 @Injectable()
 export class IpBlockService {
   private readonly logger = new Logger('IpBlockService');
-  private readonly allowlist: Set<string>;
+  private readonly allowlist = new BlockList();
   private readonly autoBlockAfter: number;
   private readonly autoBlockMinutes: number;
   private readonly violationWindowSeconds: number;
@@ -32,12 +35,13 @@ export class IpBlockService {
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
     config: ConfigService,
   ) {
-    this.allowlist = new Set(
-      (config.get<string>('IP_ALLOWLIST') ?? '')
-        .split(',')
-        .map((ip) => ip.trim())
-        .filter(Boolean),
-    );
+    const allowed = (config.get<string>('IP_ALLOWLIST') ?? '')
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+    for (const entry of allowed) {
+      this.allow(entry);
+    }
     this.autoBlockAfter = Number(config.get('IP_BLOCK_AFTER_VIOLATIONS') ?? 5);
     this.autoBlockMinutes = Number(config.get('IP_BLOCK_MINUTES') ?? 15);
     this.violationWindowSeconds =
@@ -46,7 +50,24 @@ export class IpBlockService {
   }
 
   isAllowlisted(ip: string): boolean {
-    return this.allowlist.has(ip);
+    return isIP(ip) !== 0 && this.allowlist.check(ip, family(ip));
+  }
+
+  private allow(entry: string): void {
+    const [ip, bits, ...rest] = entry.split('/');
+    const most = isIP(ip) === 6 ? 128 : 32;
+    if (
+      isIP(ip) === 0 ||
+      rest.length > 0 ||
+      (bits !== undefined && !(/^\d{1,3}$/.test(bits) && Number(bits) <= most))
+    ) {
+      throw new Error(`IP_ALLOWLIST has a wrong address: ${entry}`);
+    }
+    if (bits === undefined) {
+      this.allowlist.addAddress(ip, family(ip));
+    } else {
+      this.allowlist.addSubnet(ip, Number(bits), family(ip));
+    }
   }
 
   async getBlock(ip: string): Promise<IpBlock | null> {

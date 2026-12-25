@@ -6,6 +6,14 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Kubernetes
+
+- `kubectl apply -k k8s` runs the whole project on a local cluster, with two copies
+  of the API. How to start and update is in [KUBERNETES.md](KUBERNETES.md), the
+  reasons are in ADR 0012.
+- `IP_ALLOWLIST` also takes ranges such as `10.244.0.0/16`. A wrong entry stops the
+  API at the start.
+
 ### Small gaps in the backend
 
 - `PATCH /seats` blocks, opens or marks many seats of an event at once.

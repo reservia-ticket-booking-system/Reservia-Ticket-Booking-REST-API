@@ -75,6 +75,28 @@ describe('IpBlockService', () => {
     expect(block?.expiresAt).not.toBeNull();
   });
 
+  it('takes single addresses and ranges in the allowlist', () => {
+    const { service } = makeService({
+      IP_ALLOWLIST: '10.0.0.1, 10.244.0.0/16,fd00::/8',
+    });
+    const allowed = ['10.0.0.1', '10.244.7.9', 'fd00::5'];
+    const others = ['10.0.0.2', '10.245.0.1', 'fe80::1', '1.2.3.4', 'unknown'];
+    expect(allowed.every((ip) => service.isAllowlisted(ip))).toBe(true);
+    expect(others.some((ip) => service.isAllowlisted(ip))).toBe(false);
+  });
+
+  it('does not start with a wrong address in the allowlist', () => {
+    for (const wrong of [
+      'website',
+      '10.0.0.0/33',
+      '10.0.0.0/',
+      '10.0.0/8',
+      '10.0.0.0/8/8',
+    ]) {
+      expect(() => makeService({ IP_ALLOWLIST: wrong })).toThrow(wrong);
+    }
+  });
+
   it('never blocks an allowlisted IP', async () => {
     const { service } = makeService();
     for (let i = 0; i < 5; i++) await service.recordViolation('10.0.0.1');
