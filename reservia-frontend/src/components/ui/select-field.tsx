@@ -1,10 +1,14 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, OctagonX } from "lucide-react";
 import { useId, type ComponentProps } from "react";
 
-type SelectFieldProps = ComponentProps<"select"> & { label: string };
+type SelectFieldProps = ComponentProps<"select"> & {
+  label: string;
+  error?: string;
+};
 
 export function SelectField({
   label,
+  error,
   className = "",
   children,
   ...props
@@ -19,7 +23,9 @@ export function SelectField({
       <div className="relative">
         <select
           id={id}
-          className="h-13 w-full cursor-pointer appearance-none rounded-control border border-line-strong bg-surface pr-11 pl-4 text-base text-ink"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-message` : undefined}
+          className="h-13 w-full cursor-pointer appearance-none truncate rounded-control border border-line-strong bg-surface pr-11 pl-4 text-base text-ink disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger"
           {...props}
         >
           {children}
@@ -30,6 +36,15 @@ export function SelectField({
           className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2"
         />
       </div>
+      {error && (
+        <p
+          id={`${id}-message`}
+          className="flex items-start gap-1.5 text-label text-danger"
+        >
+          <OctagonX size={16} aria-hidden className="mt-0.5 shrink-0" />
+          {error}
+        </p>
+      )}
     </div>
   );
 }

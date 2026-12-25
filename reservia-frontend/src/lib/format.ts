@@ -77,6 +77,28 @@ export function formatMoment(iso: string) {
   return `${dayFormat.format(date)} · ${timeFormat.format(date)}`;
 }
 
+export function formatDay(iso: string) {
+  return dayFormat.format(new Date(iso));
+}
+
+export function formatHour(hour: number) {
+  return `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}`;
+}
+
+const inputFormat = new Intl.DateTimeFormat("sv-SE", {
+  dateStyle: "short",
+  timeStyle: "short",
+  timeZone,
+});
+
+export function toInputTime(iso: string) {
+  return inputFormat.format(new Date(iso)).replace(" ", "T");
+}
+
+export function fromInputTime(value: string) {
+  return `${value}:00+06:00`;
+}
+
 export function formatClock(seconds: number) {
   const pad = (value: number) => String(value).padStart(2, "0");
   const hours = Math.floor(seconds / 3600);

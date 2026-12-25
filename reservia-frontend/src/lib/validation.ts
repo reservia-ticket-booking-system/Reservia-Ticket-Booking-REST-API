@@ -1,3 +1,5 @@
+import { rules } from "./rules";
+
 export const passwordRules = [
   { label: "8 to 20 characters", test: (value: string) => /^.{8,20}$/.test(value) },
   { label: "A small letter", test: (value: string) => /[a-z]/.test(value) },
@@ -11,11 +13,22 @@ export const passwordRules = [
 
 type Check = (value: string) => string | null;
 
-export const checks = {
-  name: (value) =>
-    value.length >= 3 && value.length <= 100
+function length(least: number, most: number, what: string): Check {
+  return (value) =>
+    value.length >= least && value.length <= most
       ? null
-      : "Write a name with 3 to 100 letters.",
+      : `Write ${what} with ${least} to ${most} letters.`;
+}
+
+function wholeNumber(most: number): Check {
+  return (value) =>
+    /^\d{1,6}$/.test(value) && Number(value) >= 1 && Number(value) <= most
+      ? null
+      : `Write a number from 1 to ${most}.`;
+}
+
+export const checks = {
+  name: length(3, 100, "a name"),
   email: (value) =>
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 150
       ? null
@@ -33,6 +46,31 @@ export const checks = {
   code: (value) => (/^\d{6}$/.test(value) ? null : "Type all 6 digits."),
   transactionId: (value) =>
     /^[A-Z0-9]{8,12}$/.test(value) ? null : "8 to 12 letters and numbers.",
+  title: length(3, 150, "a name"),
+  city: length(2, 100, "a city"),
+  address: (value) => (value ? null : "Address is missing."),
+  description: (value) =>
+    value.length <= rules.descriptionLetters
+      ? null
+      : `Use ${rules.descriptionLetters} letters or fewer.`,
+  eventType: (value) =>
+    /^(concert|movie|bus|seminar|other)$/.test(value)
+      ? null
+      : "Pick what it is.",
+  location: (value) =>
+    /^[1-9]\d{0,8}$/.test(value) ? null : "Pick a location.",
+  moment: (value) =>
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)
+      ? null
+      : "Pick a date and a time.",
+  seats: wholeNumber(rules.mostSeats),
+  seatsInRow: wholeNumber(rules.mostSeatsInRow),
+  price: (value) =>
+    /^\d{1,7}(\.\d{1,2})?$/.test(value)
+      ? null
+      : "Write a price in taka. 0 is free.",
+  row: (value) =>
+    /^[A-Z]{1,2}$/.test(value) ? null : "One or two letters, like A or AB.",
 } satisfies Record<string, Check> as Record<string, Check>;
 
 export function checkForm(

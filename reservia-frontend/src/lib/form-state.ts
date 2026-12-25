@@ -1,8 +1,15 @@
 import { ApiError } from "./api/client";
 import { messageFor } from "./api/messages";
 
+export type Problem = {
+  code: string;
+  title: string;
+  text: string;
+  seconds?: number | null;
+};
+
 export type FormState = {
-  error?: { code: string; title: string; text: string; seconds: number | null };
+  error?: Problem;
   fields?: Record<string, string>;
   values?: Record<string, string>;
   saved?: string;
@@ -37,4 +44,9 @@ export function failedForm(
       seconds: error.retryAfter,
     },
   };
+}
+
+export function problemOf(error: unknown): Problem {
+  const { error: found } = failedForm(error);
+  return found ?? { code: "INVALID_VALUES", ...messageFor("INVALID_VALUES") };
 }

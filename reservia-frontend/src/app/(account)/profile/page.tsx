@@ -1,24 +1,23 @@
 import { LogOut } from "lucide-react";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PasswordForm } from "@/components/account/password-form";
 import { ProfileForm } from "@/components/account/profile-form";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { SafeArea } from "@/components/states/safe-area";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { PageTitle } from "@/components/ui/page-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { logout, logoutEverywhere } from "@/lib/actions/auth";
-import { getCurrentUser } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 import { roleNames } from "@/lib/user";
 
 export const metadata: Metadata = { title: "Profile" };
 
 async function Details() {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login?reason=ended");
+  const user = await requireUser();
 
   return (
     <Card className="flex flex-col gap-6">
@@ -41,9 +40,11 @@ export default function ProfilePage() {
     <div className="flex flex-col gap-6">
       <PageTitle text="Your details, password and devices.">Profile</PageTitle>
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-        <Suspense fallback={<Skeleton className="h-120 rounded-card" />}>
-          <Details />
-        </Suspense>
+        <SafeArea title="We could not load your details">
+          <Suspense fallback={<Skeleton className="h-120 rounded-card" />}>
+            <Details />
+          </Suspense>
+        </SafeArea>
         <div className="flex flex-col gap-6">
           <Card className="flex flex-col gap-5">
             <h2 className="text-card font-semibold">Change password</h2>

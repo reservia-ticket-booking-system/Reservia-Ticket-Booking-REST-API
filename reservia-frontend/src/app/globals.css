@@ -74,6 +74,7 @@
   --animate-seat-pop: seat-pop 280ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
   --animate-seat-shake: seat-shake 280ms ease-in-out;
   --animate-map-in: map-in 700ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-grow-up: grow-up 700ms cubic-bezier(0.2, 0.9, 0.3, 1);
   --animate-float: float 5s ease-in-out infinite;
 
   @keyframes fade-in {
@@ -120,6 +121,12 @@
     from {
       opacity: 0;
       transform: perspective(1100px) rotateX(62deg) translateY(40px);
+    }
+  }
+
+  @keyframes grow-up {
+    from {
+      transform: scaleY(0);
     }
   }
 

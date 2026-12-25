@@ -12,6 +12,10 @@ export const bookingStatuses: Record<
   expired: { tone: "neutral", name: "Expired" },
 };
 
+export const staffNames: Partial<Record<BookingStatus, string>> = {
+  pending: "Not paid yet",
+};
+
 export const ticketStatuses: Record<
   TicketStatus,
   { tone: Tone; name: string }

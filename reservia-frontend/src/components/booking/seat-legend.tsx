@@ -13,7 +13,7 @@ const meanings: {
   { label: "Wheelchair", availability: "Available", isAccessible: true },
 ];
 
-export function SeatLegend() {
+export function SeatLegend({ mine }: { mine: string }) {
   return (
     <ul
       aria-label="What the seats mean"
@@ -22,7 +22,7 @@ export function SeatLegend() {
       {meanings.map(({ label, ...look }) => (
         <li key={label} className="flex items-center gap-2">
           <SeatLook {...look} className="size-5.5" />
-          {label}
+          {label === "Held by you" ? mine : label}
         </li>
       ))}
     </ul>

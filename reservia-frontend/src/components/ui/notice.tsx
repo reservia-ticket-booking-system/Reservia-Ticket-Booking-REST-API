@@ -1,16 +1,25 @@
-import type { ReactNode } from "react";
+import type { LucideProps } from "lucide-react";
+import type { ComponentType, ReactNode } from "react";
 import { toneIcons, toneSoft, toneText, type Tone } from "./tone";
 
 type NoticeProps = {
   tone: Tone;
   title: string;
+  icon?: ComponentType<LucideProps>;
   children?: ReactNode;
   action?: ReactNode;
   urgent?: boolean;
 };
 
-export function Notice({ tone, title, children, action, urgent }: NoticeProps) {
-  const Icon = toneIcons[tone];
+export function Notice({
+  tone,
+  title,
+  icon,
+  children,
+  action,
+  urgent,
+}: NoticeProps) {
+  const Icon = icon ?? toneIcons[tone];
 
   return (
     <div

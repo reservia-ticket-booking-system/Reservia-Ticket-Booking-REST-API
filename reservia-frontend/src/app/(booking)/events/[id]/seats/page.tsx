@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SeatPicker } from "@/components/booking/seat-picker";
+import { eventTypes } from "@/components/events/event-types";
 import { BookingSkeleton } from "@/components/states/booking-skeleton";
 import { StateTile } from "@/components/states/state-tile";
 import { BackLink } from "@/components/ui/back-link";
 import { buttonStyles } from "@/components/ui/button-styles";
-import type { EventType, Hold, SeatMap } from "@/lib/api/types";
+import type { Hold, SeatMap } from "@/lib/api/types";
 import { getEvent } from "@/lib/events";
 import { formatDateTime } from "@/lib/format";
 import { callAsUser, requireRole } from "@/lib/session";
@@ -16,14 +17,6 @@ import { hasPassed } from "@/lib/times";
 type SeatsPageProps = PageProps<"/events/[id]/seats">;
 
 export const metadata: Metadata = { title: "Choose your seats" };
-
-const fronts: Record<EventType, string> = {
-  concert: "Stage",
-  movie: "Screen",
-  bus: "Front",
-  seminar: "Stage",
-  other: "Front",
-};
 
 async function Seats({ params }: SeatsPageProps) {
   const { id } = await params;
@@ -58,7 +51,7 @@ async function Seats({ params }: SeatsPageProps) {
       <SeatPicker
         eventId={event.id}
         subtitle={`${event.name} · ${formatDateTime(event.startsAt)}`}
-        front={fronts[event.type]}
+        front={eventTypes[event.type].front}
         price={map.resource.pricePerTicket}
         seats={map.seats}
         holds={holds.filter((hold) => hold.seat.resource.id === event.id)}

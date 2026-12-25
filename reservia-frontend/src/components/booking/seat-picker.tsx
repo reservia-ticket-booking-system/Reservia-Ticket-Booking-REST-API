@@ -14,11 +14,11 @@ import {
   holdSeat,
   releaseSeat,
   startBooking,
-  type Problem,
   type SeatAnswer,
 } from "@/lib/actions/booking";
 import { messageFor } from "@/lib/api/messages";
 import type { Hold, MapSeat } from "@/lib/api/types";
+import type { Problem } from "@/lib/form-state";
 import { formatList } from "@/lib/format";
 import {
   firstToEnd,

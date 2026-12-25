@@ -17,6 +17,7 @@ const nextConfig: NextConfig = {
   agentRules: false,
   experimental: {
     agentFeedback: true,
+    serverActions: { bodySizeLimit: "6mb" },
   },
   cacheComponents: true,
   partialPrefetching: true,

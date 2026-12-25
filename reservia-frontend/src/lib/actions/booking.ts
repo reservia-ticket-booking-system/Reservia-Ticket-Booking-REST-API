@@ -3,21 +3,18 @@
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { isApiError } from "@/lib/api/client";
-import { messageFor } from "@/lib/api/messages";
 import type { Booking, Hold } from "@/lib/api/types";
 import { eventsTag } from "@/lib/events";
-import { failedForm, type FormState } from "@/lib/form-state";
+import {
+  failedForm,
+  problemOf,
+  type FormState,
+  type Problem,
+} from "@/lib/form-state";
 import { callAsUser } from "@/lib/session";
 import { checkForm } from "@/lib/validation";
 
-export type Problem = { code: string; title: string; text: string };
-
 export type SeatAnswer = { hold?: Hold; problem?: Problem };
-
-function problemOf(error: unknown): Problem {
-  const { error: found } = failedForm(error);
-  return found ?? { code: "INVALID_VALUES", ...messageFor("INVALID_VALUES") };
-}
 
 export async function holdSeat(seatId: number): Promise<SeatAnswer> {
   try {
