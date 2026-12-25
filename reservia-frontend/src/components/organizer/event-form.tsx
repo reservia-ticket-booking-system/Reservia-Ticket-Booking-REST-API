@@ -35,6 +35,7 @@ type EventFormProps = {
   locations: Place[];
   isLocked?: boolean;
   startLocation?: string;
+  hasOwnLocations?: boolean;
 };
 
 export function EventForm({
@@ -42,6 +43,7 @@ export function EventForm({
   locations,
   isLocked = false,
   startLocation = "",
+  hasOwnLocations = true,
 }: EventFormProps) {
   const [type, setType] = useState<EventType>(event?.type ?? "concert");
   const [hall, setHall] = useState({ capacity: "", seatsPerRow: "10" });
@@ -161,12 +163,14 @@ export function EventForm({
                 </option>
               ))}
             </SelectField>
-            <Link
-              href="/organizer/locations"
-              className="-mt-2 self-start text-label font-semibold text-brand-ink underline underline-offset-4"
-            >
-              Add or change locations
-            </Link>
+            {hasOwnLocations && (
+              <Link
+                href="/organizer/locations"
+                className="-mt-2 self-start text-label font-semibold text-brand-ink underline underline-offset-4"
+              >
+                Add or change locations
+              </Link>
+            )}
             <div className="grid gap-5 sm:grid-cols-2">
               <TextField
                 label="Starts"

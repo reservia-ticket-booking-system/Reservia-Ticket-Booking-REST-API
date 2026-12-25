@@ -10,7 +10,7 @@ import { BackLink } from "@/components/ui/back-link";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Notice } from "@/components/ui/notice";
 import type { SeatMap } from "@/lib/api/types";
-import { getMyEvent, getSoldTickets } from "@/lib/own-events";
+import { getEditableEvent, getSoldTickets } from "@/lib/own-events";
 import { callAsUser, requireRole } from "@/lib/session";
 
 type SeatSetupPageProps = PageProps<"/organizer/events/[id]/seats">;
@@ -21,7 +21,7 @@ async function Setup({ params, searchParams }: SeatSetupPageProps) {
   const { id } = await params;
   const isNew = (await searchParams).new === "1";
   await requireRole("organizer");
-  const event = await getMyEvent(id);
+  const event = await getEditableEvent(id);
   if (!event) notFound();
 
   const [{ data: map }, sold] = await Promise.all([

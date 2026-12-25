@@ -8,7 +8,7 @@ import type { EventDetails } from "@/lib/api/types";
 import { eventsTag } from "@/lib/events";
 import { failedForm, type FormState } from "@/lib/form-state";
 import { fromInputTime, toInputTime } from "@/lib/format";
-import { getMyEvent } from "@/lib/own-events";
+import { getEditableEvent } from "@/lib/own-events";
 import { rules } from "@/lib/rules";
 import { callAsUser } from "@/lib/session";
 import { checkForm } from "@/lib/validation";
@@ -138,7 +138,7 @@ export async function changeEvent(
   _state: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const event = await getMyEvent(eventId);
+  const event = await getEditableEvent(eventId);
   if (!event) {
     return { error: { code: "NOT_FOUND", ...messageFor("NOT_FOUND") } };
   }
