@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { AuthFrame } from "@/components/account/auth-frame";
 import { LoginForm } from "@/components/account/login-form";
 import { Notice } from "@/components/ui/notice";
-import { isInnerPath, pageAfterLogin } from "@/lib/access";
+import { nextPageIn, pageAfterLogin } from "@/lib/access";
 import { getCurrentUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Log in" };
@@ -15,7 +15,7 @@ const reasons = {
   everywhere: { tone: "success", title: "Logged out on every device", text: "" },
 } as const;
 
-async function LoginArea({
+async function LoginNotice({
   searchParams,
 }: Pick<PageProps<"/login">, "searchParams">) {
   const { next, reason } = await searchParams;
@@ -23,16 +23,12 @@ async function LoginArea({
   if (user) redirect(pageAfterLogin(user.role, next));
 
   const message = reasons[reason as keyof typeof reasons];
+  if (!message) return null;
 
   return (
-    <>
-      {message && (
-        <Notice tone={message.tone} title={message.title}>
-          {message.text}
-        </Notice>
-      )}
-      <LoginForm next={isInnerPath(next) ? next : undefined} />
-    </>
+    <Notice tone={message.tone} title={message.title}>
+      {message.text}
+    </Notice>
   );
 }
 
@@ -48,9 +44,10 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       title="Log in"
       text="Welcome back."
     >
-      <Suspense fallback={<LoginForm />}>
-        <LoginArea searchParams={searchParams} />
+      <Suspense>
+        <LoginNotice searchParams={searchParams} />
       </Suspense>
+      <LoginForm next={nextPageIn(searchParams)} />
     </AuthFrame>
   );
 }

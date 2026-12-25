@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { AuthFrame } from "@/components/account/auth-frame";
 import { VerifyForm } from "@/components/account/verify-form";
 import { Skeleton } from "@/components/ui/skeleton";
-import { isInnerPath } from "@/lib/access";
+import { nextPageIn } from "@/lib/access";
 import { waitingEmail } from "@/lib/waiting-email";
 
 export const metadata: Metadata = { title: "Type the code" };
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Type the code" };
 async function VerifyArea({
   searchParams,
 }: Pick<PageProps<"/verify">, "searchParams">) {
-  const { next } = await searchParams;
+  const next = await nextPageIn(searchParams);
   const email = await waitingEmail();
   if (!email) redirect("/login");
 
@@ -21,7 +21,7 @@ async function VerifyArea({
       <p className="-mt-4 text-ink-muted">
         We sent 6 digits to <span className="break-all text-ink">{email}</span>.
       </p>
-      <VerifyForm next={isInnerPath(next) ? next : undefined} />
+      <VerifyForm next={next} />
     </>
   );
 }

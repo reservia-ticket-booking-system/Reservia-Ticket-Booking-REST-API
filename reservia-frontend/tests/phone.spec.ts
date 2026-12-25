@@ -1,0 +1,83 @@
+import { makeEvent } from "./support/api";
+import { logIn, seat } from "./support/pages";
+import { expect, test } from "./support/test";
+import { admin, organizer } from "./setup/settings.mjs";
+
+test("the menu opens, closes and gives the focus back", async ({ page }) => {
+  await page.goto("/");
+  const opener = page.getByRole("button", { name: "Open menu" });
+  const menu = page.getByRole("dialog", { name: "Menu" });
+
+  await opener.tap();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(opener).toBeFocused();
+
+  await opener.tap();
+  await menu.getByRole("switch", { name: "Dark mode" }).tap();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await menu.getByRole("link", { name: "Explore" }).tap();
+  await expect(page).toHaveURL("/events");
+  await expect(menu).toBeHidden();
+});
+
+test("an admin finds the other pages under More", async ({ page }) => {
+  await logIn(page, admin);
+  await page.getByRole("button", { name: "More" }).tap();
+  await page
+    .getByRole("dialog", { name: "Menu" })
+    .getByRole("link", { name: "Audit log" })
+    .tap();
+  await expect(page).toHaveURL("/admin/audit");
+});
+
+test("a seat is picked with a finger", async ({ page, customer }) => {
+  const event = await makeEvent();
+  await logIn(page, customer, `/events/${event.id}/seats`);
+  await expect(page.getByText("Live", { exact: true })).toBeVisible();
+  await expect(async () => {
+    await seat(page, "A3").tap();
+    await expect(seat(page, "A3")).toHaveAccessibleName(/Held by you/, {
+      timeout: 1500,
+    });
+  }).toPass();
+  await page.getByRole("button", { name: "Continue" }).tap();
+  await expect(page.getByRole("heading", { name: "Pay with bKash" })).toBeVisible();
+});
+
+test("no page scrolls sideways on a small phone", async ({
+  page,
+  openAs,
+  customer,
+}) => {
+  const small = { width: 360, height: 740 };
+  const visits = [
+    { page, paths: ["/", "/events", "/events/1", "/login", "/register", "/faq"] },
+    {
+      page: await openAs(customer),
+      paths: ["/home", "/bookings", "/tickets", "/profile", "/events/1/seats"],
+    },
+    {
+      page: await openAs(organizer),
+      paths: ["/organizer", "/organizer/events", "/organizer/scan"],
+    },
+    {
+      page: await openAs(admin),
+      paths: ["/admin", "/admin/users", "/admin/payments", "/admin/audit"],
+    },
+  ];
+  await Promise.all(
+    visits.map(async ({ page: view, paths }) => {
+      await view.setViewportSize(small);
+      for (const path of paths) {
+        await view.goto(path);
+        await expect(view.getByRole("heading", { level: 1 })).toBeVisible();
+        const extra = await view.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        );
+        expect(extra, path).toBeLessThanOrEqual(0);
+      }
+    }),
+  );
+});

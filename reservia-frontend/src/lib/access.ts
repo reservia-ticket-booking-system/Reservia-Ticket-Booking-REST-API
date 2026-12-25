@@ -23,12 +23,25 @@ export function mayOpen(role: Role, pathname: string) {
   return needed === null || needed === "any" || needed === role;
 }
 
+const site = "http://reservia.local";
+
 export function isInnerPath(path: unknown): path is string {
-  return typeof path === "string" && /^\/(?![/\\])/.test(path);
+  return (
+    typeof path === "string" &&
+    URL.canParse(path, site) &&
+    new URL(path, site).href === site + path
+  );
+}
+
+export async function nextPageIn(
+  searchParams: Promise<{ next?: string | string[] }>,
+) {
+  const { next } = await searchParams;
+  return isInnerPath(next) ? next : undefined;
 }
 
 export function pageAfterLogin(role: Role, next: unknown) {
   if (!isInnerPath(next)) return homeOf[role];
-  const { pathname } = new URL(next, "http://reservia.local");
+  const { pathname } = new URL(next, site);
   return mayOpen(role, pathname) ? next : homeOf[role];
 }

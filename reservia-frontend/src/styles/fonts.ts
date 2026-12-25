@@ -4,6 +4,7 @@ import {
   JetBrains_Mono,
   Noto_Sans_Bengali,
 } from "next/font/google";
+import localFont from "next/font/local";
 
 const bricolage = Bricolage_Grotesque({
   variable: "--font-bricolage",
@@ -27,4 +28,15 @@ const bengali = Noto_Sans_Bengali({
   preload: false,
 });
 
-export const fontVariables = `${bricolage.variable} ${inter.variable} ${jetbrains.variable} ${bengali.variable}`;
+const taka = localFont({
+  variable: "--font-taka",
+  src: "./taka.woff2",
+  weight: "100 900",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+09F3" }],
+});
+
+export const fontVariables = [bricolage, inter, jetbrains, taka, bengali]
+  .map((font) => font.variable)
+  .join(" ");

@@ -7,11 +7,10 @@ import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { register } from "@/lib/actions/auth";
 import { NewPasswordField } from "./new-password-field";
-import { TextLink } from "./text-link";
+import { NextPageField, NextPageLink, type NextPage } from "./next-page";
 
-export function RegisterForm({ next }: { next?: string }) {
+export function RegisterForm({ next }: { next: NextPage }) {
   const { state, formAction, formRef, isPending } = useFormAction(register);
-  const query = next ? `?next=${encodeURIComponent(next)}` : "";
 
   return (
     <form
@@ -21,7 +20,7 @@ export function RegisterForm({ next }: { next?: string }) {
       className="flex flex-col gap-5"
     >
       <FormError error={state.error} />
-      <input type="hidden" name="next" value={next ?? ""} />
+      <NextPageField next={next} />
       <TextField
         label="Full name"
         name="name"
@@ -59,7 +58,9 @@ export function RegisterForm({ next }: { next?: string }) {
       <Button type="submit" size="large" loading={isPending}>
         Create account
       </Button>
-      <TextLink href={`/login${query}`}>Already have an account? Log in</TextLink>
+      <NextPageLink href="/login" next={next}>
+        Already have an account? Log in
+      </NextPageLink>
     </form>
   );
 }
