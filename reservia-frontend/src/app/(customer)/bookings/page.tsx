@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BookingBadge } from "@/components/booking/status-badge";
+import { NewDateBadge } from "@/components/events/event-news";
 import { TypeMark } from "@/components/events/type-mark";
 import { ListSkeleton } from "@/components/states/event-skeletons";
 import { SafeArea } from "@/components/states/safe-area";
@@ -15,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatTile } from "@/components/ui/stat-tile";
 import { toneIcons } from "@/components/ui/tone";
 import type { Booking, BookingStatus } from "@/lib/api/types";
+import { wasMoved } from "@/lib/booking-rules";
 import { bookingStatuses } from "@/lib/booking-status";
 import { getMyBookings, getMyStats } from "@/lib/bookings";
 import { formatDateTime, formatMoney } from "@/lib/format";
@@ -87,6 +89,7 @@ function BookingRow({ booking }: { booking: Booking }) {
           · {formatMoney(booking.totalAmount)}
         </p>
       </div>
+      {wasMoved(booking) && booking.status === "confirmed" && <NewDateBadge />}
       <BookingBadge status={booking.status} />
     </li>
   );

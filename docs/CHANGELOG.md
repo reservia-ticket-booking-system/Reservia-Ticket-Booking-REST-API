@@ -13,6 +13,15 @@ Newest changes go under **Unreleased** until a release is tagged.
 - An organizer can cancel the own event while nobody has booked. With bookings the
   organizer postpones it or sends a cancel request to the admin.
 - A postponed event keeps its tickets, and customers may cancel until the new start.
+- Website: “Edit” of an event has a panel to move it, cancel it or ask the admin. The
+  admin sees open requests on the dashboard and answers them there. Customers see the
+  new date or the reason on the event, the booking and the ticket.
+- The date turns like a calendar page and a cancelled ticket tears apart. Both are
+  plain CSS, and both stand still when the device asks for less motion.
+- Whoever sent money before the event was cancelled can still report the transaction
+  ID and gets it back.
+- Fixed on the way: whoever logged in before the page was ready landed on the start page
+  and not on the page they came from.
 - New columns in `resources`: run the migrations. The routes are in
   [backend/README.md](backend/README.md), the reasons are in ADR 0014.
 

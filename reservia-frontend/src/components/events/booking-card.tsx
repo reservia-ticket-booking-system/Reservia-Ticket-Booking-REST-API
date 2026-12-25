@@ -11,6 +11,14 @@ import { hasPassed } from "@/lib/times";
 type Sale = { tone: Tone; name: string; text: string; button: string };
 
 function saleOf(event: EventDetails): Sale {
+  if (event.cancelledAt) {
+    return {
+      tone: "neutral",
+      name: "Cancelled",
+      text: "The event does not take place. Look for another one.",
+      button: "Cancelled",
+    };
+  }
   if (hasPassed(event.startsAt)) {
     return {
       tone: "neutral",

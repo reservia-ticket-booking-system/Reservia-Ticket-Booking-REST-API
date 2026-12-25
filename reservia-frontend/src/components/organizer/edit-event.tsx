@@ -4,15 +4,19 @@ import { notFound } from "next/navigation";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
 import { Notice } from "@/components/ui/notice";
+import { PageTitle } from "@/components/ui/page-title";
 import { getPlaces } from "@/lib/events";
 import {
+  countLiveBookings,
+  getCancelRequest,
   getEditableEvent,
   getMyLocations,
-  hasBookings,
 } from "@/lib/own-events";
 import type { SearchParams } from "@/lib/event-filters";
 import { requireRole } from "@/lib/session";
+import { hasPassed } from "@/lib/times";
 import { EventForm } from "./event-form";
+import { EventPlans } from "./event-plans";
 import { OnSaleSwitch } from "./on-sale-switch";
 
 type EditEventProps = {
@@ -38,9 +42,12 @@ export async function EditEvent({
   const event = await getEditableEvent(id);
   if (!event) notFound();
 
-  const [locations, isLocked] = await Promise.all([
+  const isAdmin = role === "admin";
+  const isCancelled = event.cancelledAt !== null;
+  const [locations, bookings, request] = await Promise.all([
     getOpenLocations(role),
-    hasBookings(event.id),
+    countLiveBookings(event.id),
+    isCancelled ? null : getCancelRequest(event, isAdmin),
   ]);
   const others = locations.filter((place) => place.id !== event.location.id);
 
@@ -51,14 +58,17 @@ export async function EditEvent({
           Choose the picture again and press Save.
         </Notice>
       )}
+      {isCancelled && <PageTitle>{event.name}</PageTitle>}
       <Card className="flex flex-wrap items-center gap-x-6 gap-y-3 py-3!">
-        <OnSaleSwitch
-          eventId={event.id}
-          name={event.name}
-          isOnSale={event.isAvailable}
-          showLabel
-        />
-        {role === "organizer" ? (
+        {!isCancelled && !request && (
+          <OnSaleSwitch
+            eventId={event.id}
+            name={event.name}
+            isOnSale={event.isAvailable}
+            showLabel
+          />
+        )}
+        {role === "organizer" && !isCancelled ? (
           <Link
             href={`/organizer/events/${event.id}/seats`}
             className={buttonStyles("secondary")}
@@ -68,7 +78,7 @@ export async function EditEvent({
           </Link>
         ) : (
           <Link
-            href={`/admin/bookings?event=${event.id}`}
+            href={`/${role}/bookings?event=${event.id}`}
             className={buttonStyles("secondary")}
           >
             <Ticket size={20} aria-hidden />
@@ -86,13 +96,24 @@ export async function EditEvent({
           <p className="text-label text-ink-muted">By {event.organizer.name}</p>
         )}
       </Card>
-      <EventForm
-        key={event.id}
+      <EventPlans
         event={event}
-        locations={[event.location, ...others]}
-        isLocked={isLocked}
-        hasOwnLocations={role === "organizer"}
+        isAdmin={isAdmin}
+        organizer={event.organizer.name}
+        bookings={bookings}
+        request={request}
+        hasStarted={hasPassed(event.startsAt)}
+        isOver={hasPassed(event.endsAt)}
       />
+      {!isCancelled && (
+        <EventForm
+          key={`${event.id} ${event.postponedAt}`}
+          event={event}
+          locations={[event.location, ...others]}
+          isLocked={bookings > 0}
+          hasOwnLocations={role === "organizer"}
+        />
+      )}
     </>
   );
 }

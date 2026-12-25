@@ -30,7 +30,13 @@ async function Seats({ params }: SeatsPageProps) {
       <StateTile
         heading="h1"
         tone="neutral"
-        title={hasStarted ? "The event has started" : "Not on sale"}
+        title={
+          event.cancelledAt
+            ? "This event is cancelled"
+            : hasStarted
+              ? "The event has started"
+              : "Not on sale"
+        }
         text="Seats cannot be booked now."
       >
         <Link href="/events" className={buttonStyles()}>

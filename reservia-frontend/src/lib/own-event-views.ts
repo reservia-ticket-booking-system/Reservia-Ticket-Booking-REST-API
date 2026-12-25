@@ -7,6 +7,7 @@ export const views = {
   past: { name: "Past", query: "time=past" },
   open: { name: "On sale", query: "time=upcoming&isAvailable=true" },
   closed: { name: "Not on sale", query: "isAvailable=false" },
+  asked: { name: "Asked to cancel", query: "cancelRequested=true" },
 };
 
 export type View = keyof typeof views;
@@ -33,9 +34,16 @@ export function linkWith(
   return query.size > 0 ? `${path}?${query}` : path;
 }
 
-type Sale = Pick<EventRow, "startsAt" | "isAvailable"> & { free: number };
+type Sale = Pick<EventRow, "startsAt" | "isAvailable"> &
+  Partial<Pick<EventRow, "cancelledAt" | "cancelRequestedAt">> & {
+    free: number;
+  };
 
-export function saleState({ startsAt, isAvailable, free }: Sale) {
+export function saleState({ startsAt, isAvailable, free, ...event }: Sale) {
+  if (event.cancelledAt) return { tone: "danger", name: "Cancelled" } as const;
+  if (event.cancelRequestedAt) {
+    return { tone: "warning", name: "Asked to cancel" } as const;
+  }
   if (hasPassed(startsAt)) return { tone: "neutral", name: "Started" } as const;
   if (!isAvailable) return { tone: "neutral", name: "Not on sale" } as const;
   if (free <= 0) return { tone: "danger", name: "Sold out" } as const;

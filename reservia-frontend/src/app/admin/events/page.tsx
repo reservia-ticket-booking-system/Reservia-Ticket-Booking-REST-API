@@ -48,8 +48,8 @@ const heads = [
 ];
 
 function EventLine({ event, sold }: { event: EventRow; sold?: number }) {
-  const { id, name, startsAt, isAvailable, availableSeats } = event;
-  const state = saleState({ startsAt, isAvailable, free: availableSeats });
+  const { id, name, startsAt, availableSeats } = event;
+  const state = saleState({ ...event, free: availableSeats });
   const actions = [
     { label: "See the page", href: `/events/${id}`, icon: Eye },
     { label: "Edit", href: `${path}/${id}`, icon: Pencil },
@@ -62,6 +62,11 @@ function EventLine({ event, sold }: { event: EventRow; sold?: number }) {
           <TypeMark type={event.type} />
           <span className="min-w-0 font-semibold break-words">{name}</span>
         </span>
+        {event.cancelRequestReason && (
+          <span className="mt-1.5 block text-label break-words text-ink-muted">
+            Reason: {event.cancelRequestReason}
+          </span>
+        )}
       </DataCell>
       <DataCell className="min-w-0 basis-full text-label break-words @3xl:max-w-48">
         <span className="text-ink-muted @3xl:hidden">By </span>

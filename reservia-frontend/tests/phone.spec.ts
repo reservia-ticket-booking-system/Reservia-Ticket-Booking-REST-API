@@ -81,3 +81,21 @@ test("no page scrolls sideways on a small phone", async ({
     }),
   );
 });
+
+test("the dialog for a new date fits on a small phone", async ({ openAs }) => {
+  const event = await makeEvent();
+  const page = await openAs(organizer);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(`/organizer/events/${event.id}`);
+  await page.getByRole("button", { name: "Move the date" }).tap();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  const reach = () =>
+    dialog.evaluate((box) => {
+      const parts = [box, ...box.querySelectorAll("button, input")];
+      return Math.max(
+        ...parts.map((part) => part.getBoundingClientRect().right),
+      );
+    });
+  await expect.poll(reach).toBeLessThanOrEqual(360);
+});

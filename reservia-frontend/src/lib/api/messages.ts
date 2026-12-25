@@ -69,6 +69,26 @@ const messages: Record<string, Message> = {
     title: "This event has started",
     text: "Seats cannot be booked now.",
   },
+  EVENT_OVER: {
+    title: "This event is over",
+    text: "It cannot be changed any more.",
+  },
+  RESOURCE_CANCELLED: {
+    title: "This event is cancelled",
+    text: "It cannot be changed or booked any more.",
+  },
+  CANCEL_NEEDS_ADMIN: {
+    title: "An admin has to cancel this event",
+    text: "Somebody booked it or still waits for money. Send your reason to the admin.",
+  },
+  CANCEL_REQUESTED: {
+    title: "You asked to cancel this event",
+    text: "The sale stays closed until an admin answers.",
+  },
+  NO_CANCEL_REQUEST: {
+    title: "This is already answered",
+    text: "Load the page again to see the event as it is now.",
+  },
   HOLD_ENDED: {
     title: "The time for a seat is over",
     text: "Pick your seats again.",
@@ -135,7 +155,7 @@ const messages: Record<string, Message> = {
   },
   RESOURCE_HAS_BOOKINGS: {
     title: "People already booked this event",
-    text: "It cannot be deleted. Take it off sale instead.",
+    text: "It cannot be deleted. Open “Edit” to move or cancel it.",
   },
   RESOURCE_HAS_HOLDS: {
     title: "Somebody is picking seats right now",

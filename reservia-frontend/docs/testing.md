@@ -55,14 +55,15 @@ nothing in it.
 
 | File | What |
 | --- | --- |
-| `account.spec.ts` | Register, code, login, wrong passwords, new password, log out |
+| `account.spec.ts` | Register, code, login, very fast login, wrong passwords, new password, log out |
 | `google.spec.ts` | New customer with Google, same account later, refused logins, Google not reachable or not set up |
 | `explore.spec.ts` | Filters in the link, event page, 404, light and dark |
 | `booking.spec.ts` | From the seat to the gate, held seats, payment twice, rejected, cancelled |
 | `organizer.spec.ts` | New event, blocked seats, sale on and off, locations |
+| `event-status.spec.ts` | Moving an event, cancelling it, asking an admin, refunds, tickets |
 | `admin.spec.ts` | Accounts, IP blocks, editing an event, audit log, charts |
 | `safety.spec.ts` | Closed pages, made-up login, hidden tokens, foreign forms, headers |
-| `phone.spec.ts` | Menu, picking with a finger, no sideways scrolling |
+| `phone.spec.ts` | Menu, picking with a finger, no sideways scrolling, dialogs fit |
 
 Reading a code with the camera is not tested here. The tests let people in with the
 ticket number.

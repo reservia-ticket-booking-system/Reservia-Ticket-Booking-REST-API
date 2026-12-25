@@ -6,6 +6,7 @@ import {
 } from "./support/api";
 import { fillLogin, logIn } from "./support/pages";
 import { expect, test } from "./support/test";
+import { organizer } from "./setup/settings.mjs";
 
 test("a new customer types the code from the mail and stays logged in", async ({
   page,
@@ -137,4 +138,26 @@ test("logging out closes the pages of the account", async ({ page }) => {
 
   await page.goto("/profile");
   await expect(page).toHaveURL(/\/login\?next=%2Fprofile/);
+});
+
+test("a login before the page is ready still opens the right page", async ({
+  page,
+}) => {
+  await page.addInitScript((person) => {
+    const watch = new MutationObserver(() => {
+      const button = document.querySelector<HTMLButtonElement>(
+        "main form button[type=submit]",
+      );
+      if (!button?.form) return;
+      watch.disconnect();
+      const fields = button.form.elements;
+      (fields.namedItem("email") as HTMLInputElement).value = person.email;
+      (fields.namedItem("password") as HTMLInputElement).value =
+        person.password;
+      button.click();
+    });
+    watch.observe(document, { childList: true, subtree: true });
+  }, organizer);
+  await page.goto("/login?next=%2Forganizer%2Fscan");
+  await expect(page).toHaveURL("/organizer/scan");
 });

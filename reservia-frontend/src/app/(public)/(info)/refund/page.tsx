@@ -12,6 +12,16 @@ const steps: { tone: Tone; title: string; text: string }[] = [
     text: "Cancel in “My bookings”. The full amount is sent back to the bKash number you paid from.",
   },
   {
+    tone: "success",
+    title: "The event moves to a new date",
+    text: "Your ticket stays valid. Cannot come? Cancel until the new start and get the full amount back.",
+  },
+  {
+    tone: "success",
+    title: "The event is cancelled",
+    text: "You do not have to do anything. We cancel your booking and send the full amount back.",
+  },
+  {
     tone: "warning",
     title: "Refund on its way",
     text: "We send the money by hand. The booking shows when it is done.",

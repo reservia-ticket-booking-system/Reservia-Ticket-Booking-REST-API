@@ -12,6 +12,7 @@ import { Notice } from "@/components/ui/notice";
 import { PageTitle } from "@/components/ui/page-title";
 import { RefreshingTimer } from "@/components/ui/refreshing-timer";
 import type { BookingDetails } from "@/lib/api/types";
+import { mayHavePaid } from "@/lib/booking-rules";
 import { getBooking, getPaymentMethods } from "@/lib/bookings";
 import { requireRole } from "@/lib/session";
 
@@ -35,7 +36,7 @@ async function BkashPart({ booking }: { booking: BookingDetails }) {
       number={bkash.number}
       amount={booking.totalAmount}
       reviewHours={bkash.reviewHours}
-      isLate={booking.status === "expired"}
+      isLate={booking.status !== "pending"}
     />
   );
 }
@@ -47,7 +48,8 @@ async function Payment({ params }: PayPageProps) {
   if (!booking) notFound();
 
   const isFree = booking.totalAmount === 0;
-  const isLate = booking.status === "expired";
+  const isCancelled = mayHavePaid(booking);
+  const isLate = booking.status === "expired" || isCancelled;
   if (booking.status !== "pending" && (!isLate || isFree)) {
     redirect(`/bookings/${booking.id}/result`);
   }
@@ -63,7 +65,16 @@ async function Payment({ params }: PayPageProps) {
         )}
       </BookingSteps>
       <PageTitle>{isFree ? "Take your seats" : "Pay with bKash"}</PageTitle>
-      {isLate && (
+      {isCancelled && (
+        <Notice
+          tone="danger"
+          title="The event is cancelled. Do not send money now."
+          urgent
+        >
+          Did you send it before? Type the transaction ID and you get it back.
+        </Notice>
+      )}
+      {isLate && !isCancelled && (
         <Notice
           tone="warning"
           title="Time is over. Do not send money now."

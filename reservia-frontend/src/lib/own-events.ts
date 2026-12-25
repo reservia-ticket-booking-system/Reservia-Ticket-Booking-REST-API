@@ -43,13 +43,30 @@ export async function getEventBookings(query: string) {
   return { bookings: data, meta };
 }
 
-export async function hasBookings(eventId: number) {
+export async function getCancelRequest(event: EventDetails, isAdmin: boolean) {
+  const query = new URLSearchParams({
+    cancelRequested: "true",
+    search: event.name.slice(0, 100),
+    limit: "100",
+  });
+  const { events } = await (isAdmin ? getAllEvents : getMyEvents)(
+    query.toString(),
+  );
+  const row = events.find(({ id }) => id === event.id);
+  return row ? { reason: row.cancelRequestReason ?? "" } : null;
+}
+
+export async function countCancelRequests() {
+  return (await getAllEvents("cancelRequested=true&limit=1")).meta.total;
+}
+
+export async function countLiveBookings(eventId: number) {
   const answers = await Promise.all(
     ["pending", "review", "confirmed"].map((status) =>
       getEventBookings(`resourceId=${eventId}&status=${status}&limit=1`),
     ),
   );
-  return answers.some(({ meta }) => meta.total > 0);
+  return answers.reduce((sum, { meta }) => sum + meta.total, 0);
 }
 
 export async function getOrganizerStats(days: number) {

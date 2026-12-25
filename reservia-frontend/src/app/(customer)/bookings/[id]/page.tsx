@@ -1,4 +1,4 @@
-import { QrCode, Smartphone } from "lucide-react";
+import { QrCode, Send, Smartphone } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,6 +7,7 @@ import { BookingHistory } from "@/components/booking/booking-history";
 import { CancelBooking } from "@/components/booking/cancel-booking";
 import { SeatLook } from "@/components/booking/seat-look";
 import { BookingBadge, TicketBadge } from "@/components/booking/status-badge";
+import { EventNews } from "@/components/events/event-news";
 import { BookingSkeleton } from "@/components/states/booking-skeleton";
 import { BackLink } from "@/components/ui/back-link";
 import { buttonStyles } from "@/components/ui/button-styles";
@@ -15,11 +16,12 @@ import { Notice } from "@/components/ui/notice";
 import { PageTitle } from "@/components/ui/page-title";
 import { RefreshingTimer } from "@/components/ui/refreshing-timer";
 import type { BookingDetails } from "@/lib/api/types";
+import { isInTimeToCancel, mayHavePaid, wasMoved } from "@/lib/booking-rules";
 import { getBooking } from "@/lib/bookings";
 import { formatLongDate, formatMoney, formatTime } from "@/lib/format";
 import { rules } from "@/lib/rules";
 import { requireRole } from "@/lib/session";
-import { hoursUntil } from "@/lib/times";
+import { hasPassed } from "@/lib/times";
 
 type BookingPageProps = PageProps<"/bookings/[id]">;
 
@@ -106,12 +108,11 @@ function SeatList({ booking }: { booking: BookingDetails }) {
 }
 
 function CancelPart({ booking }: { booking: BookingDetails }) {
-  const hoursLeft = hoursUntil(booking.resource.startsAt);
   const isConfirmed = booking.status === "confirmed";
   if (!isConfirmed && booking.status !== "pending") return null;
 
-  if (isConfirmed && hoursLeft < rules.cancelHours) {
-    return hoursLeft > 0 ? (
+  if (isConfirmed && !isInTimeToCancel(booking)) {
+    return !hasPassed(booking.resource.startsAt) ? (
       <Notice tone="neutral" title="Too late to cancel">
         Cancelling works until {rules.cancelHours} hours before the start.
       </Notice>
@@ -125,6 +126,28 @@ function CancelPart({ booking }: { booking: BookingDetails }) {
       refund={isConfirmed ? booking.totalAmount : 0}
     />
   );
+}
+
+function newsFor(booking: BookingDetails) {
+  const { resource, status, payments } = booking;
+  if (!resource.cancelledAt) {
+    return wasMoved(booking) && status === "confirmed"
+      ? "Your tickets stay valid. Cannot come? Cancel until the new start and get everything back."
+      : "Your booking is for this date.";
+  }
+  if (status === "review") {
+    return "We look for your payment first. When it came, we send it back.";
+  }
+  const states = payments.map((payment) => payment.status);
+  if (states.includes("refund_due")) {
+    return `We send ${formatMoney(booking.totalAmount)} back to the bKash number you paid from. This page shows when it is done.`;
+  }
+  if (states.includes("refunded") && booking.totalAmount > 0) {
+    return "Your money is sent back.";
+  }
+  return mayHavePaid(booking)
+    ? "Did you send money before? Tell us the transaction ID and you get it back."
+    : "You do not have to do anything.";
 }
 
 async function BookingContent({ params }: BookingPageProps) {
@@ -143,6 +166,7 @@ async function BookingContent({ params }: BookingPageProps) {
       >
         Booking {booking.id}
       </PageTitle>
+      <EventNews event={booking.resource}>{newsFor(booking)}</EventNews>
       {booking.status === "pending" && booking.remainingSeconds !== null && (
         <Notice
           tone="warning"
@@ -163,7 +187,7 @@ async function BookingContent({ params }: BookingPageProps) {
           />
         </Notice>
       )}
-      {booking.status === "review" && (
+      {booking.status === "review" && !booking.resource.cancelledAt && (
         <Notice tone="warning" title="We are checking your payment">
           Your tickets come as soon as the check is done.
         </Notice>
@@ -183,6 +207,15 @@ async function BookingContent({ params }: BookingPageProps) {
           >
             <QrCode size={20} aria-hidden />
             Show ticket
+          </Link>
+        )}
+        {mayHavePaid(booking) && (
+          <Link
+            href={`/bookings/${booking.id}/pay`}
+            className={buttonStyles("secondary")}
+          >
+            <Send size={20} aria-hidden />
+            I already paid
           </Link>
         )}
         <CancelPart booking={booking} />

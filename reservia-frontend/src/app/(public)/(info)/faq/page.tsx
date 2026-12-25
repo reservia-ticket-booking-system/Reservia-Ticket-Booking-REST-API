@@ -25,6 +25,11 @@ const questions = [
     answer: `Up to ${rules.seatsPerPerson} seats for one event.`,
   },
   {
+    ask: "What if the event is moved or cancelled?",
+    answer:
+      "We send you a mail. When it is moved, your ticket works on the new date, or you cancel and get your money back. When it is cancelled, you get the full amount back.",
+  },
+  {
     ask: "Can I send a screenshot of my ticket?",
     answer: `No. The code on the ticket changes every ${rules.codeSeconds} seconds, so a screenshot does not open the gate.`,
   },

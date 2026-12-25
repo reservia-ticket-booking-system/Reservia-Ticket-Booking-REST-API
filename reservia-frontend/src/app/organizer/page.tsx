@@ -46,6 +46,8 @@ function ComingEvent({ sales, event }: { sales: EventSales; event?: EventRow }) 
     startsAt: sales.startsAt,
     isAvailable: event?.isAvailable ?? true,
     free: event?.availableSeats ?? sales.capacity - sales.ticketsSold,
+    cancelledAt: event?.cancelledAt,
+    cancelRequestedAt: event?.cancelRequestedAt,
   });
 
   return (
