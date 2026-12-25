@@ -281,6 +281,28 @@ export type CustomerStats = {
   spent: number;
 };
 
+export type AuditAction =
+  | "CREATE"
+  | "UPDATE"
+  | "DELETE"
+  | "CONFIRM"
+  | "REJECT"
+  | "CANCEL"
+  | "REFUND"
+  | "CHECK_IN";
+
+export type AuditLog = {
+  id: number;
+  action: AuditAction;
+  entityName: string;
+  entityId: string;
+  oldValues: Record<string, unknown> | null;
+  newValues: Record<string, unknown> | null;
+  ipAddress: string | null;
+  createdAt: string;
+  user: { id: number; name: string; email: string; role: Role } | null;
+};
+
 export type IpBlock = {
   ip: string;
   reason: string;
