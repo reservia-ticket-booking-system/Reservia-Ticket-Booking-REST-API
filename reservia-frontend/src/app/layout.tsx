@@ -31,7 +31,7 @@ const bengali = Noto_Sans_Bengali({
 });
 
 export const metadata: Metadata = {
-  title: "Reservia",
+  title: { default: "Reservia", template: "%s | Reservia" },
   description: "Pick a seat, pay with bKash and carry the ticket on your phone.",
 };
 

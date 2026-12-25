@@ -67,6 +67,9 @@
   --animate-fade-out: fade-in 200ms ease-in reverse forwards;
   --animate-dialog-in: dialog-in 280ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
   --animate-dialog-out: dialog-in 200ms ease-in reverse forwards;
+  --animate-menu-in: menu-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  --animate-menu-out: menu-in 200ms ease-in reverse forwards;
+  --animate-flip-in: flip-in 280ms ease-out;
 
   @keyframes fade-in {
     from {
@@ -79,6 +82,31 @@
       opacity: 0;
       transform: perspective(1000px) translateY(24px) rotateX(-12deg);
     }
+  }
+
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: perspective(900px) rotateX(-55deg);
+    }
+  }
+
+  @keyframes flip-in {
+    from {
+      opacity: 0;
+      transform: perspective(200px) rotateY(-120deg);
+    }
+  }
+}
+
+@utility page-width {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1440px;
+  padding-inline: 1rem;
+
+  @media (width >= 48rem) {
+    padding-inline: 4rem;
   }
 }
 
@@ -110,6 +138,10 @@
 }
 
 @layer base {
+  html {
+    scroll-padding-block: 6.5rem;
+  }
+
   body {
     background: var(--bg);
     color: var(--ink);

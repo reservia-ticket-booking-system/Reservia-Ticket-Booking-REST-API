@@ -1,6 +1,5 @@
 import { Mail, OctagonX, Search, Ticket } from "lucide-react";
 import { EventCard, type EventSummary } from "@/components/events/event-card";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -72,12 +71,7 @@ const sampleEvents: EventSummary[] = [
 
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-12 px-4 py-6 md:gap-16 md:px-16">
-      <header className="flex items-center justify-between gap-4">
-        <span className="font-display text-2xl font-bold">Reservia</span>
-        <ThemeToggle />
-      </header>
-
+    <div className="page-width flex flex-col gap-12 pt-12 md:gap-16 md:pt-18">
       <section className="flex flex-col gap-6">
         <h1 className="font-display text-hero font-extrabold tracking-tight">
           Every seat, <br />a story.
@@ -165,6 +159,6 @@ export default function Home() {
           </div>
         </Card>
       </section>
-    </main>
+    </div>
   );
 }
