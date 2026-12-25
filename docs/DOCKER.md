@@ -99,7 +99,9 @@ The migrations run by themselves. If one fails, the new API does not start:
   database is made. Changing them later in `.env` alone locks the API out.
 - After changing `nginx/default.conf` run `docker compose restart nginx`.
 - Newer versions of PostgreSQL 16, Redis and nginx come with
-  `docker compose pull --ignore-buildable`.
+  `docker compose pull --ignore-buildable`, a newer Node.js for the API and the
+  website with `docker compose build --pull`. Do both once a month, then
+  `docker compose up -d`. Old images collect known holes.
 
 ## Backup
 

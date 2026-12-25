@@ -11,6 +11,7 @@ FROM base AS packages
 RUN npm ci --omit=dev --no-audit --no-fund
 
 FROM node:24-alpine
+RUN cd /usr/local && rm -rf lib/node_modules bin/npm bin/npx bin/corepack bin/yarn* /opt/yarn*
 ENV NODE_ENV=production
 WORKDIR /app
 RUN mkdir uploads && chown node:node uploads

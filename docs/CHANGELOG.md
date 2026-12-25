@@ -6,6 +6,19 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Security test, costs and README
+
+- The results of the security test are in [SECURITY_TESTS.md](SECURITY_TESTS.md).
+- nginx comes from the official image, still without root. The image before was not
+  renewed for two months and had known holes. After a pull start with
+  `docker compose up -d --build`.
+- The images of the API and the website have no `npm` any more. Nothing needs it
+  there, and it had 23 known holes.
+- The unused package `@nestjs/mau` and the script `npm run deploy` are gone, and
+  `npm audit` finds nothing.
+- What it costs to run Reservia is in [COST_ESTIMATE.md](COST_ESTIMATE.md).
+- The root has a README with the start for Docker and for development.
+
 ### Cancelling and postponing an event
 
 - The admin can cancel any event. All bookings and tickets are cancelled, the refunds

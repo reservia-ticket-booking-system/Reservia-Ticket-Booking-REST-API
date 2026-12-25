@@ -45,8 +45,8 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 14 | Walid | Monitoring: dashboard, logs, mail when something breaks | ✅ done, [#74](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/74) |
 | 15 | Pronoy | Camera scan in all browsers | ⏳ |
 | 16 | Walid | Small backend gaps, time in mails | ✅ done, [#71](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/71) |
-| 16b | Walid | Cancelling and postponing an event | 🔄 backend done in #75, PR for the website open |
-| 17 | Walid | Cost estimate, security test results, README | ⏳ |
+| 16b | Walid | Cancelling and postponing an event | ✅ done, [#75](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/75), [#77](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/77) |
+| 17 | Walid | Cost estimate, security test results, README | 🔄 PR open |
 | 18 | Rafsan, Pronoy | Test on real phones | ⏳ |
 | 19 | Ema | Five small website tasks | ⏳ |
 
@@ -83,6 +83,13 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
   event with 5000 bookings takes 1 second. The buttons on the website wait for Pronoy.
 - #75 merged into `dev`: cancelling and postponing in the backend. The screens for it
   follow in the next PR.
+- #76 and #77 merged into `dev`: Google login, and the screens for cancelling and
+  postponing. The login that lost its next page is fixed with #77.
+- Security test: attacks, a scan of the website, the packages, the images and the
+  Git history. Two things were fixed, see [SECURITY_TESTS.md](SECURITY_TESTS.md).
+- The two browser tests for a login page without Google failed 3 times in 50 runs:
+  they did not wait until the page was complete. Now they wait, and 50 runs passed.
+- The costs are in [COST_ESTIMATE.md](COST_ESTIMATE.md). The root has a README.
 
 ### 2026-12-25
 
@@ -131,9 +138,9 @@ First thing tomorrow:
 
 ## Decisions waiting for the Product Owner
 
-1. Hosting provider (needed for the Day 2 deploy). Recommended: DigitalOcean.
+1. Server. Recommended: DigitalOcean with 4 GB, see
+   [COST_ESTIMATE.md](COST_ESTIMATE.md).
 2. Domain name.
 3. Google OAuth Client ID and the bKash number for `.env`.
 4. AI chatbot provider.
-5. Figma design plan.
-6. Trello board setup.
+5. Trello board and project report: what the faculty wants to see.
