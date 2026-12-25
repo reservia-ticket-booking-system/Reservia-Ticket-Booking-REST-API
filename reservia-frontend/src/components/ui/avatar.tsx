@@ -1,10 +1,12 @@
 import { initials } from "@/lib/user";
 
-export function Avatar({ name }: { name: string }) {
+type AvatarProps = { name: string; size?: "medium" | "large" };
+
+export function Avatar({ name, size = "medium" }: AvatarProps) {
   return (
     <span
       aria-hidden
-      className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-button font-bold text-on-accent"
+      className={`grid shrink-0 place-items-center rounded-full bg-accent font-bold text-on-accent ${size === "large" ? "size-18 text-2xl" : "size-11 text-button"}`}
     >
       {initials(name)}
     </span>

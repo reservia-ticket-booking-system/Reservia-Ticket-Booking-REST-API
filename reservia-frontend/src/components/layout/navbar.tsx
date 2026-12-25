@@ -1,17 +1,12 @@
-import { Menu, User } from "lucide-react";
-import Link from "next/link";
-import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { buttonStyles } from "@/components/ui/button-styles";
-import type { CurrentUser } from "@/lib/user";
+import { Suspense } from "react";
 import { Logo } from "./logo";
-import { MobileMenu } from "./mobile-menu";
 import { NavIcon } from "./nav-icon";
 import { navbarItems } from "./nav-items";
 import { NavLink } from "./nav-link";
+import { NavbarAccount, NavbarAccountSkeleton } from "./navbar-account";
 import { ThemeToggle } from "./theme-toggle";
 
-export function Navbar({ user }: { user?: CurrentUser }) {
+export function Navbar() {
   return (
     <header className="page-width sticky top-3 z-40 mt-3 lg:top-5 lg:mt-5">
       <div className="flex h-15 items-center justify-between gap-3 rounded-full bg-surface/90 pr-1.5 pl-5 shadow-card backdrop-blur-md lg:h-17 lg:pr-3 lg:pl-8">
@@ -35,35 +30,9 @@ export function Navbar({ user }: { user?: CurrentUser }) {
           <div className="hidden lg:block">
             <ThemeToggle />
           </div>
-          {user ? (
-            <Link
-              href="/profile"
-              aria-label={`Profile of ${user.name}`}
-              className="grid size-12 place-items-center rounded-full"
-            >
-              <Avatar name={user.name} />
-            </Link>
-          ) : (
-            <Link href="/login" className={buttonStyles()}>
-              <User size={20} aria-hidden />
-              Log in
-            </Link>
-          )}
-          <div className="lg:hidden">
-            <MobileMenu
-              user={user}
-              trigger={
-                <Button
-                  variant="secondary"
-                  size="icon"
-                  aria-label="Open menu"
-                  className="rounded-r-3xl"
-                >
-                  <Menu size={20} aria-hidden />
-                </Button>
-              }
-            />
-          </div>
+          <Suspense fallback={<NavbarAccountSkeleton />}>
+            <NavbarAccount />
+          </Suspense>
         </div>
       </div>
     </header>

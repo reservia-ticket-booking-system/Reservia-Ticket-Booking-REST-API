@@ -6,8 +6,7 @@ import {
   Ticket,
   type LucideIcon,
 } from "lucide-react";
-
-export type EventType = "concert" | "movie" | "bus" | "seminar" | "other";
+import type { EventType } from "@/lib/api/types";
 
 export const eventTypes: Record<
   EventType,

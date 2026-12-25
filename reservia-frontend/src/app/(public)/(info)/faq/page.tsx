@@ -1,0 +1,63 @@
+import { Plus } from "lucide-react";
+import type { Metadata } from "next";
+import { PageTitle } from "@/components/ui/page-title";
+import { rules } from "@/lib/rules";
+
+export const metadata: Metadata = { title: "Questions" };
+
+const questions = [
+  {
+    ask: "How long is my seat kept?",
+    answer: `${rules.holdMinutes} minutes. The ring on the screen shows how much is left. After that the seat is free for everybody again.`,
+  },
+  {
+    ask: "How do I pay?",
+    answer:
+      "Send the exact amount with bKash to the number on the payment page. Then type the transaction ID and the number you paid from.",
+  },
+  {
+    ask: "When do I get my ticket?",
+    answer:
+      "We compare your transaction ID with our bKash messages. When it is right, your tickets are in “My tickets” and we send you a mail.",
+  },
+  {
+    ask: "How many seats can I take?",
+    answer: `Up to ${rules.seatsPerPerson} seats for one event.`,
+  },
+  {
+    ask: "Can I send a screenshot of my ticket?",
+    answer: `No. The code on the ticket changes every ${rules.codeSeconds} seconds, so a screenshot does not open the gate.`,
+  },
+  {
+    ask: "What if my phone is dead at the gate?",
+    answer:
+      "Tell the ticket number, for example RSV-7K2M-9QXA. The organizer can find your ticket with it.",
+  },
+];
+
+export default function FaqPage() {
+  return (
+    <>
+      <PageTitle>Questions</PageTitle>
+      <div className="flex flex-col gap-3">
+        {questions.map(({ ask, answer }, index) => (
+          <details
+            key={ask}
+            open={index === 0}
+            className="group rounded-card bg-surface shadow-card"
+          >
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-card px-5 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+              {ask}
+              <Plus
+                size={20}
+                aria-hidden
+                className="shrink-0 text-brand-ink transition-transform duration-280 group-open:rotate-45"
+              />
+            </summary>
+            <p className="px-5 pb-5 text-ink-muted">{answer}</p>
+          </details>
+        ))}
+      </div>
+    </>
+  );
+}

@@ -70,6 +70,11 @@
   --animate-menu-in: menu-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
   --animate-menu-out: menu-in 200ms ease-in reverse forwards;
   --animate-flip-in: flip-in 280ms ease-out;
+  --animate-seat-rise: seat-rise 600ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+  --animate-seat-pop: seat-pop 280ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
+  --animate-seat-shake: seat-shake 280ms ease-in-out;
+  --animate-map-in: map-in 700ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-float: float 5s ease-in-out infinite;
 
   @keyframes fade-in {
     from {
@@ -95,6 +100,42 @@
     from {
       opacity: 0;
       transform: perspective(200px) rotateY(-120deg);
+    }
+  }
+
+  @keyframes seat-rise {
+    from {
+      opacity: 0;
+      transform: translateZ(-120px) rotateX(-90deg);
+    }
+  }
+
+  @keyframes seat-pop {
+    40% {
+      transform: perspective(200px) translateZ(40px) rotateX(25deg);
+    }
+  }
+
+  @keyframes map-in {
+    from {
+      opacity: 0;
+      transform: perspective(1100px) rotateX(62deg) translateY(40px);
+    }
+  }
+
+  @keyframes float {
+    50% {
+      transform: rotateX(-10deg) rotateY(25deg) translateY(-10px);
+    }
+  }
+
+  @keyframes seat-shake {
+    25%,
+    75% {
+      transform: translateX(-3px);
+    }
+    50% {
+      transform: translateX(3px);
     }
   }
 }

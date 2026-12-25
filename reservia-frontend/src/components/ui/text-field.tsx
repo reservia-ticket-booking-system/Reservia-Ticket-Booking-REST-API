@@ -1,11 +1,12 @@
 import { OctagonX, type LucideIcon } from "lucide-react";
-import { useId, type ComponentProps } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 
 type TextFieldProps = ComponentProps<"input"> & {
   label: string;
   icon?: LucideIcon;
   hint?: string;
   error?: string;
+  end?: ReactNode;
 };
 
 export function TextField({
@@ -13,6 +14,7 @@ export function TextField({
   icon: Icon,
   hint,
   error,
+  end,
   id,
   className = "",
   ...props
@@ -39,9 +41,14 @@ export function TextField({
           id={inputId}
           aria-invalid={error ? true : undefined}
           aria-describedby={message ? messageId : undefined}
-          className={`h-13 w-full rounded-control border border-line-strong bg-surface pr-4 text-base text-ink transition-colors duration-150 placeholder:text-ink-muted disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger ${Icon ? "pl-12" : "pl-4"}`}
+          className={`h-13 w-full rounded-control border border-line-strong bg-surface text-base text-ink transition-colors duration-150 placeholder:text-ink-muted disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger ${Icon ? "pl-12" : "pl-4"} ${end ? "pr-14" : "pr-4"}`}
           {...props}
         />
+        {end && (
+          <div className="absolute inset-y-0 right-0.5 flex items-center">
+            {end}
+          </div>
+        )}
       </div>
       {message && (
         <p

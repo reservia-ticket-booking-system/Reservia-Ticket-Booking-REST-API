@@ -8,7 +8,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
     <>
       <SkipLink />
       <Navbar />
-      <main id="content" tabIndex={-1} className="flex-1 outline-none">
+      <main id="content" tabIndex={-1} className="flex-1 overflow-x-clip outline-none">
         {children}
       </main>
       <Footer />

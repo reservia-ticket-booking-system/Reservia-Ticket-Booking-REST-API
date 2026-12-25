@@ -1,0 +1,242 @@
+"use client";
+
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { unstable_rethrow, useRouter } from "next/navigation";
+import { startTransition, useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { buttonStyles } from "@/components/ui/button-styles";
+import { Card } from "@/components/ui/card";
+import { Notice } from "@/components/ui/notice";
+import { PageTitle } from "@/components/ui/page-title";
+import { TimerPill } from "@/components/ui/timer-pill";
+import {
+  holdSeat,
+  releaseSeat,
+  startBooking,
+  type Problem,
+  type SeatAnswer,
+} from "@/lib/actions/booking";
+import { messageFor } from "@/lib/api/messages";
+import type { Hold, MapSeat } from "@/lib/api/types";
+import { formatList } from "@/lib/format";
+import {
+  firstToEnd,
+  toHeldSeat,
+  withTimeLeft,
+  type HeldSeat,
+} from "@/lib/held-seats";
+import {
+  changeSeat,
+  changeSeats,
+  toRows,
+  type SeatChange,
+} from "@/lib/seat-rows";
+import { BookingSteps } from "./booking-steps";
+import { ChosenSeats } from "./chosen-seats";
+import { LastMinute } from "./last-minute";
+import { SeatMap } from "./seat-map";
+import { useLiveSeats, type LiveSeat } from "./use-live-seats";
+
+function problemFor(code: string): Problem {
+  return { code, ...messageFor(code) };
+}
+
+async function safely(answer: Promise<SeatAnswer>): Promise<SeatAnswer> {
+  return answer.catch((error) => {
+    unstable_rethrow(error);
+    return { problem: problemFor("SERVICE_UNAVAILABLE") };
+  });
+}
+
+type SeatPickerProps = {
+  eventId: number;
+  subtitle: string;
+  front: string;
+  price: number;
+  seats: MapSeat[];
+  holds: Hold[];
+};
+
+export function SeatPicker({
+  eventId,
+  subtitle,
+  front,
+  price,
+  seats,
+  holds,
+}: SeatPickerProps) {
+  const router = useRouter();
+  const [loaded, setLoaded] = useState(seats);
+  const [rows, setRows] = useState(() => toRows(seats));
+  const [held, setHeld] = useState(() => holds.map(toHeldSeat));
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [isLeaving, startLeaving] = useTransition();
+
+  if (loaded !== seats) {
+    setLoaded(seats);
+    setRows(toRows(seats));
+    setHeld(holds.map(toHeldSeat));
+  }
+
+  const isLive = useLiveSeats(eventId, showChanges);
+  const chosen = held.filter((seat) => !seat.bookingId);
+  const booked = held.filter((seat) => seat.bookingId);
+  const first = firstToEnd(chosen);
+
+  function endTime() {
+    setProblem(problemFor("HOLD_ENDED"));
+    router.refresh();
+  }
+
+  function showChanges(changed: LiveSeat[]) {
+    const mine = new Set(held.map((seat) => seat.seatId));
+    const others = changed.filter((seat) => !mine.has(seat.id));
+    const changes = new Map<number, SeatChange>(
+      others.map(({ id, availability }) => [id, { availability }]),
+    );
+    setRows((now) => changeSeats(now, changes));
+
+    const isLost = changed.some(
+      (seat) => mine.has(seat.id) && seat.availability === "Available",
+    );
+    if (isLost) endTime();
+  }
+
+  async function take(seatId: number) {
+    const { hold, problem: failed } = await safely(holdSeat(seatId));
+    if (hold) {
+      setHeld((now) => [...withTimeLeft(now), toHeldSeat(hold)]);
+      setRows((now) =>
+        changeSeat(now, seatId, { availability: "Held by you" }),
+      );
+    }
+    return failed;
+  }
+
+  async function giveBack(seat: HeldSeat) {
+    const { problem: failed } = await safely(releaseSeat(seat.holdId));
+    if (!failed) {
+      setHeld((now) =>
+        withTimeLeft(now.filter(({ holdId }) => holdId !== seat.holdId)),
+      );
+      setRows((now) =>
+        changeSeat(now, seat.seatId, { availability: "Available" }),
+      );
+    }
+    return failed;
+  }
+
+  function pick({ id, seatNumber }: { id: number; seatNumber: string }) {
+    const mine = held.find((seat) => seat.seatId === id);
+    if (mine?.bookingId) {
+      setProblem(problemFor("HOLD_IN_BOOKING"));
+      return;
+    }
+    setProblem(null);
+    setRows((now) => changeSeat(now, id, { mark: "busy" }));
+
+    startTransition(async () => {
+      const failed = await (mine ? giveBack(mine) : take(id));
+      setRows((now) =>
+        changeSeat(now, id, { mark: failed ? "refused" : undefined }),
+      );
+      if (failed) {
+        const title = failed.title.replace("This seat", `Seat ${seatNumber}`);
+        setProblem({ ...failed, title });
+      }
+    });
+  }
+
+  function goOn() {
+    setProblem(null);
+    startLeaving(async () => {
+      const { problem: failed } = await safely(
+        startBooking(chosen.map((seat) => seat.holdId)),
+      );
+      if (failed) setProblem(failed);
+    });
+  }
+
+  const goOnButton = (
+    <Button
+      size="large"
+      loading={isLeaving}
+      disabled={chosen.length === 0}
+      onClick={goOn}
+    >
+      {!isLeaving && <ArrowRight size={20} aria-hidden />}
+      Continue
+    </Button>
+  );
+
+  return (
+    <>
+      <BookingSteps current={1}>
+        {first && (
+          <TimerPill
+            key={first.holdId}
+            seconds={first.seconds}
+            onEnd={endTime}
+          />
+        )}
+      </BookingSteps>
+      {first && (
+        <LastMinute
+          key={first.holdId}
+          seconds={first.seconds}
+          action={goOnButton}
+        />
+      )}
+      <PageTitle
+        text={subtitle}
+        action={
+          <p
+            role="status"
+            className={`flex items-center gap-2 rounded-full px-3 py-1 text-label font-semibold ${isLive ? "bg-success-soft text-success" : "bg-neutral-soft text-ink-muted"}`}
+          >
+            <span aria-hidden className="size-2 rounded-full bg-current" />
+            {isLive ? "Live" : "Connecting"}
+          </p>
+        }
+      >
+        Choose your seats
+      </PageTitle>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
+        <Card>
+          <SeatMap rows={rows} front={front} onPick={pick} />
+        </Card>
+        <div className="flex flex-col gap-4 lg:sticky lg:top-28">
+          {problem && (
+            <Notice tone="danger" title={problem.title} urgent>
+              {problem.text}
+            </Notice>
+          )}
+          {booked.length > 0 && (
+            <Notice
+              tone="brand"
+              title={`You already booked ${formatList(booked.map((seat) => seat.seatNumber))}`}
+              action={
+                <Link
+                  href={`/bookings/${booked[0].bookingId}/pay`}
+                  className={buttonStyles("secondary")}
+                >
+                  Open booking
+                </Link>
+              }
+            />
+          )}
+          <ChosenSeats
+            chosen={chosen}
+            price={price}
+            onRemove={({ seatId, seatNumber }) =>
+              pick({ id: seatId, seatNumber })
+            }
+          >
+            {goOnButton}
+          </ChosenSeats>
+        </div>
+      </div>
+    </>
+  );
+}
