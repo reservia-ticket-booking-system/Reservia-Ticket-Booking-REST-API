@@ -55,6 +55,30 @@ describe('MailService', () => {
     }
   });
 
+  it('tells what happens to the money and the date', async () => {
+    const { service, transport } = setUp(() => Promise.resolve());
+    const mail = {
+      to: 'a@b.test',
+      name: 'Ann',
+      bookingId: 7,
+      resourceName: 'Show',
+      startsAt: new Date('2027-01-31T19:30:00Z'),
+      reason: 'Rain & <wind>',
+      amount: 250,
+    };
+    await service.sendEventCancelled({ ...mail, refund: 'later' });
+    await service.sendEventPostponed({
+      ...mail,
+      newStartsAt: new Date('2027-02-10T13:00:00Z'),
+    });
+    const [[cancelled], [postponed]] = transport.sendMail.mock
+      .calls as unknown as [{ text: string; html: string }][];
+    expect(cancelled.text).toContain('refund of 250.00 will be sent');
+    expect(cancelled.text).toContain('Reason: Rain & <wind>');
+    expect(cancelled.html).toContain('Rain &amp; &lt;wind&gt;');
+    expect(postponed.text).toMatch(/1 February 2027.*01:30.*10 February 2027/);
+  });
+
   it('finishes the open mails before the API stops', async () => {
     let finish = () => {};
     const { service, transport } = setUp(

@@ -19,6 +19,7 @@ const FIELD_OF: Partial<Record<string, string>> = {
   [ErrorCode.WrongPassword]: 'currentPassword',
   [ErrorCode.SamePassword]: 'newPassword',
   [ErrorCode.StartInPast]: 'startsAt',
+  [ErrorCode.StartNotLater]: 'startsAt',
   [ErrorCode.EndBeforeStart]: 'endsAt',
   [ErrorCode.TooManyRows]: 'seatsPerRow',
   [ErrorCode.WrongPriceRange]: 'minPrice',

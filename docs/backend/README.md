@@ -363,6 +363,45 @@ website does not have to open each booking:
 - Files live in `UPLOAD_DIR` (default `uploads`). The folder is not in git. On a
   server it needs a volume and a backup like the database.
 
+## Cancelling and postponing an event
+
+| Request | Who | What it does |
+| --- | --- | --- |
+| `PATCH /resources/:id/cancel` `{ "reason" }` | Admin, organizer | Cancels the event for good |
+| `PATCH /resources/:id/postpone` `{ "startsAt", "endsAt", "reason" }` | Admin, organizer | Moves the event to a later date |
+| `PATCH /resources/:id/cancel-request` `{ "reason" }` | Organizer | Stops the sales and asks the admin |
+| `DELETE /resources/:id/cancel-request` | Organizer | Takes the request back |
+| `PATCH /resources/:id/cancel-request/reject` `{ "reason" }` | Admin | Says no, the organizer gets a mail |
+
+- `reason` has 5 to 200 characters. Customers read it in the mail.
+- An organizer can only change the own events, and cancels one directly only while it
+  has no live booking, no payment to check and no refund to send. Otherwise the
+  answer is `409` with `CANCEL_NEEDS_ADMIN`.
+- To say yes to a request, the admin uses `cancel`. The open requests are in
+  `GET /resources/all?cancelRequested=true` with `cancelRequestReason`. A mail goes to
+  `PAYMENT_ALERT_EMAIL`.
+- After a request is taken back or rejected the sales stay off. The organizer switches
+  them on with `isAvailable`.
+- The organizer can cancel, postpone and ask until the start, the admin can cancel
+  until the end.
+
+What `cancel` does:
+
+| Booking | After it |
+| --- | --- |
+| Paid by bKash | `cancelled`, payment `refund_due`. Send the money, then `PATCH /payments/:id/refunded` |
+| Free, or paid with the test payment | `cancelled`, payment `refunded` |
+| Not paid yet | `cancelled`. If the money was already sent, the customer can still send the transaction ID |
+| Payment is being checked | Stays in `review`. `confirm` answers `SEATS_LOST`, use `reject` with `moneyReceived` |
+
+All tickets are cancelled, also used ones. A cancelled event cannot be changed or
+opened again. `GET /resources/:id`, bookings and tickets have `cancelledAt`,
+`cancelReason` and `postponedAt`, so the website can show it.
+
+After `postpone` all tickets are valid for the new date, also those that were already
+scanned. Whoever booked before the change can cancel until the new start and gets
+everything back. See ADR 0014.
+
 ## Own profile
 
 `PATCH /auth/me` `{ "name", "phoneNumber" }`, both optional. `null` clears the

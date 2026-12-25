@@ -21,7 +21,7 @@ import { BookingQueryDto } from './dtos/booking-query.dto.js';
 import { SeatHolds } from '../holds/entities/seat-holds.entity.js';
 import { Payments } from '../payments/entities/payments.entity.js';
 import { Tickets } from '../tickets/entities/tickets.entity.js';
-import type { Resources } from '../resources/entities/resources.entity.js';
+import { Resources } from '../resources/entities/resources.entity.js';
 import { BookingStatus } from '../common/enums/booking-status.enum.js';
 import { HoldStatus } from '../common/enums/hold-status.enum.js';
 import { PaymentMethod } from '../common/enums/payment-method.enum.js';
@@ -84,6 +84,21 @@ export class BookingsService {
     await queryRunner.startTransaction();
 
     try {
+      await queryRunner.manager
+        .createQueryBuilder(Resources, 'resource')
+        .withDeleted()
+        .where(
+          `resource.id IN (
+             SELECT s.resource_id FROM seat_holds h
+             JOIN seats s ON s.id = h.seat_id
+             WHERE h.id = ANY(:holdIds)
+           )`,
+          { holdIds: booking.holdIds },
+        )
+        .orderBy('resource.id', 'ASC')
+        .setLock('pessimistic_read')
+        .getMany();
+
       const holds = await queryRunner.manager
         .createQueryBuilder(SeatHolds, 'hold')
         .innerJoinAndSelect('hold.user', 'user')
@@ -276,9 +291,15 @@ export class BookingsService {
         const hoursLeft =
           (new Date(booking.resource.startsAt).getTime() - Date.now()) /
           3_600_000;
-        if (hoursLeft < cutoffHours) {
+        const { postponedAt } = booking.resource;
+        const wasPostponed =
+          postponedAt !== null &&
+          new Date(booking.createdAt) < new Date(postponedAt);
+        if (hoursLeft < (wasPostponed ? 0 : cutoffHours)) {
           throw new ConflictException(
-            `A confirmed booking can only be cancelled until ${cutoffHours} hours before the start`,
+            wasPostponed
+              ? 'This booking could only be cancelled until the start'
+              : `A confirmed booking can only be cancelled until ${cutoffHours} hours before the start`,
             { errorCode: ErrorCode.TooLateToCancel },
           );
         }

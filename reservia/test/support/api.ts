@@ -24,6 +24,10 @@ export class FakeMail {
   locked: string[] = [];
   confirmed: number[] = [];
   cancelled: number[] = [];
+  eventCancelled: { bookingId: number; refund: string; reason: string }[] = [];
+  postponed: number[] = [];
+  cancelRequests: number[] = [];
+  cancelAnswers: { to: string; cancelled: boolean }[] = [];
   hang = false;
 
   private async wait(): Promise<void> {
@@ -42,6 +46,30 @@ export class FakeMail {
   async sendCancellationNotice(mail: { bookingId: number }): Promise<void> {
     this.cancelled.push(mail.bookingId);
     await this.wait();
+  }
+
+  sendEventCancelled(mail: {
+    bookingId: number;
+    refund: string;
+    reason: string;
+  }): Promise<void> {
+    this.eventCancelled.push(mail);
+    return Promise.resolve();
+  }
+
+  sendEventPostponed(mail: { bookingId: number }): Promise<void> {
+    this.postponed.push(mail.bookingId);
+    return Promise.resolve();
+  }
+
+  sendCancelRequest(mail: { resourceId: number }): Promise<void> {
+    this.cancelRequests.push(mail.resourceId);
+    return Promise.resolve();
+  }
+
+  sendCancelAnswer(mail: { to: string; cancelled: boolean }): Promise<void> {
+    this.cancelAnswers.push(mail);
+    return Promise.resolve();
   }
 
   sendEmailCode(mail: { to: string; code: string }): Promise<void> {

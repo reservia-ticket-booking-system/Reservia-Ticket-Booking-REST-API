@@ -17,6 +17,7 @@ import { Users } from '../users/entities/users.entity.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuditContext } from '../audit/audit-context.decorator.js';
 import { AuditAction } from '../common/enums/audit-action.enum.js';
+import { Resources } from '../resources/entities/resources.entity.js';
 import { Bookings } from '../bookings/entities/bookings.entity.js';
 import { SeatHolds } from '../holds/entities/seat-holds.entity.js';
 import { Seats } from '../seats/entities/seats.entity.js';
@@ -79,7 +80,8 @@ export class BkashService {
       }
       if (
         booking.status !== BookingStatus.Pending &&
-        booking.status !== BookingStatus.Expired
+        booking.status !== BookingStatus.Expired &&
+        !(await this.isUnpaidOfCancelledEvent(manager, booking))
       ) {
         throw new ConflictException(
           `Booking with id ${booking.id} is ${booking.status} and cannot be paid`,
@@ -301,6 +303,7 @@ export class BkashService {
     const resource = booking.resource;
     if (
       resource.deletedAt ||
+      resource.cancelledAt ||
       (checkLimit && !resource.isAvailable) ||
       new Date(resource.startsAt) <= new Date()
     ) {
@@ -436,7 +439,27 @@ export class BkashService {
     if (!booking) {
       throw new NotFoundException(`Booking with id ${id} not found`);
     }
+    booking.resource = await manager.findOneOrFail(Resources, {
+      where: { id: booking.resource.id },
+      withDeleted: true,
+    });
     return booking;
+  }
+
+  private async isUnpaidOfCancelledEvent(
+    manager: EntityManager,
+    booking: Bookings,
+  ): Promise<boolean> {
+    if (
+      booking.status !== BookingStatus.Cancelled ||
+      !booking.resource.cancelledAt
+    ) {
+      return false;
+    }
+    return !(await manager.existsBy(Payments, {
+      booking: { id: booking.id },
+      status: Not(In([PaymentStatus.Failed, PaymentStatus.Rejected])),
+    }));
   }
 
   private checkStatus(payment: Payments, wanted: PaymentStatus): void {

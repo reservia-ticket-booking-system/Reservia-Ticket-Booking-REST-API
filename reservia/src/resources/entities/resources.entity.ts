@@ -94,6 +94,43 @@ export class Resources {
   })
   isAvailable: boolean;
 
+  @Column({
+    name: 'postponed_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  postponedAt: Date | null;
+
+  @Column({
+    name: 'cancel_requested_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  cancelRequestedAt: Date | null;
+
+  @Column({
+    name: 'cancel_request_reason',
+    type: 'varchar',
+    length: 200,
+    nullable: true,
+  })
+  cancelRequestReason: string | null;
+
+  @Column({
+    name: 'cancelled_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  cancelledAt: Date | null;
+
+  @Column({
+    name: 'cancel_reason',
+    type: 'varchar',
+    length: 200,
+    nullable: true,
+  })
+  cancelReason: string | null;
+
   @CreateDateColumn({
     name: 'created_at',
     type: 'timestamptz',
