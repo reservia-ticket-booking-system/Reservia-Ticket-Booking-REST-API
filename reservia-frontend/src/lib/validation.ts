@@ -71,6 +71,12 @@ export const checks = {
       : "Write a price in taka. 0 is free.",
   row: (value) =>
     /^[A-Z]{1,2}$/.test(value) ? null : "One or two letters, like A or AB.",
+  blockMinutes: (value) =>
+    value === "" ? null : wholeNumber(rules.mostBlockMinutes)(value),
+  reason: (value) =>
+    value.length <= rules.reasonLetters
+      ? null
+      : `Use ${rules.reasonLetters} letters or fewer.`,
 } satisfies Record<string, Check> as Record<string, Check>;
 
 export function checkForm(
