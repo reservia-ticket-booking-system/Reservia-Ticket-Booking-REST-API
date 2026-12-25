@@ -29,11 +29,11 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 
 | Part | Who | Task | Status |
 | --- | --- | --- | --- |
-| 1 | Walid | Check-in opens only hours before the event | 🔄 PR open |
-| 2 | Walid | Docker: nginx, website, API, PostgreSQL and Redis with one command | 🔄 PR open |
-| 3 | Pronoy | CI with GitHub Actions on every PR | ⏳ next |
-| 4 | Walid | Branch protection for `dev` and `main` | ⏳ |
-| 5 | Walid | Decisions: server, domain, budget, Google Client ID, chatbot | ⏳ |
+| 1 | Walid | Check-in opens only hours before the event | ✅ done, [#69](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/69) |
+| 2 | Walid | Docker: nginx, website, API, PostgreSQL and Redis with one command | ✅ done, [#69](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/69) |
+| 3 | Pronoy | CI with GitHub Actions on every PR | ✅ done, [#70](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/70) |
+| 4 | Walid | Branch protection for `main`, a light one for `dev` | ⏳ Walid sets it on GitHub |
+| 5 | Walid | Decisions: server, domain, budget, Google Client ID, chatbot | 🔄 options shown, Walid decides |
 | 6 | Walid | Server: HTTPS, firewall, daily backup, tested restore | ⏳ |
 | 7 | Walid | First release: `dev` into `main`, live link | ⏳ |
 | 8 | Walid | CD with a way back to the old version | ⏳ |
@@ -59,6 +59,10 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 - #68 merged into `dev`: a seat that somebody holds cannot be blocked.
 - Docker: the whole project runs with one command. Tried with a booking in the
   browser, a restart, a crash of the API, and a backup and restore.
+- #69 and #70 merged into `dev`: check-in, Docker and the checks on every PR.
+- On #70 one browser test failed once, "a used transaction ID is refused": the seat
+  map did not say Live within 10 seconds. The same code passed on `dev` and 24 times
+  in a row on its own. The reason is not known, look at it if it comes back.
 
 ### 2026-12-25
 
