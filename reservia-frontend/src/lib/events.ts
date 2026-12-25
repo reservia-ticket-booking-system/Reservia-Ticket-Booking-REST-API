@@ -36,3 +36,7 @@ export async function getPlaces() {
 
   return (await callApi<Place[]>("/locations?limit=100")).data;
 }
+
+export async function getCities() {
+  return [...new Set((await getPlaces()).map(({ city }) => city))].sort();
+}

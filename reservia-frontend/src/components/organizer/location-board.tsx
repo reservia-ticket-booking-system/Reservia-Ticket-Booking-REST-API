@@ -11,9 +11,17 @@ import { deleteLocation } from "@/lib/actions/locations";
 import type { Location } from "@/lib/api/types";
 import { LocationForm } from "./location-form";
 
-type LocationBoardProps = { locations: Location[]; cities: string[] };
+type LocationBoardProps = {
+  locations: Location[];
+  cities: string[];
+  canAdd?: boolean;
+};
 
-export function LocationBoard({ locations, cities }: LocationBoardProps) {
+export function LocationBoard({
+  locations,
+  cities,
+  canAdd = true,
+}: LocationBoardProps) {
   const [chosenId, setChosenId] = useState<number | null>(null);
   const chosen = locations.find(({ id }) => id === chosenId) ?? null;
 
@@ -56,7 +64,7 @@ export function LocationBoard({ locations, cities }: LocationBoardProps) {
                   </Button>
                   <ConfirmDialog
                     title="Delete this location?"
-                    text={`${location.name} goes away from your list.`}
+                    text={`${location.name} goes away from the list.`}
                     yes="Yes, delete"
                     no="Keep it"
                     icon={Trash2}
@@ -83,16 +91,26 @@ export function LocationBoard({ locations, cities }: LocationBoardProps) {
           tone="brand"
           icon={Map}
           title="No location yet"
-          text="Save your first place. Then you can make an event there."
+          text={
+            canAdd
+              ? "Save your first place. Then you can make an event there."
+              : "Organizers add the places of their events."
+          }
         />
       )}
       <div className="xl:sticky xl:top-10">
-        <LocationForm
-          key={chosen?.id ?? "new"}
-          location={chosen}
-          cities={cities}
-          onClose={() => setChosenId(null)}
-        />
+        {canAdd || chosen ? (
+          <LocationForm
+            key={chosen?.id ?? "new"}
+            location={chosen}
+            cities={cities}
+            onClose={() => setChosenId(null)}
+          />
+        ) : (
+          <p className="hidden text-label text-ink-muted xl:block">
+            Press “Edit” to change a location here.
+          </p>
+        )}
       </div>
     </div>
   );

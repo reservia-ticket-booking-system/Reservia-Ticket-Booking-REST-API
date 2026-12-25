@@ -1,5 +1,5 @@
 import { makeCustomer, makeEvent, unique } from "./support/api";
-import { fillLogin } from "./support/pages";
+import { fillLogin, seat } from "./support/pages";
 import { expect, test } from "./support/test";
 import { admin, organizer } from "./setup/settings.mjs";
 
@@ -58,6 +58,53 @@ test("an address can be blocked and set free", async ({ openAs }) => {
   await free.click();
   await expect(desk.getByText(`${ip} is free again.`)).toBeVisible();
   await expect(free).toBeHidden();
+});
+
+test("an admin can change the place of an organizer", async ({ openAs }) => {
+  const city = unique("City");
+  const names = [unique("Hall"), unique("Hall")];
+  const host = await openAs(organizer, "/organizer/locations");
+  await host.getByRole("textbox", { name: "Name", exact: true }).fill(names[0]);
+  await host.getByRole("combobox", { name: "City" }).fill(city);
+  await host.getByRole("textbox", { name: "Address" }).fill("Road 1");
+  await host.getByRole("button", { name: "Save" }).click();
+  await expect(host.getByText(`${names[0]} is saved.`)).toBeVisible();
+
+  const desk = await openAs(admin, "/admin/locations");
+  await expect(desk.getByRole("button", { name: "Save" })).toBeHidden();
+  await desk.getByRole("link", { name: city }).click();
+  await desk.getByRole("button", { name: `Edit ${names[0]}` }).click();
+  await desk
+    .getByRole("textbox", { name: "Name", exact: true })
+    .fill(names[1]);
+  await desk.getByRole("switch", { name: "Can be used for events" }).click();
+  await desk.getByRole("button", { name: "Save" }).click();
+  await expect(desk.getByText(`${names[1]} is saved.`)).toBeVisible();
+
+  await host.reload();
+  const place = host.getByRole("listitem").filter({ hasText: names[1] });
+  await expect(place).toContainText("Inactive");
+});
+
+test("an admin can block several seats of any event at once", async ({
+  openAs,
+  customer,
+}) => {
+  const event = await makeEvent();
+  const buyer = await openAs(customer, `/events/${event.id}/seats`);
+  await expect(buyer.getByText("Live", { exact: true })).toBeVisible();
+
+  const desk = await openAs(admin, `/admin/events/${event.id}`);
+  await desk.getByRole("link", { name: "Seats" }).click();
+  await desk
+    .getByRole("combobox", { name: "Choose a whole row" })
+    .selectOption("B");
+  await desk.getByRole("button", { name: "Block", exact: true }).click();
+  await expect(desk.getByText("10 seats are blocked.")).toBeVisible();
+  for (const name of ["B1", "B10"]) {
+    await expect(seat(buyer, name)).toHaveAccessibleName(/Blocked/);
+  }
+  await expect(seat(buyer, "A1")).toHaveAccessibleName(/Available/);
 });
 
 test("an admin can edit the event of an organizer and the log keeps it", async ({

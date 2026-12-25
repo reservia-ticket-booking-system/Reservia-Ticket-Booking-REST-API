@@ -1,4 +1,11 @@
-import { Eye, LayoutGrid, Pencil, Search } from "lucide-react";
+import {
+  Armchair,
+  Eye,
+  LayoutGrid,
+  Pencil,
+  Search,
+  type LucideIcon,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
@@ -50,10 +57,13 @@ const heads = [
 function EventLine({ event, sold }: { event: EventRow; sold?: number }) {
   const { id, name, startsAt, availableSeats } = event;
   const state = saleState({ ...event, free: availableSeats });
-  const actions = [
+  const actions: { label: string; href: string; icon: LucideIcon }[] = [
     { label: "See the page", href: `/events/${id}`, icon: Eye },
     { label: "Edit", href: `${path}/${id}`, icon: Pencil },
   ];
+  if (event.cancelledAt === null) {
+    actions.push({ label: "Seats", href: `${path}/${id}/seats`, icon: Armchair });
+  }
 
   return (
     <DataRow>

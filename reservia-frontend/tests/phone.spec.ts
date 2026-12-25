@@ -64,7 +64,15 @@ test("no page scrolls sideways on a small phone", async ({
     },
     {
       page: await openAs(admin),
-      paths: ["/admin", "/admin/users", "/admin/payments", "/admin/audit"],
+      paths: [
+        "/admin",
+        "/admin/users",
+        "/admin/events",
+        "/admin/events/1/seats",
+        "/admin/locations",
+        "/admin/payments",
+        "/admin/audit",
+      ],
     },
   ];
   await Promise.all(

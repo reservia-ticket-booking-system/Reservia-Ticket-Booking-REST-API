@@ -68,15 +68,16 @@ export async function EditEvent({
             showLabel
           />
         )}
-        {role === "organizer" && !isCancelled ? (
+        {!isCancelled && (
           <Link
-            href={`/organizer/events/${event.id}/seats`}
+            href={`/${role}/events/${event.id}/seats`}
             className={buttonStyles("secondary")}
           >
             <Armchair size={20} aria-hidden />
             Seats
           </Link>
-        ) : (
+        )}
+        {(isAdmin || isCancelled) && (
           <Link
             href={`/${role}/bookings?event=${event.id}`}
             className={buttonStyles("secondary")}
@@ -92,7 +93,7 @@ export async function EditEvent({
           <ExternalLink size={20} aria-hidden />
           See the page
         </Link>
-        {role === "admin" && (
+        {isAdmin && (
           <p className="text-label text-ink-muted">By {event.organizer.name}</p>
         )}
       </Card>
