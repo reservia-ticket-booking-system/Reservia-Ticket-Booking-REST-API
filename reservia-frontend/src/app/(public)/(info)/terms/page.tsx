@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import { PageTitle } from "@/components/ui/page-title";
+import { rules } from "@/lib/rules";
+
+export const metadata: Metadata = { title: "Terms" };
+
+export default function TermsPage() {
+  return (
+    <>
+      <PageTitle>Terms</PageTitle>
+      <ul className="flex list-disc flex-col gap-3 pl-5 text-ink-muted">
+        <li>
+          One person can book up to {rules.seatsPerPerson} seats for one event.
+        </li>
+        <li>
+          A seat is kept for {rules.holdMinutes} minutes. Without a payment it is
+          free for everybody again.
+        </li>
+        <li>
+          A booking is confirmed only after we have checked the bKash payment.
+        </li>
+        <li>
+          A ticket is for one entry. The code on it changes every{" "}
+          {rules.codeSeconds} seconds, only the live code opens the gate.
+        </li>
+      </ul>
+    </>
+  );
+}

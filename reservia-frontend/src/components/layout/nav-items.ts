@@ -14,7 +14,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import type { Role } from "@/lib/user";
+import type { Role } from "@/lib/api/types";
 
 export type NavItem = {
   href: string;

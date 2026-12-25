@@ -1,9 +1,4 @@
-export type Role = "customer" | "organizer" | "admin";
-
-export type CurrentUser = {
-  name: string;
-  role: Role;
-};
+import type { Role } from "./api/types";
 
 export const roleNames: Record<Role, string> = {
   customer: "Customer",

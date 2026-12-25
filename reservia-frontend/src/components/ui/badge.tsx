@@ -11,7 +11,7 @@ export function Badge({ tone, children }: BadgeProps) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full py-1 pr-3 pl-2 text-label font-semibold whitespace-nowrap ${toneSoft[tone]} ${toneText[tone]}`}
+      className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full py-1 pr-3 pl-2 text-label font-semibold whitespace-nowrap ${toneSoft[tone]} ${toneText[tone]}`}
     >
       <Icon size={16} />
       {children}

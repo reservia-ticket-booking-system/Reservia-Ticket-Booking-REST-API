@@ -1,21 +1,12 @@
 import { Armchair, Calendar, MapPin, OctagonX } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { TiltCard } from "@/components/motion/tilt-card";
+import type { EventRow } from "@/lib/api/types";
 import { formatDateTime, formatDayAndMonth, formatMoney } from "@/lib/format";
-import { eventTypes, type EventType } from "./event-types";
+import { eventTypes } from "./event-types";
 
-export type EventSummary = {
-  id: number;
-  name: string;
-  type: EventType;
-  startsAt: string;
-  location: { name: string; city: string };
-  pricePerTicket: number;
-  availableSeats: number;
-  isAvailable: boolean;
-};
-
-function SeatsLeft({ event }: { event: EventSummary }) {
+function SeatsLeft({ event }: { event: EventRow }) {
   if (event.isAvailable && event.availableSeats > 0) {
     return (
       <span className="flex items-center gap-1.5 text-success">
@@ -33,7 +24,7 @@ function SeatsLeft({ event }: { event: EventSummary }) {
   );
 }
 
-export function EventCard({ event }: { event: EventSummary }) {
+export function EventCard({ event }: { event: EventRow }) {
   const type = eventTypes[event.type];
   const date = formatDayAndMonth(event.startsAt);
 
@@ -42,6 +33,15 @@ export function EventCard({ event }: { event: EventSummary }) {
       <div
         className={`pointer-events-none relative aspect-4/3 rounded-t-card transform-3d ${type.color}`}
       >
+        {event.posterUrl && (
+          <Image
+            src={event.posterUrl}
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            className="rounded-t-card object-cover"
+          />
+        )}
         <span className="absolute top-3 left-3 flex items-center gap-2 rounded-full bg-bg py-1 pr-3 pl-1 text-xs font-semibold transition-transform duration-280 motion-safe:group-hover:translate-z-6 motion-safe:group-has-focus-visible:translate-z-6">
           <span
             className={`grid size-6 place-items-center rounded-full text-white ${type.color}`}
@@ -61,14 +61,16 @@ export function EventCard({ event }: { event: EventSummary }) {
             {date.month}
           </span>
         </span>
-        <type.icon
-          size={88}
-          aria-hidden
-          className="absolute right-5 bottom-5 text-white/85 transition-transform duration-280 motion-safe:group-hover:translate-z-12 motion-safe:group-has-focus-visible:translate-z-12"
-        />
+        {!event.posterUrl && (
+          <type.icon
+            size={88}
+            aria-hidden
+            className="absolute right-5 bottom-5 text-white/85 transition-transform duration-280 motion-safe:group-hover:translate-z-12 motion-safe:group-has-focus-visible:translate-z-12"
+          />
+        )}
       </div>
       <div className="flex grow flex-col gap-2 p-5">
-        <h3 className="text-card font-semibold">
+        <h3 className="text-card font-semibold break-words">
           <Link
             href={`/events/${event.id}`}
             className="outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-focus"
@@ -86,7 +88,7 @@ export function EventCard({ event }: { event: EventSummary }) {
         </p>
         <p className="mt-auto flex items-center justify-between gap-3 pt-2 text-label font-semibold">
           <span className="text-base font-bold">
-            {formatMoney(event.pricePerTicket)}
+            {event.pricePerTicket > 0 ? formatMoney(event.pricePerTicket) : "Free"}
           </span>
           <SeatsLeft event={event} />
         </p>

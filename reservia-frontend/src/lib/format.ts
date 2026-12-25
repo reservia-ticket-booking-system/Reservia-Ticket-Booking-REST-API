@@ -44,3 +44,55 @@ export function formatDayAndMonth(iso: string) {
 export function formatMoney(amount: number) {
   return `৳\u00a0${moneyFormat.format(amount)}`;
 }
+
+const longDateFormat = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone,
+});
+
+const hourFormat = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  hour12: false,
+  timeZone,
+});
+
+export function formatDate(iso: string) {
+  const date = new Date(iso);
+  return `${weekdayFormat.format(date)}, ${dayFormat.format(date)}`;
+}
+
+export function formatLongDate(iso: string) {
+  return longDateFormat.format(new Date(iso)).replace(/^(\w+) /, "$1, ");
+}
+
+export function formatTime(iso: string) {
+  return timeFormat.format(new Date(iso));
+}
+
+export function formatMoment(iso: string) {
+  const date = new Date(iso);
+  return `${dayFormat.format(date)} · ${timeFormat.format(date)}`;
+}
+
+export function formatClock(seconds: number) {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const hours = Math.floor(seconds / 3600);
+  const rest = `${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
+  return hours > 0 ? `${hours}:${rest}` : rest;
+}
+
+export function formatList(items: string[]) {
+  return items.length > 1
+    ? `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`
+    : (items[0] ?? "");
+}
+
+export function greeting(now: Date) {
+  const hour = Number(hourFormat.format(now)) % 24;
+  if (hour >= 5 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 17) return "Good afternoon";
+  return "Good evening";
+}
