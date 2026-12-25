@@ -17,6 +17,8 @@ const pages = {
     "/admin",
     "/admin/users",
     "/admin/events",
+    "/admin/events/1/seats",
+    "/admin/locations",
     "/admin/bookings",
     "/admin/payments",
     "/admin/audit",

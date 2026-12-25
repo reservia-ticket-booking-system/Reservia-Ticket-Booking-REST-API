@@ -58,15 +58,17 @@ nothing in it.
 | `account.spec.ts` | Register, code, login, very fast login, wrong passwords, new password, log out |
 | `google.spec.ts` | New customer with Google, same account later, refused logins, Google not reachable or not set up |
 | `explore.spec.ts` | Filters in the link, event page, 404, light and dark |
-| `booking.spec.ts` | From the seat to the gate, held seats, payment twice, rejected, cancelled |
+| `booking.spec.ts` | From the seat to the gate, held seats, giving a seat back, payment twice, rejected, cancelled |
+| `gate.spec.ts` | Reading a ticket with the camera, no camera |
 | `organizer.spec.ts` | New event, blocked seats, sale on and off, locations |
 | `event-status.spec.ts` | Moving an event, cancelling it, asking an admin, refunds, tickets |
-| `admin.spec.ts` | Accounts, IP blocks, editing an event, audit log, charts |
+| `admin.spec.ts` | Accounts, IP blocks, editing an event, locations, blocking a row, audit log, charts |
 | `safety.spec.ts` | Closed pages, made-up login, hidden tokens, foreign forms, headers |
 | `phone.spec.ts` | Menu, picking with a finger, no sideways scrolling, dialogs fit |
 
-Reading a code with the camera is not tested here. The tests let people in with the
-ticket number.
+The camera in `gate.spec.ts` is a drawn picture of a real ticket. How well a phone
+reads a code in poor light or from a scratched screen has to be tried by hand. Phones
+open the camera only on `localhost` or on an `https` address.
 
 The window where a person picks a Google account belongs to Google and is not tested
 here either. The backend checks the logins as always, only the key comes from the

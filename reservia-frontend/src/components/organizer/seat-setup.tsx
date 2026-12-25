@@ -121,6 +121,7 @@ export function SeatSetup({
     startSaving(async () =>
       finish(
         await saveSeats(
+          eventId,
           chosen.map(({ id }) => id),
           next,
         ),
@@ -164,7 +165,7 @@ export function SeatSetup({
           tone="danger"
           icon={X}
           label="Blocked"
-          note="by you"
+          note="not for sale"
           value={count(all, "Blocked")}
         />
         <StatTile

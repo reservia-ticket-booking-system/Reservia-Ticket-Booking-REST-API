@@ -126,6 +126,25 @@ test("an own seat stays held when live news comes with the answer", async ({
   await expect(page.getByRole("button", { name: "Give seat A5 back" })).toBeVisible();
 });
 
+test("a seat that is given back is not shown as lost", async ({
+  openAs,
+  customer,
+}) => {
+  const event = await makeEvent();
+  const path = `/events/${event.id}/seats`;
+  const page = await openAs(customer, path);
+  await pickSeats(page, "A5");
+  await page.route(`**${path}`, async (route) => {
+    const answer = await route.fetch();
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.fulfill({ response: answer });
+  });
+
+  await page.getByRole("button", { name: "Give seat A5 back" }).click();
+  await expect(seat(page, "A5")).toHaveAccessibleName(/Available/);
+  await expect(page.getByText("The time for a seat is over")).toBeHidden();
+});
+
 test("seats can be picked with the keyboard, four at most", async ({
   openAs,
   customer,

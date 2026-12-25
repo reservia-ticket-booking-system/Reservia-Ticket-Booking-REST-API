@@ -60,6 +60,7 @@ export const menuItems: Record<Role | "visitor", NavItem[]> = {
     { href: "/admin", label: "Dashboard", icon: ChartNoAxesColumn, exact: true },
     { href: "/admin/users", label: "Users", icon: Users },
     { href: "/admin/events", label: "Events", icon: LayoutGrid },
+    { href: "/admin/locations", label: "Locations", icon: Map },
     { href: "/admin/bookings", label: "Bookings", icon: Ticket },
     { href: "/admin/payments", label: "Payments", icon: Banknote },
     { href: "/admin/audit", label: "Audit logs", icon: FileText },

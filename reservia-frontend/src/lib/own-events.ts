@@ -38,6 +38,11 @@ export async function getMyLocations() {
   return (await callAsUser<Location[]>("/locations/my?limit=100")).data;
 }
 
+export async function getAllLocations(query: string) {
+  const { data, meta } = await callAsUser<Location[]>(`/locations?${query}`);
+  return { locations: data, meta };
+}
+
 export async function getEventBookings(query: string) {
   const { data, meta } = await callAsUser<EventBooking[]>(`/bookings?${query}`);
   return { bookings: data, meta };

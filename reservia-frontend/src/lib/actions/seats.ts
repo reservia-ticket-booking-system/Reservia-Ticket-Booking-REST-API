@@ -20,6 +20,11 @@ export type SeatChange = {
   isAccessible?: boolean;
 };
 
+const heldNow = {
+  title: "Somebody holds one of these seats",
+  text: "No seat was changed. Look at the map and try again.",
+};
+
 export type SeatsAnswer = { done: number[]; problem?: Problem };
 
 async function forEachSeat(
@@ -49,15 +54,26 @@ async function forEachSeat(
 }
 
 export async function changeSeats(
+  eventId: number,
   seatIds: number[],
   { status, isAccessible }: SeatChange,
 ): Promise<SeatsAnswer> {
-  return forEachSeat(seatIds, (id) =>
-    callAsUser(`/seats/${id}`, {
+  const done = seatIds.slice(0, rules.seatsAtOnce).map(Number);
+  try {
+    await callAsUser("/seats", {
       method: "PATCH",
-      body: { status, isAccessible },
-    }),
-  );
+      body: { resourceId: Number(eventId), seatIds: done, status, isAccessible },
+    });
+  } catch (error) {
+    const problem = problemOf(error);
+    return {
+      done: [],
+      problem: isApiError(error, "SEAT_HELD") ? { ...problem, ...heldNow } : problem,
+    };
+  }
+  updateTag(eventsTag);
+  refresh();
+  return { done };
 }
 
 export async function deleteSeats(seatIds: number[]): Promise<SeatsAnswer> {

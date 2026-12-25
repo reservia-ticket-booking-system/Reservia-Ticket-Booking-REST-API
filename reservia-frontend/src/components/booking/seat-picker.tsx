@@ -100,9 +100,15 @@ export function SeatPicker({
       return changeSeats(now, changes);
     });
 
+    const busy = new Set(
+      rows.flatMap((row) =>
+        row.seats.filter(({ mark }) => mark === "busy").map(({ id }) => id),
+      ),
+    );
     const mine = new Set(held.map((seat) => seat.seatId));
     const isLost = changed.some(
-      (seat) => mine.has(seat.id) && seat.availability === "Available",
+      ({ id, availability }) =>
+        availability === "Available" && mine.has(id) && !busy.has(id),
     );
     if (isLost) endTime();
   }

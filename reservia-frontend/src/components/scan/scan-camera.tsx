@@ -11,7 +11,7 @@ const hints: Record<CameraState, string> = {
   refused: "The camera is closed. Allow it in the browser, then try again.",
   noCamera: "No camera found. Search the ticket number.",
   noReader:
-    "This browser cannot read codes. Use Chrome on an Android phone, or search the ticket number.",
+    "The code reader did not load. Check the internet, then try again.",
 };
 
 const corners = [
@@ -56,7 +56,7 @@ export function ScanCamera({ isPaused, onCode }: ScanCameraProps) {
       >
         {hints[state]}
       </p>
-      {!isOn && state !== "noReader" && (
+      {!isOn && (
         <Button
           variant="secondary"
           loading={state === "starting"}
@@ -64,9 +64,9 @@ export function ScanCamera({ isPaused, onCode }: ScanCameraProps) {
           className="relative"
         >
           <Camera size={20} aria-hidden />
-          {state === "refused" || state === "noCamera"
-            ? "Try again"
-            : "Start camera"}
+          {state === "off" || state === "starting"
+            ? "Start camera"
+            : "Try again"}
         </Button>
       )}
     </section>
