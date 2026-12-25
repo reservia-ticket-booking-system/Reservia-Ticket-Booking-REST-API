@@ -6,10 +6,13 @@ import { fontVariables } from "@/styles/fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3001"),
   title: { default: "Reservia", template: "%s | Reservia" },
   description: "Pick a seat, pay with bKash and carry the ticket on your phone.",
   applicationName: "Reservia",
   appleWebApp: { title: "Reservia" },
+  openGraph: { siteName: "Reservia", type: "website", locale: "en_US" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

@@ -28,9 +28,20 @@ export async function generateMetadata({
 }: EventPageProps): Promise<Metadata> {
   const event = await getEvent((await params).id);
   if (!event) return { title: "Page not found" };
-  return {
+
+  const text: Metadata = {
     title: event.name,
     description: `${formatDateTime(event.startsAt)} at ${event.location.name}, ${event.location.city}. Pick your own seat.`,
+  };
+  if (!event.posterUrl) return text;
+  return {
+    ...text,
+    openGraph: {
+      siteName: "Reservia",
+      type: "website",
+      locale: "en_US",
+      images: { url: event.posterUrl, alt: event.name },
+    },
   };
 }
 
