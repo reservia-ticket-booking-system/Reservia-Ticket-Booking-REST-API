@@ -29,7 +29,8 @@ export function useQrCamera(isPaused: boolean, onCode: (code: string) => void) {
     let timer: ReturnType<typeof setTimeout>;
 
     async function start() {
-      const read = await makeQrReader();
+      const read = await makeQrReader().catch(() => null);
+      if (!isOpen) return;
       if (!read) return setState("noReader");
 
       stream = await navigator.mediaDevices.getUserMedia({
