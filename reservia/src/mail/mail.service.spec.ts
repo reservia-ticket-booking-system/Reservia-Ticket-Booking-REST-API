@@ -32,6 +32,29 @@ describe('MailService', () => {
     expect(mail.html).toContain('&lt;b&gt;Ann');
   });
 
+  it('writes the local time of the event', async () => {
+    const { service, transport } = setUp(() => Promise.resolve());
+    const mail = {
+      to: 'a@b.test',
+      name: 'Ann',
+      bookingId: 1,
+      resourceName: 'Show',
+      startsAt: new Date('2027-01-31T19:30:00Z'),
+      amount: 100,
+      ticketNumbers: ['RSV-1'],
+    };
+    await service.sendBookingConfirmation(mail);
+    await service.sendCancellationNotice({ ...mail, refunded: false });
+    const sent = transport.sendMail.mock.calls as unknown as [
+      { text: string; html: string },
+    ][];
+    expect(sent).toHaveLength(2);
+    for (const [{ text, html }] of sent) {
+      expect(text).toMatch(/1 February 2027.*01:30/);
+      expect(html).toMatch(/1 February 2027.*01:30/);
+    }
+  });
+
   it('finishes the open mails before the API stops', async () => {
     let finish = () => {};
     const { service, transport } = setUp(

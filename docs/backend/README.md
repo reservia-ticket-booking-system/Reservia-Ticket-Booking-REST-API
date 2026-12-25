@@ -303,13 +303,29 @@ See ADR 0008 for all three.
 - `GET /resources` shows events that are on sale and have not started. The page of
   another event, `GET /resources/:id`, still opens.
 - `GET /resources/my` (organizer) and `GET /resources/all` (admin) show everything.
-  Both also take `isAvailable=true|false` and `time=upcoming|past`.
+  Both also take `isAvailable=true|false` and `time=upcoming|past`, and give
+  `ticketsSold` for every event.
+- `search` looks in the name of the event, the name of the place and the city.
 - All three take `minPrice`, `maxPrice` and `sort`: `soonest` (default), `newest`,
   `price_low`, `price_high`, `popular` (most tickets sold).
 - Every event has `availableSeats` (not blocked, not sold and not held by anybody
   right now) and the name of the organizer, in the lists and on its page.
 - `GET /payments?search=` (admin) finds a part of a transaction ID or of the
   bKash number, at least 3 characters. It works together with `status`.
+- `GET /tickets/me` takes `time=upcoming|past` too. An event that is running now
+  counts as upcoming.
+
+## Changing many seats
+
+`PATCH /seats` changes up to 5000 seats of one event in one request:
+
+```json
+{ "resourceId": 7, "seatIds": [101, 102, 103], "status": "blocked" }
+```
+
+`status` (`available` or `blocked`), `isAccessible` or both. All seats change or
+none: if a customer holds one of them, the answer is `409` with `SEAT_HELD` and the
+message names the seats.
 
 ## Booking list
 

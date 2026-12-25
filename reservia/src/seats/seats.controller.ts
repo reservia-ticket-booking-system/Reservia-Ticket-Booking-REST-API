@@ -3,6 +3,7 @@ import { SeatsService } from './seats.service.js';
 import { CreateSeatDto } from './dtos/create-seat.dto.js';
 import { ReplaceSeatDto } from './dtos/replace-seat.dto.js';
 import { UpdateSeatDto } from './dtos/update-seat.dto.js';
+import { UpdateSeatsDto } from './dtos/update-seats.dto.js';
 import { SeatQueryDto } from './dtos/seat-query.dto.js';
 import { Seats } from './entities/seats.entity.js';
 import { Public } from '../common/decorators/public.decorator.js';
@@ -42,6 +43,16 @@ export class SeatsController {
   @Get(':id')
   async getSeatById(@Param('id', ParseIntPipe) id: number): Promise<Seats> {
     return await this.seatsService.getSeatById(id);
+  }
+
+  @ReturnsMessage()
+  @Patch()
+  @Roles(Role.Admin, Role.Organizer)
+  async updateSeats(
+    @Body() changes: UpdateSeatsDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<string> {
+    return await this.seatsService.updateSeats(changes, user);
   }
 
   @ReturnsMessage()

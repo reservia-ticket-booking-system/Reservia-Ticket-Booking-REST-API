@@ -28,7 +28,11 @@ import {
   ReturnsMessage,
   ReturnsPage,
 } from '../common/decorators/returns.decorator.js';
-import { ResourceDetails, ResourceRow } from './responses/resource.response.js';
+import {
+  OwnResourceRow,
+  ResourceDetails,
+  ResourceRow,
+} from './responses/resource.response.js';
 import {
   LiveSeatsMessage,
   SeatMapResponse,
@@ -55,14 +59,14 @@ export class ResourcesController {
     return await this.resourcesService.getOpenResources(query);
   }
 
-  @ReturnsPage(ResourceRow)
+  @ReturnsPage(OwnResourceRow)
   @Get('my')
   @Roles(Role.Admin, Role.Organizer)
   async getMyResources(@Query() query: OwnResourceQueryDto,@CurrentUser() user: JwtPayload,) {
     return await this.resourcesService.getAllResources(query, user.id);
   }
 
-  @ReturnsPage(ResourceRow)
+  @ReturnsPage(OwnResourceRow)
   @Get('all')
   @Roles(Role.Admin)
   async getAllResources(@Query() query: OwnResourceQueryDto) {

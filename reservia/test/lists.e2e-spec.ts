@@ -5,6 +5,7 @@ type Row = {
   id: number;
   name: string;
   availableSeats: number;
+  ticketsSold: number;
   pricePerTicket: number;
   location: { name: string };
   organizer: { id: number; name: string };
@@ -103,6 +104,64 @@ describe('Event list', () => {
     expect((await list('sort=popular&limit=1')).body.meta.total).toBe(3);
   });
 
+  it('tells the organizer how many tickets are sold', async () => {
+    const event = await api.event(organizer);
+    const sold = async () =>
+      ((await list('limit=100')).body.data as Row[]).find(
+        ({ id }) => id === event.id,
+      )?.ticketsSold;
+    expect(await sold()).toBe(0);
+    const booking = await api.book(customer, event.seats.slice(0, 3));
+    expect(await sold()).toBe(0);
+    await api.pay(customer, booking);
+    expect(await sold()).toBe(3);
+    await api.call('patch', `/bookings/${booking}/cancel`, customer);
+    expect(await sold()).toBe(0);
+
+    const open = await api.call('get', '/resources?limit=1');
+    expect(open.body.data[0]).not.toHaveProperty('ticketsSold');
+    const all = await api.call('get', '/resources/all', await api.admin());
+    expect(all.body.data[0].ticketsSold).toEqual(expect.any(Number));
+  });
+
+  it('finds an event by its place and city too', async () => {
+    const word = `Zz${Date.now().toString(36)}`;
+    const place = async (name: string, city: string) => {
+      const res = await api.call('post', '/locations', organizer, {
+        name,
+        city,
+        address: word,
+      });
+      const startsAt = new Date(Date.now() + 86_400_000);
+      const event = await api.call('post', '/resources', organizer, {
+        locationId: res.body.data.id,
+        name: 'Plain name',
+        type: 'movie',
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + 3_600_000),
+        capacity: 1,
+        pricePerTicket: 0,
+      });
+      return event.body.data.id as number;
+    };
+    const byPlace = await place(`${word} Arena`, 'Khulna');
+    const byCity = await place(`Hall ${word.slice(2)}`, `${word}pur`);
+    const find = async (query: string) => {
+      const res = await api.call('get', `/resources?limit=100&${query}`);
+      return (res.body.data as Row[]).map(({ id }) => id).sort((a, b) => a - b);
+    };
+    expect(await find(`search=${word.toLowerCase()}`)).toEqual([
+      byPlace,
+      byCity,
+    ]);
+    expect(await find(`search=${word}%20arena`)).toEqual([byPlace]);
+    expect(await find(`search=${word}pur`)).toEqual([byCity]);
+    expect(await find(`search=${word}&type=concert`)).toEqual([]);
+    for (const id of [byPlace, byCity]) {
+      await api.call('delete', `/resources/${id}`, organizer);
+    }
+  });
+
   it('hides deleted events and shows the same list to everybody', async () => {
     const gone = await api.event(organizer);
     await api.call('delete', `/resources/${gone.id}`, organizer);
@@ -171,6 +230,57 @@ describe('Event list', () => {
     expect(await status('/resources/my?isAvailable=yes', organizer)).toBe(400);
     expect(await status('/resources?isAvailable=false')).toBe(400);
     expect(await status(`/resources/${over.id}`)).toBe(200);
+  });
+});
+
+describe('Ticket list', () => {
+  let api: Api;
+
+  beforeAll(async () => {
+    api = await Api.start();
+  });
+
+  afterAll(async () => {
+    await api.stop();
+  });
+
+  it('splits into past and upcoming events', async () => {
+    const organizer = await api.organizer(await api.admin());
+    const customer = await api.customer();
+    const past = await api.event(organizer);
+    const running = await api.event(organizer);
+    const later = await api.event(organizer);
+    for (const event of [past, running, later]) {
+      const booking = await api.book(customer, [event.seats[0]]);
+      expect((await api.pay(customer, booking)).status).toBe(201);
+    }
+    const move = async (id: number, from: number, to: number) => {
+      await api.db.query(
+        `UPDATE resources
+         SET starts_at = now() + $2 * interval '1 hour',
+             ends_at = now() + $3 * interval '1 hour'
+         WHERE id = $1`,
+        [id, from, to],
+      );
+    };
+    await move(past.id, -5, -3);
+    await move(running.id, -1, 1);
+
+    const find = async (query: string) => {
+      const res = await api.call('get', `/tickets/me?${query}`, customer);
+      expect(res.status).toBe(200);
+      const rows = res.body.data as {
+        booking: { resource: { id: number } };
+      }[];
+      expect(res.body.meta.total).toBe(rows.length);
+      return rows.map((row) => row.booking.resource.id);
+    };
+    expect(await find('')).toEqual([later.id, running.id, past.id]);
+    expect(await find('time=past')).toEqual([past.id]);
+    expect(await find('time=upcoming')).toEqual([later.id, running.id]);
+    expect(await find('time=past&status=used')).toEqual([]);
+    const bad = await api.call('get', '/tickets/me?time=now', customer);
+    expect(bad.status).toBe(400);
   });
 });
 

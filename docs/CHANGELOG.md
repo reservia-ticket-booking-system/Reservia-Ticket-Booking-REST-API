@@ -6,6 +6,14 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Small gaps in the backend
+
+- `PATCH /seats` blocks, opens or marks many seats of an event at once.
+- `GET /resources/my` and `GET /resources/all` have `ticketsSold`.
+- `search` in the event lists also finds the place and the city.
+- `GET /tickets/me?time=upcoming|past`.
+- Mails show the time of the event in `APP_TIMEZONE`. Before it was GMT.
+
 ### Docker
 
 - `docker compose up -d --build` starts nginx, the website, the API, PostgreSQL and
