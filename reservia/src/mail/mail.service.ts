@@ -21,6 +21,16 @@ export type BookingMail = {
   ticketNumbers: string[];
 };
 
+type EventMail = {
+  to: string;
+  name: string;
+  resourceName: string;
+  startsAt: Date;
+  reason: string;
+};
+
+export type EventRefund = 'none' | 'free' | 'done' | 'later' | 'checking';
+
 @Injectable()
 export class MailService implements OnApplicationShutdown {
   private readonly logger = new Logger('MailService');
@@ -87,6 +97,79 @@ export class MailService implements OnApplicationShutdown {
       (ticketLine ? `<p>${ticketLine}</p>` : '') +
       `<p>Reservia</p>`;
     await this.send(mail.to, subject, text, html);
+  }
+
+  async sendEventCancelled(
+    mail: EventMail & {
+      bookingId: number;
+      amount: number;
+      refund: EventRefund;
+    },
+  ): Promise<void> {
+    const amount = this.money(mail.amount);
+    const refunds: Record<EventRefund, string> = {
+      none: 'No payment was taken for this booking. If you already sent money by bKash, send us the transaction ID from your booking and you get it back.',
+      free: 'This booking was free, so there is nothing to pay back.',
+      done: `A full refund of ${amount} has been issued.`,
+      later: `A full refund of ${amount} will be sent to your bKash number.`,
+      checking: `We are still checking your bKash payment of ${amount}. When the money came, you get all of it back.`,
+    };
+    await this.sendLines(mail.to, `${mail.resourceName} is cancelled`, [
+      `Hello ${mail.name},`,
+      `${mail.resourceName} (${this.time(mail.startsAt)}) is cancelled. Your booking #${mail.bookingId} is not valid any more.`,
+      `Reason: ${mail.reason}`,
+      refunds[mail.refund],
+      'Reservia',
+    ]);
+  }
+
+  async sendEventPostponed(
+    mail: EventMail & { bookingId: number; newStartsAt: Date },
+  ): Promise<void> {
+    await this.sendLines(mail.to, `${mail.resourceName} has a new date`, [
+      `Hello ${mail.name},`,
+      `${mail.resourceName} moved from ${this.time(mail.startsAt)} to ${this.time(mail.newStartsAt)}.`,
+      `Reason: ${mail.reason}`,
+      `Your booking #${mail.bookingId} stays valid for the new date. If you cannot come, cancel it before the new start and you get a full refund.`,
+      'Reservia',
+    ]);
+  }
+
+  async sendCancelRequest(mail: {
+    resourceId: number;
+    resourceName: string;
+    startsAt: Date;
+    organizerName: string;
+    reason: string;
+  }): Promise<void> {
+    const to = this.configService.get<string>('PAYMENT_ALERT_EMAIL');
+    if (!to) {
+      return;
+    }
+    await this.sendLines(to, `Cancel request for ${mail.resourceName}`, [
+      `${mail.organizerName} wants to cancel ${mail.resourceName} (event ${mail.resourceId}, ${this.time(mail.startsAt)}).`,
+      `Reason: ${mail.reason}`,
+      'Ticket sales are stopped. Cancel the event or reject the request in the admin panel.',
+    ]);
+  }
+
+  async sendCancelAnswer(
+    mail: EventMail & { cancelled: boolean },
+  ): Promise<void> {
+    await this.sendLines(
+      mail.to,
+      mail.cancelled
+        ? `Your event ${mail.resourceName} is cancelled`
+        : `Your cancel request for ${mail.resourceName} was rejected`,
+      [
+        `Hello ${mail.name},`,
+        mail.cancelled
+          ? `An admin cancelled ${mail.resourceName} (${this.time(mail.startsAt)}). Everyone with a booking gets a mail.`
+          : `${mail.resourceName} (${this.time(mail.startsAt)}) goes on. Ticket sales are still stopped, switch them on again when you are ready.`,
+        `Reason: ${mail.reason}`,
+        'Reservia',
+      ],
+    );
   }
 
   async sendWelcome(to: string, name: string): Promise<void> {
@@ -214,6 +297,19 @@ export class MailService implements OnApplicationShutdown {
     if (!sent && this.configService.get<string>('NODE_ENV') === 'development') {
       this.logger.warn(`Development only, reset link: ${mail.link}`);
     }
+  }
+
+  private async sendLines(
+    to: string,
+    subject: string,
+    lines: string[],
+  ): Promise<void> {
+    await this.send(
+      to,
+      subject,
+      lines.join('\n\n'),
+      lines.map((line) => `<p>${this.escape(line)}</p>`).join(''),
+    );
   }
 
   private time(date: Date): string {

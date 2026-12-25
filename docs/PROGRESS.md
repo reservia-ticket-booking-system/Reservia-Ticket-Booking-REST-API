@@ -41,11 +41,11 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 10 | Walid | Trial online with real mail, bKash and Google | ⏳ |
 | 11 | Walid | Chatbot backend | ⏳ |
 | 12 | Pronoy | Chat window on the website | ⏳ |
-| 13 | Walid | Kubernetes on a local cluster | 🔄 PR open |
-| 14 | Walid | Monitoring: dashboard, logs, mail when something breaks | 🔄 PR open |
+| 13 | Walid | Kubernetes on a local cluster | ✅ done, [#73](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/73) |
+| 14 | Walid | Monitoring: dashboard, logs, mail when something breaks | ✅ done, [#74](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/74) |
 | 15 | Pronoy | Camera scan in all browsers | ⏳ |
 | 16 | Walid | Small backend gaps, time in mails | ✅ done, [#71](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/71) |
-| 16b | Walid | Cancelling an event | ⏳ Walid decides who may do it |
+| 16b | Walid | Cancelling and postponing an event | 🔄 PR open, the website buttons are missing |
 | 17 | Walid | Cost estimate, security test results, README | ⏳ |
 | 18 | Rafsan, Pronoy | Test on real phones | ⏳ |
 | 19 | Ema | Five small website tasks | ⏳ |
@@ -77,6 +77,10 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
   [KUBERNETES.md](KUBERNETES.md).
 - Monitoring: a dashboard, all logs in one place and a mail when something breaks.
   Every part was stopped once to see the mail, see [MONITORING.md](MONITORING.md).
+- #73 and #74 merged into `dev`: Kubernetes and monitoring.
+- An event can be cancelled or postponed. Walid's rule: the admin cancels, an
+  organizer only while nobody has booked, otherwise with a request. Cancelling an
+  event with 5000 bookings takes 1 second. The buttons on the website wait for Pronoy.
 
 ### 2026-12-25
 

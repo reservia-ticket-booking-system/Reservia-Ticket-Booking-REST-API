@@ -44,8 +44,15 @@ export class AuditService {
   ) {}
 
   async writeLog(entry: AuditEntry, manager?: EntityManager): Promise<void> {
+    await this.writeLogs([entry], manager);
+  }
+
+  async writeLogs(
+    entries: AuditEntry[],
+    manager?: EntityManager,
+  ): Promise<void> {
     const repo = manager ? manager.getRepository(AuditLogs) : this.auditRepo;
-    const log = repo.create({
+    const logs = entries.map((entry) => ({
       user: entry.userId ? { id: entry.userId } : null,
       action: entry.action,
       entityName: entry.entityName,
@@ -54,8 +61,8 @@ export class AuditService {
       newValues: this.removeSecrets(entry.newValues),
       ipAddress: entry.context?.ipAddress ?? null,
       requestId: entry.context?.requestId ?? null,
-    });
-    await repo.save(log);
+    }));
+    await repo.save(repo.create(logs), { chunk: 500 });
   }
 
   async getAllAuditLogs(query: AuditQueryDto): Promise<{

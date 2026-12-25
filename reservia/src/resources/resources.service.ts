@@ -1,7 +1,7 @@
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException,} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, MoreThan, Repository } from 'typeorm';
-import type { SelectQueryBuilder } from 'typeorm';
+import type { EntityManager, SelectQueryBuilder } from 'typeorm';
 import { Resources } from './entities/resources.entity.js';
 import { PosterStorage } from './poster-storage.service.js';
 import { Seats } from '../seats/entities/seats.entity.js';
@@ -142,6 +142,13 @@ export class ResourcesService {
         list.andWhere('resource.isAvailable = :isAvailable', {
           isAvailable: query.isAvailable,
         });
+      }
+      if (query.cancelRequested !== undefined) {
+        list.andWhere(
+          query.cancelRequested
+            ? 'resource.cancelRequestedAt IS NOT NULL'
+            : 'resource.cancelRequestedAt IS NULL',
+        );
       }
       if (query.time === ResourceTime.Upcoming) {
         list.andWhere('resource.endsAt > now()');
@@ -416,19 +423,7 @@ export class ResourcesService {
     resource: ReplaceResourceDto,
     user: JwtPayload,
   ): Promise<string> {
-    const oldResource = await this.getOwnedResource(id, user);
-    await this.checkLockedFields(oldResource, resource);
-    this.checkDates(resource.startsAt, resource.endsAt);
-    this.checkNewStart(oldResource, resource.startsAt);
-    const location = await this.getLocationForUpdate(
-      oldResource,
-      resource.locationId,
-    );
-
-    this.resourcesRepo.merge(oldResource, resource);
-    oldResource.location = location;
-    await this.resourcesRepo.save(oldResource);
-    return `Resource updated with id ${id}`;
+    return await this.saveChanges(id, resource, user);
   }
 
   async updateResource(
@@ -441,21 +436,41 @@ export class ResourcesService {
         errorCode: ErrorCode.NothingToChange,
       });
     }
-    const oldResource = await this.getOwnedResource(id, user);
-    await this.checkLockedFields(oldResource, resource);
-    this.checkDates(
-      resource.startsAt ?? oldResource.startsAt,
-      resource.endsAt ?? oldResource.endsAt,
-    );
-    this.checkNewStart(oldResource, resource.startsAt);
+    return await this.saveChanges(id, resource, user);
+  }
+
+  private async saveChanges(
+    id: number,
+    changes: UpdateResourceDto,
+    user: JwtPayload,
+  ): Promise<string> {
     const location = await this.getLocationForUpdate(
-      oldResource,
-      resource.locationId,
+      await this.getOwnedResource(id, user),
+      changes.locationId,
     );
 
-    this.resourcesRepo.merge(oldResource, resource);
-    oldResource.location = location;
-    await this.resourcesRepo.save(oldResource);
+    await this.dataSource.transaction(async (manager) => {
+      const resource = await this.lockOwnedResource(manager, id, user);
+      this.checkNotCancelled(resource);
+      if (resource.cancelRequestedAt && changes.isAvailable) {
+        throw new ConflictException(
+          'A cancel request is open; withdraw it before you sell again',
+          { errorCode: ErrorCode.CancelRequested },
+        );
+      }
+      await this.checkLockedFields(manager, resource, changes);
+      this.checkDates(
+        changes.startsAt ?? resource.startsAt,
+        changes.endsAt ?? resource.endsAt,
+      );
+      this.checkNewStart(resource, changes.startsAt);
+
+      manager.merge(Resources, resource, changes);
+      if (changes.locationId) {
+        resource.location = location;
+      }
+      await manager.save(resource);
+    });
     return `Resource updated with id ${id}`;
   }
 
@@ -526,11 +541,33 @@ export class ResourcesService {
     }
   }
 
-  private async getOwnedResource(
+  async lockOwnedResource(
+    manager: EntityManager,
     id: number,
     user: JwtPayload,
   ): Promise<Resources> {
-    const resource = await this.resourcesRepo.findOne({
+    await manager.findOne(Resources, {
+      where: { id: id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    return await this.getOwnedResource(id, user, manager);
+  }
+
+  checkNotCancelled(resource: Resources): void {
+    if (resource.cancelledAt) {
+      throw new ConflictException(
+        `Resource with id ${resource.id} is cancelled`,
+        { errorCode: ErrorCode.ResourceCancelled },
+      );
+    }
+  }
+
+  private async getOwnedResource(
+    id: number,
+    user: JwtPayload,
+    manager = this.dataSource.manager,
+  ): Promise<Resources> {
+    const resource = await manager.findOne(Resources, {
       where: { id: id },
       relations: { location: true, organizer: true },
     });
@@ -546,6 +583,7 @@ export class ResourcesService {
   }
 
   private async checkLockedFields(
+    manager: EntityManager,
     oldResource: Resources,
     resource: UpdateResourceDto,
   ): Promise<void> {
@@ -564,7 +602,7 @@ export class ResourcesService {
       return;
     }
 
-    const bookings = await this.dataSource.getRepository(Bookings).count({
+    const bookings = await manager.count(Bookings, {
       where: {
         resource: { id: oldResource.id },
         status: In([
@@ -576,7 +614,7 @@ export class ResourcesService {
     });
     if (bookings > 0) {
       throw new ConflictException(
-        `Resource with id ${oldResource.id} has bookings; startsAt, endsAt, locationId and pricePerTicket cannot change`,
+        `Resource with id ${oldResource.id} has bookings; locationId and pricePerTicket cannot change, and a new date needs /resources/${oldResource.id}/postpone`,
         { errorCode: ErrorCode.ResourceHasBookings },
       );
     }
@@ -612,7 +650,7 @@ export class ResourcesService {
     return location;
   }
 
-  private checkDates(startsAt: Date, endsAt: Date): void {
+  checkDates(startsAt: Date, endsAt: Date): void {
     if (endsAt <= startsAt) {
       throw new BadRequestException('endsAt must be after startsAt', {
         errorCode: ErrorCode.EndBeforeStart,

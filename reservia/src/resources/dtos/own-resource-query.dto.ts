@@ -11,6 +11,13 @@ export class OwnResourceQueryDto extends ResourceQueryDto {
   @IsOptional()
   isAvailable?: boolean;
 
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean()
+  @IsOptional()
+  cancelRequested?: boolean;
+
   @IsEnum(ResourceTime, { message: 'time must be upcoming or past' })
   @IsOptional()
   time?: ResourceTime;

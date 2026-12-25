@@ -257,6 +257,7 @@ export class StatsService {
               )::int AS "ticketsSold"
        FROM resources r
        WHERE r.deleted_at IS NULL
+         AND r.cancelled_at IS NULL
          AND r.starts_at >= (((now() AT TIME ZONE $2)::date - ($1::int - 1))::timestamp AT TIME ZONE $2)
          AND ($3::int IS NULL OR r.organizer_id = $3)
        ORDER BY r.id DESC
@@ -280,6 +281,7 @@ export class StatsService {
        LEFT JOIN bookings b ON b.resource_id = r.id
        LEFT JOIN tickets t ON t.booking_id = b.id AND t.status IN ('issued', 'used')
        WHERE r.deleted_at IS NULL
+         AND r.cancelled_at IS NULL
          AND ($1::int IS NULL OR r.organizer_id = $1)
          AND ($2::boolean = false OR r.starts_at > now())
        GROUP BY r.id

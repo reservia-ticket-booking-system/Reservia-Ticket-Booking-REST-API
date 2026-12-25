@@ -6,6 +6,16 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Cancelling and postponing an event
+
+- The admin can cancel any event. All bookings and tickets are cancelled, the refunds
+  are listed and everybody gets a mail with the reason.
+- An organizer can cancel the own event while nobody has booked. With bookings the
+  organizer postpones it or sends a cancel request to the admin.
+- A postponed event keeps its tickets, and customers may cancel until the new start.
+- New columns in `resources`: run the migrations. The routes are in
+  [backend/README.md](backend/README.md), the reasons are in ADR 0014.
+
 ### Monitoring
 
 - `COMPOSE_PROFILES=monitoring` starts a dashboard, the logs of all services in one

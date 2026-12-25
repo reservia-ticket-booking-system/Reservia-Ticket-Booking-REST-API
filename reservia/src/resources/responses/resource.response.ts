@@ -22,6 +22,15 @@ export class ResourceSummary {
   @Field()
   endsAt: Date;
 
+  @Field({ type: Date, nullable: true })
+  postponedAt: Date | null;
+
+  @Field({ type: Date, nullable: true })
+  cancelledAt: Date | null;
+
+  @Field({ type: String, nullable: true })
+  cancelReason: string | null;
+
   @Field({ of: () => Place })
   location: Place;
 }
@@ -57,6 +66,12 @@ export class ResourceRow extends ResourceWithOrganizer {
 export class OwnResourceRow extends ResourceRow {
   @Field()
   ticketsSold: number;
+
+  @Field({ type: Date, nullable: true })
+  cancelRequestedAt: Date | null;
+
+  @Field({ type: String, nullable: true })
+  cancelRequestReason: string | null;
 }
 
 export class ResourceDetails extends ResourceRow {
