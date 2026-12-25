@@ -32,6 +32,8 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ### Fixed
 
+- An organizer could block a seat while a customer was holding it or paying for
+  it. Now the answer is `409` with `SEAT_HELD` until the hold is over.
 - Visitors of the website could block each other: they all share its address.
 - `Retry-After` was missing under that name when the login limit was reached.
 - The whole API stopped answering when 10 or more people held seats, booked or

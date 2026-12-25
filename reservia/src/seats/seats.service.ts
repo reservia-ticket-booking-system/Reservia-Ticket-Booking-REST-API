@@ -1,6 +1,6 @@
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, FindOptionsWhere, Repository } from 'typeorm';
+import { DataSource, FindOptionsWhere, MoreThan, Repository } from 'typeorm';
 import { Seats } from './entities/seats.entity.js';
 import { Resources } from '../resources/entities/resources.entity.js';
 import { CreateSeatDto } from './dtos/create-seat.dto.js';
@@ -9,6 +9,8 @@ import { UpdateSeatDto } from './dtos/update-seat.dto.js';
 import { SeatQueryDto } from './dtos/seat-query.dto.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
 import { Role } from '../common/enums/role.enum.js';
+import { HoldStatus } from '../common/enums/hold-status.enum.js';
+import { SeatStatus } from '../common/enums/seat-status.enum.js';
 import { SeatHolds } from '../holds/entities/seat-holds.entity.js';
 import { Tickets } from '../tickets/entities/tickets.entity.js';
 import { ErrorCode } from '../common/enums/error-code.enum.js';
@@ -127,9 +129,7 @@ export class SeatsService {
     await this.checkRenumber(oldSeat, seatNumber);
     await this.checkDuplicate(oldSeat.resource.id, seatNumber, id);
 
-    this.seatsRepo.merge(oldSeat, seat);
-    oldSeat.seatNumber = seatNumber;
-    await this.seatsRepo.save(oldSeat);
+    await this.saveSeat(id, seat, seatNumber);
     return `Seat updated with id ${id}`;
   }
 
@@ -146,9 +146,7 @@ export class SeatsService {
     await this.checkRenumber(oldSeat, seatNumber);
     await this.checkDuplicate(oldSeat.resource.id, seatNumber, id);
 
-    this.seatsRepo.merge(oldSeat, seat);
-    oldSeat.seatNumber = seatNumber;
-    await this.seatsRepo.save(oldSeat);
+    await this.saveSeat(id, seat, seatNumber);
     return `Seat updated with id ${id}`;
   }
 
@@ -231,6 +229,40 @@ export class SeatsService {
     await this.checkResourceOwner(seat.resource.id, user);
     return seat;
   }
+
+  private async saveSeat(
+    id: number,
+    changes: Partial<Seats>,
+    seatNumber: string,
+  ): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      const seat = await manager.findOne(Seats, {
+        where: { id: id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!seat) {
+        throw new NotFoundException(`Seat with id ${id} not found`);
+      }
+      if (
+        changes.status === SeatStatus.Blocked &&
+        seat.status !== SeatStatus.Blocked
+      ) {
+        const isHeld = await manager.existsBy(SeatHolds, {
+          seat: { id: id },
+          status: HoldStatus.Active,
+          expiresAt: MoreThan(new Date()),
+        });
+        if (isHeld) {
+          throw new ConflictException(
+            `Seat ${seat.seatNumber} is held by a customer and cannot be blocked now`,
+            { errorCode: ErrorCode.SeatHeld },
+          );
+        }
+      }
+      await manager.save(manager.merge(Seats, seat, changes, { seatNumber }));
+    });
+  }
+
   private async checkRenumber(seat: Seats, seatNumber: string): Promise<void> {
     if (seat.seatNumber === seatNumber) {
       return;
