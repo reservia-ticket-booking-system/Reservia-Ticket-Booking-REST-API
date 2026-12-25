@@ -90,13 +90,17 @@ export function SeatPicker({
   }
 
   function showChanges(changed: LiveSeat[]) {
-    const mine = new Set(held.map((seat) => seat.seatId));
-    const others = changed.filter((seat) => !mine.has(seat.id));
-    const changes = new Map<number, SeatChange>(
-      others.map(({ id, availability }) => [id, { availability }]),
-    );
-    setRows((now) => changeSeats(now, changes));
+    setRows((now) => {
+      const changes = new Map<number, SeatChange>(
+        changed.map(({ id, availability }) => [id, { availability }]),
+      );
+      for (const { id, availability } of now.flatMap((row) => row.seats)) {
+        if (availability === "Held by you") changes.delete(id);
+      }
+      return changeSeats(now, changes);
+    });
 
+    const mine = new Set(held.map((seat) => seat.seatId));
     const isLost = changed.some(
       (seat) => mine.has(seat.id) && seat.availability === "Available",
     );
