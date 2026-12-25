@@ -29,6 +29,9 @@
   --danger-soft: #f7e1df;
   --neutral-soft: #ebe9e6;
   --brand-soft: #fbe5dc;
+  --scrim: rgb(13 14 17 / 0.6);
+  --shadow-soft: 0 1px 2px rgb(22 23 27 / 0.06), 0 8px 24px rgb(22 23 27 / 0.06);
+  --shadow-high: 0 24px 56px rgb(22 23 27 / 0.2);
 }
 
 [data-theme="dark"] {
@@ -62,4 +65,7 @@
   --danger-soft: #3d1c19;
   --neutral-soft: #26282d;
   --brand-soft: #3a1d13;
+  --scrim: rgb(0 0 0 / 0.7);
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.3);
+  --shadow-high: 0 24px 56px rgb(0 0 0 / 0.6);
 }
