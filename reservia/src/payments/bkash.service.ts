@@ -12,28 +12,27 @@ import { Payments } from './entities/payments.entity.js';
 import { BkashPaymentDto } from './dtos/bkash-payment.dto.js';
 import { RejectPaymentDto } from './dtos/reject-payment.dto.js';
 import { PaymentsService } from './payments.service.js';
+import { BookingSeats } from './booking-seats.service.js';
+import { SslCommerz } from './ssl-commerz.service.js';
 import { TicketIssuer } from './ticket-issuer.service.js';
 import { Users } from '../users/entities/users.entity.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuditContext } from '../audit/audit-context.decorator.js';
 import { AuditAction } from '../common/enums/audit-action.enum.js';
-import { Resources } from '../resources/entities/resources.entity.js';
 import { Bookings } from '../bookings/entities/bookings.entity.js';
 import { SeatHolds } from '../holds/entities/seat-holds.entity.js';
-import { Seats } from '../seats/entities/seats.entity.js';
-import { Tickets } from '../tickets/entities/tickets.entity.js';
 import { BookingStatus } from '../common/enums/booking-status.enum.js';
 import { HoldStatus } from '../common/enums/hold-status.enum.js';
-import { PaymentMethod } from '../common/enums/payment-method.enum.js';
+import {
+  PaymentMethod,
+  REAL_MONEY,
+} from '../common/enums/payment-method.enum.js';
 import { PaymentStatus } from '../common/enums/payment-status.enum.js';
-import { SeatStatus } from '../common/enums/seat-status.enum.js';
-import { TicketStatus } from '../common/enums/ticket-status.enum.js';
 import { MailService } from '../mail/mail.service.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
 import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 const MAX_WAITING_PAYMENTS = 3;
-const SOLD = In([TicketStatus.Issued, TicketStatus.Used]);
 
 @Injectable()
 export class BkashService {
@@ -41,8 +40,10 @@ export class BkashService {
     private readonly dataSource: DataSource,
     private readonly configService: ConfigService,
     private readonly paymentsService: PaymentsService,
+    private readonly bookingSeats: BookingSeats,
     private readonly ticketIssuer: TicketIssuer,
     private readonly mailService: MailService,
+    private readonly sslCommerz: SslCommerz,
     private readonly auditService: AuditService,
   ) {}
 
@@ -57,6 +58,7 @@ export class BkashService {
         action: isMerchant ? 'Payment' : 'Send Money',
         reviewHours: this.reviewHours(),
       },
+      online: { enabled: this.sslCommerz.isOn, isTest: this.sslCommerz.isTest },
       mock: { enabled: this.paymentsService.isMockAllowed() },
     };
   }
@@ -72,7 +74,10 @@ export class BkashService {
     }
 
     const { paymentId, seatsHeld } = await this.run(async (manager) => {
-      const booking = await this.lockBooking(manager, details.bookingId);
+      const booking = await this.bookingSeats.lockBooking(
+        manager,
+        details.bookingId,
+      );
       if (booking.user.id !== user.id) {
         throw new ForbiddenException('You can only pay for your own bookings', {
           errorCode: ErrorCode.NotYours,
@@ -111,13 +116,13 @@ export class BkashService {
         );
       }
 
-      const holds = await this.takeSeats(manager, booking, true);
+      const holds = await this.bookingSeats.take(manager, booking, true);
       if (holds) {
         const until = Math.min(
           Date.now() + this.reviewHours() * 3_600_000,
           new Date(booking.resource.startsAt).getTime(),
         );
-        await this.keepSeats(manager, holds, new Date(until));
+        await this.bookingSeats.keep(manager, holds, new Date(until));
       }
       const payment = await manager.save(
         manager.create(Payments, {
@@ -158,14 +163,18 @@ export class BkashService {
     await this.run(async (manager) => {
       const { payment, booking } = await this.lockPayment(manager, paymentId);
       this.checkStatus(payment, PaymentStatus.Pending);
-      const holds = await this.takeSeats(manager, booking, false);
+      const holds = await this.bookingSeats.take(manager, booking, false);
       if (!holds) {
         throw new ConflictException(
           'The seats of this booking are no longer free; reject the payment with moneyReceived and send the money back',
           { errorCode: ErrorCode.SeatsLost },
         );
       }
-      await this.keepSeats(manager, holds, new Date(Date.now() + 60_000));
+      await this.bookingSeats.keep(
+        manager,
+        holds,
+        new Date(Date.now() + 60_000),
+      );
       await manager.update(Payments, payment.id, {
         status: PaymentStatus.Completed,
         paidAt: new Date(),
@@ -203,10 +212,12 @@ export class BkashService {
     user: JwtPayload,
     context: AuditContext,
   ): Promise<Payments> {
-    const moneyReceived = details.moneyReceived === true;
     await this.run(async (manager) => {
       const { payment, booking } = await this.lockPayment(manager, paymentId);
       this.checkStatus(payment, PaymentStatus.Pending);
+      const moneyReceived =
+        details.moneyReceived === true ||
+        payment.paymentMethod === PaymentMethod.SslCommerz;
       await manager.update(Payments, payment.id, {
         status: moneyReceived
           ? PaymentStatus.RefundDue
@@ -300,119 +311,6 @@ export class BkashService {
     );
   }
 
-  private async takeSeats(
-    manager: EntityManager,
-    booking: Bookings,
-    checkLimit: boolean,
-  ): Promise<SeatHolds[] | null> {
-    const resource = booking.resource;
-    if (
-      resource.deletedAt ||
-      resource.cancelledAt ||
-      (checkLimit && !resource.isAvailable) ||
-      new Date(resource.startsAt) <= new Date()
-    ) {
-      return null;
-    }
-    const mine = await manager.find(SeatHolds, {
-      where: { bookingId: booking.id },
-      relations: { seat: true },
-      order: { id: 'ASC' },
-    });
-    if (mine.length === 0) {
-      return null;
-    }
-    const seatIds = mine.map((hold) => hold.seat.id);
-    const seats = await manager.find(Seats, {
-      where: { id: In(seatIds) },
-      order: { id: 'ASC' },
-      lock: { mode: 'pessimistic_write' },
-    });
-    const current = await manager.find(SeatHolds, {
-      where: { bookingId: booking.id },
-      relations: { seat: true },
-      order: { id: 'ASC' },
-    });
-    const now = new Date();
-    if (
-      current.every(
-        (hold) =>
-          hold.status === HoldStatus.Active && new Date(hold.expiresAt) > now,
-      )
-    ) {
-      return current;
-    }
-
-    const taken =
-      seats.some((seat) => seat.status === SeatStatus.Blocked) ||
-      (await manager.exists(SeatHolds, {
-        where: {
-          seat: { id: In(seatIds) },
-          id: Not(In(current.map((hold) => hold.id))),
-          status: HoldStatus.Active,
-          expiresAt: MoreThan(now),
-        },
-      })) ||
-      (await manager.exists(Tickets, {
-        where: { seat: { id: In(seatIds) }, status: SOLD },
-      }));
-    if (taken) {
-      return null;
-    }
-    if (checkLimit && (await this.isOverLimit(manager, booking, current))) {
-      return null;
-    }
-
-    await manager
-      .createQueryBuilder()
-      .update(SeatHolds)
-      .set({ status: HoldStatus.Expired })
-      .where('seat_id IN (:...seatIds)', { seatIds: seatIds })
-      .andWhere('status = :status', { status: HoldStatus.Active })
-      .andWhere('expires_at <= now()')
-      .execute();
-    return current;
-  }
-
-  private async isOverLimit(
-    manager: EntityManager,
-    booking: Bookings,
-    holds: SeatHolds[],
-  ): Promise<boolean> {
-    const max = Number(this.configService.get('MAX_SEATS_PER_CUSTOMER') ?? 4);
-    const otherHolds = await manager.count(SeatHolds, {
-      where: {
-        id: Not(In(holds.map((hold) => hold.id))),
-        user: { id: booking.user.id },
-        seat: { resource: { id: booking.resource.id } },
-        status: HoldStatus.Active,
-        expiresAt: MoreThan(new Date()),
-      },
-    });
-    const tickets = await manager.count(Tickets, {
-      where: {
-        booking: {
-          user: { id: booking.user.id },
-          resource: { id: booking.resource.id },
-        },
-        status: SOLD,
-      },
-    });
-    return otherHolds + tickets + holds.length > max;
-  }
-
-  private async keepSeats(
-    manager: EntityManager,
-    holds: SeatHolds[],
-    until: Date,
-  ): Promise<void> {
-    await manager.update(
-      SeatHolds,
-      { id: In(holds.map((hold) => hold.id)) },
-      { status: HoldStatus.Active, expiresAt: until },
-    );
-  }
-
   private async lockPayment(
     manager: EntityManager,
     paymentId: number,
@@ -424,31 +322,12 @@ export class BkashService {
     if (!found) {
       throw new NotFoundException(`Payment with id ${paymentId} not found`);
     }
-    const booking = await this.lockBooking(manager, found.booking.id);
+    const booking = await this.bookingSeats.lockBooking(
+      manager,
+      found.booking.id,
+    );
     const payment = await manager.findOneByOrFail(Payments, { id: paymentId });
     return { payment: payment, booking: booking };
-  }
-
-  private async lockBooking(
-    manager: EntityManager,
-    id: number,
-  ): Promise<Bookings> {
-    const booking = await manager
-      .createQueryBuilder(Bookings, 'booking')
-      .innerJoinAndSelect('booking.user', 'user')
-      .innerJoinAndSelect('booking.resource', 'resource')
-      .withDeleted()
-      .where('booking.id = :id', { id: id })
-      .setLock('pessimistic_write', undefined, ['booking'])
-      .getOne();
-    if (!booking) {
-      throw new NotFoundException(`Booking with id ${id} not found`);
-    }
-    booking.resource = await manager.findOneOrFail(Resources, {
-      where: { id: booking.resource.id },
-      withDeleted: true,
-    });
-    return booking;
   }
 
   private async isUnpaidOfCancelledEvent(
@@ -469,7 +348,7 @@ export class BkashService {
 
   private checkStatus(payment: Payments, wanted: PaymentStatus): void {
     if (
-      payment.paymentMethod !== PaymentMethod.Bkash ||
+      !REAL_MONEY.includes(payment.paymentMethod) ||
       payment.status !== wanted
     ) {
       throw new ConflictException(

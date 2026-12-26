@@ -21,6 +21,7 @@ export class FakeMail {
   codesSent = 0;
   rejected: { bookingId: number; refund: boolean }[] = [];
   alerts: number[] = [];
+  moneyComesBack: number[] = [];
   locked: string[] = [];
   confirmed: number[] = [];
   cancelled: number[] = [];
@@ -79,6 +80,16 @@ export class FakeMail {
     refund: boolean;
   }): Promise<void> {
     this.rejected.push(mail);
+    return Promise.resolve();
+  }
+
+  sendOnlinePaymentAlert(mail: { bookingId: number }): Promise<void> {
+    this.alerts.push(mail.bookingId);
+    return Promise.resolve();
+  }
+
+  sendMoneyComesBack(mail: { bookingId: number }): Promise<void> {
+    this.moneyComesBack.push(mail.bookingId);
     return Promise.resolve();
   }
 

@@ -95,6 +95,23 @@ export async function sendPayment(
   redirect(`/bookings/${bookingId}/result`);
 }
 
+export async function payOnline(bookingId: number): Promise<FormState> {
+  let address = `/bookings/${Number(bookingId)}/result`;
+  try {
+    const { data } = await callAsUser<{ url: string }>("/payments/online", {
+      method: "POST",
+      body: { bookingId },
+      longestWait: 15_000,
+    });
+    address = data.url;
+  } catch (error) {
+    if (!isApiError(error, "BOOKING_NOT_PAYABLE", "BOOKING_EXPIRED")) {
+      return failedForm(error);
+    }
+  }
+  redirect(address);
+}
+
 export async function takeFreeSeats(bookingId: number): Promise<FormState> {
   try {
     await callAsUser("/payments", {

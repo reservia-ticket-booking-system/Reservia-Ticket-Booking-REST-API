@@ -140,7 +140,7 @@ function newsFor(booking: BookingDetails) {
   }
   const states = payments.map((payment) => payment.status);
   if (states.includes("refund_due")) {
-    return `We send ${formatMoney(booking.totalAmount)} back to the bKash number you paid from. This page shows when it is done.`;
+    return `We send ${formatMoney(booking.totalAmount)} back the way you paid. This page shows when it is done.`;
   }
   if (states.includes("refunded") && booking.totalAmount > 0) {
     return "Your money is sent back.";

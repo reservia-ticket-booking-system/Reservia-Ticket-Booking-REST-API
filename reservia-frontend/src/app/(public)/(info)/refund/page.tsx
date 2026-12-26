@@ -9,7 +9,7 @@ const steps: { tone: Tone; title: string; text: string }[] = [
   {
     tone: "success",
     title: `More than ${rules.cancelHours} hours before the start`,
-    text: "Cancel in “My bookings”. The full amount is sent back to the bKash number you paid from.",
+    text: "Cancel in “My bookings”. The full amount is sent back the way you paid.",
   },
   {
     tone: "success",

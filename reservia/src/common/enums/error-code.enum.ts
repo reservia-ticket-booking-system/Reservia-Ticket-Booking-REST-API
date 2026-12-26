@@ -78,6 +78,8 @@ export enum ErrorCode {
   BookingFree = 'BOOKING_FREE',
   MockPaymentOff = 'MOCK_PAYMENT_OFF',
   BkashOff = 'BKASH_OFF',
+  OnlinePaymentOff = 'ONLINE_PAYMENT_OFF',
+  OnlinePaymentNotStarted = 'ONLINE_PAYMENT_NOT_STARTED',
   TransactionIdUsed = 'TRANSACTION_ID_USED',
   TooManyWaitingPayments = 'TOO_MANY_WAITING_PAYMENTS',
   PaymentAlreadyChecked = 'PAYMENT_ALREADY_CHECKED',

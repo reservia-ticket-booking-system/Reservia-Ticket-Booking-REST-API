@@ -11,6 +11,7 @@ export async function getPayments(query: string) {
     id: payment.id,
     status: payment.status,
     isBkash: payment.paymentMethod === "bkash",
+    isOnline: payment.paymentMethod === "sslcommerz",
     amount: formatMoney(payment.amount),
     transactionId: payment.transactionId ?? "No transaction ID",
     sender: payment.senderNumber ?? paymentMethods[payment.paymentMethod],

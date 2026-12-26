@@ -40,6 +40,11 @@ export const envValidationSchema = Joi.object({
     .email({ tlds: { allow: false } })
     .allow('')
     .default(''),
+  SSLCOMMERZ_STORE_ID: Joi.string().allow('').default(''),
+  SSLCOMMERZ_STORE_PASSWORD: Joi.string().allow('').default(''),
+  SSLCOMMERZ_URL: Joi.string()
+    .uri({ scheme: ['http', 'https'] })
+    .default('https://sandbox.sslcommerz.com'),
   MOCK_PAYMENTS: Joi.boolean().optional(),
 
   PASSWORD_RESET_MINUTES: Joi.number().integer().min(1).default(15),

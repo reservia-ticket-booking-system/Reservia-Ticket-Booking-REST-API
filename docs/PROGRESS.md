@@ -53,7 +53,8 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 21 | Walid | Backup every day, restore, mail when a backup is missing | ✅ done, [#84](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/84) |
 | 22 | Walid | Privacy page | ✅ done, [#84](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/84) |
 | 23 | Walid | Profile page in 3D | ✅ done, [#84](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/84) |
-| 24 | Pronoy | 3D on every page, slideshow, new end of the landing page, check of the whole project | 🔄 on `pronoy` |
+| 24 | Pronoy | 3D on every page, slideshow, new end of the landing page, check of the whole project | ✅ done, [#86](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/86) |
+| 25 | Walid | Online payment with SSLCommerz, tickets without waiting | 🔄 on `walid`, the real sandbox is not tried yet |
 
 ## Daily log
 
@@ -105,6 +106,8 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
   a mail was lost when the mail server was off for a moment, and an API that crashed
   after cancelling an event told nobody. Now mails wait in the database until they are
   sent, see ADR 0016.
+- Online payment with SSLCommerz is written and tested with a stand-in. The real sandbox
+  needs the store ID from Walid.
 
 ### 2026-12-25
 

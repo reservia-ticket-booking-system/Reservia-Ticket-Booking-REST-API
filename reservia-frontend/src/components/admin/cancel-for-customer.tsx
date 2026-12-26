@@ -9,8 +9,9 @@ import { formatList, formatMoney } from "@/lib/format";
 
 export function CancelForCustomer({ booking }: { booking: EventBooking }) {
   const { id, user, seatNumbers, resource, totalAmount, lastPayment } = booking;
-  const isPaidByBkash =
-    booking.status === "confirmed" && lastPayment?.paymentMethod === "bkash";
+  const isPaid =
+    booking.status === "confirmed" &&
+    ["bkash", "sslcommerz"].includes(lastPayment?.paymentMethod ?? "");
 
   return (
     <ConfirmDialog
@@ -19,8 +20,8 @@ export function CancelForCustomer({ booking }: { booking: EventBooking }) {
         <>
           {user.name} loses {seatNumbers.length === 1 ? "seat" : "seats"}{" "}
           {formatList(seatNumbers)} for {resource.name}.
-          {isPaidByBkash &&
-            ` Then send ${formatMoney(totalAmount)} back with bKash. It waits under “Refund due” in Payments.`}
+          {isPaid &&
+            ` Then send ${formatMoney(totalAmount)} back. It waits under “Refund due” in Payments.`}
         </>
       }
       yes="Yes, cancel"

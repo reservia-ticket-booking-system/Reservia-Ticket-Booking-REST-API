@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { openAssistant } from "./assistant.mjs";
+import { openGateway } from "./gateway.mjs";
 import { googleKey, openGoogle } from "./google.mjs";
 import { openMailbox } from "./mailbox.mjs";
 import {
@@ -11,6 +12,7 @@ import {
   api,
   assistant,
   bkashNumber,
+  gateway,
   googleClientId,
   mailPort,
   questionsPerDay,
@@ -44,6 +46,9 @@ const env = {
   SEED_ADMIN_EMAIL: admin.email,
   SEED_ADMIN_PASSWORD: admin.password,
   BKASH_NUMBER: bkashNumber,
+  SSLCOMMERZ_STORE_ID: "tests",
+  SSLCOMMERZ_STORE_PASSWORD: "tests",
+  SSLCOMMERZ_URL: gateway,
   GOOGLE_CLIENT_ID: googleClientId,
   GOOGLE_TEST_KEY: googleKey,
   CHAT_API_KEY: "tests",
@@ -110,6 +115,7 @@ run("scripts/seed-demo.mjs");
 openMailbox();
 openGoogle();
 openAssistant();
+openGateway();
 
 const trustTestGoogle = new URL("trust-test-google.mjs", import.meta.url).href;
 const start = ["--import", trustTestGoogle, "dist/main.js"];

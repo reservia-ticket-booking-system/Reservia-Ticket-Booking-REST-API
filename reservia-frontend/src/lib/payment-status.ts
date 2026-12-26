@@ -15,6 +15,7 @@ export const paymentStatuses: Record<
 
 export const paymentMethods: Record<PaymentMethod, string> = {
   bkash: "bKash",
+  sslcommerz: "SSLCommerz",
   card: "Test card",
   cash: "Test cash",
   mobile: "Test mobile",

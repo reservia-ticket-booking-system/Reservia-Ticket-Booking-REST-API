@@ -5,6 +5,7 @@ export const mailbox = "http://localhost:3104";
 export const google = "http://localhost:3105";
 export const siteWithGoogle = "http://localhost:3106";
 export const assistant = "http://127.0.0.1:3107";
+export const gateway = "http://127.0.0.1:3108";
 
 export const googleClientId = "tests.apps.googleusercontent.com";
 

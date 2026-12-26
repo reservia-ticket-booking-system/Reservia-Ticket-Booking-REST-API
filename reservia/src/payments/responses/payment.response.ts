@@ -95,9 +95,33 @@ export class MockMethod {
   enabled: boolean;
 }
 
+export class OnlineMethod {
+  @Field()
+  enabled: boolean;
+
+  @Field()
+  isTest: boolean;
+}
+
+export class OnlinePaymentStart {
+  @Field()
+  url: string;
+}
+
+export class OnlinePaymentCheck {
+  @Field()
+  bookingId: number;
+
+  @Field()
+  isPaid: boolean;
+}
+
 export class PaymentMethodsResponse {
   @Field({ of: () => BkashMethod })
   bkash: BkashMethod;
+
+  @Field({ of: () => OnlineMethod })
+  online: OnlineMethod;
 
   @Field({ of: () => MockMethod })
   mock: MockMethod;

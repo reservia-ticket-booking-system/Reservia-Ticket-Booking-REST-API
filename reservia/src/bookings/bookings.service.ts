@@ -19,12 +19,13 @@ import { Bookings } from './entities/bookings.entity.js';
 import { CreateBookingDto } from './dtos/create-booking.dto.js';
 import { BookingQueryDto } from './dtos/booking-query.dto.js';
 import { SeatHolds } from '../holds/entities/seat-holds.entity.js';
+import { OnlinePayments } from '../payments/entities/online-payments.entity.js';
 import { Payments } from '../payments/entities/payments.entity.js';
 import { Tickets } from '../tickets/entities/tickets.entity.js';
 import { Resources } from '../resources/entities/resources.entity.js';
 import { BookingStatus } from '../common/enums/booking-status.enum.js';
 import { HoldStatus } from '../common/enums/hold-status.enum.js';
-import { PaymentMethod } from '../common/enums/payment-method.enum.js';
+import { REAL_MONEY } from '../common/enums/payment-method.enum.js';
 import { PaymentStatus } from '../common/enums/payment-status.enum.js';
 import { TicketStatus } from '../common/enums/ticket-status.enum.js';
 import { AuditAction } from '../common/enums/audit-action.enum.js';
@@ -320,7 +321,7 @@ export class BookingsService {
           .getOne();
         if (refundedPayment) {
           refundStatus =
-            refundedPayment.paymentMethod === PaymentMethod.Bkash
+            REAL_MONEY.includes(refundedPayment.paymentMethod)
               ? PaymentStatus.RefundDue
               : PaymentStatus.Refunded;
           await queryRunner.manager.update(Payments, refundedPayment.id, {
@@ -427,10 +428,11 @@ export class BookingsService {
           { errorCode: ErrorCode.BookingNotDeletable },
         );
       }
-      const attempts = await queryRunner.manager.count(Payments, {
-        where: { booking: { id: id } },
-      });
-      if (attempts > 0) {
+      const ofBooking = { booking: { id: id } };
+      const wasTried =
+        (await queryRunner.manager.existsBy(Payments, ofBooking)) ||
+        (await queryRunner.manager.existsBy(OnlinePayments, ofBooking));
+      if (wasTried) {
         throw new ConflictException(
           'Booking has payment attempts; cancel it instead',
           { errorCode: ErrorCode.BookingNotDeletable },

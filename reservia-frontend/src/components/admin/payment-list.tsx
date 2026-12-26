@@ -19,7 +19,8 @@ type PaymentActionsProps = {
 };
 
 function PaymentActions({ payment, onDone }: PaymentActionsProps) {
-  const { id, amount, sender, transactionId, customer, bookingId } = payment;
+  const { id, amount, sender, transactionId, customer, bookingId, isOnline } =
+    payment;
 
   async function tell(work: Promise<FormState>) {
     const answer = await work;
@@ -33,7 +34,7 @@ function PaymentActions({ payment, onDone }: PaymentActionsProps) {
         <ConfirmDialog
           tone="success"
           title={`Did ${amount} come?`}
-          text={`Look in bKash for ${transactionId} from ${sender}. ${customer} gets the tickets of booking ${bookingId} at once.`}
+          text={`${isOnline ? `Look in the SSLCommerz panel for ${transactionId}.` : `Look in bKash for ${transactionId} from ${sender}.`} ${customer} gets the tickets of booking ${bookingId} at once.`}
           yes="Yes, confirm"
           no="Not yet"
           icon={CircleCheck}
@@ -54,7 +55,7 @@ function PaymentActions({ payment, onDone }: PaymentActionsProps) {
     <ConfirmDialog
       tone="success"
       title={`Did you send ${amount} back?`}
-      text={`Send it with bKash to ${sender} first. ${customer} paid it for booking ${bookingId}.`}
+      text={`${isOnline ? `Refund ${transactionId} in the SSLCommerz panel first.` : `Send it with bKash to ${sender} first.`} ${customer} paid it for booking ${bookingId}.`}
       yes="Yes, it is sent"
       no="Not yet"
       icon={Undo2}
@@ -83,7 +84,7 @@ export function PaymentList({ payments }: { payments: ShownPayment[] }) {
           {payments.map((payment) => {
             const { tone, name } = paymentStatuses[payment.status];
             const isOpen =
-              payment.isBkash &&
+              (payment.isBkash || payment.isOnline) &&
               ["pending", "refund_due"].includes(payment.status);
 
             return (
@@ -106,7 +107,7 @@ export function PaymentList({ payments }: { payments: ShownPayment[] }) {
                     </p>
                     {payment.note && (
                       <p className="text-label break-words text-ink-muted">
-                        Reason: {payment.note}
+                        {payment.isOnline ? "Note" : "Reason"}: {payment.note}
                       </p>
                     )}
                   </div>

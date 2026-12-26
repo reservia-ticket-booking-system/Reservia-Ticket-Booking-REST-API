@@ -17,8 +17,14 @@ import { BkashService } from './bkash.service.js';
 import { BkashMatcher } from './bkash-matcher.service.js';
 import { MatchSmsDto } from './dtos/match-sms.dto.js';
 import { BkashPaymentDto } from './dtos/bkash-payment.dto.js';
+import {
+  CheckOnlinePaymentDto,
+  StartOnlinePaymentDto,
+} from './dtos/online-payment.dto.js';
+import { OnlinePaymentsService } from './online-payments.service.js';
 import { RejectPaymentDto } from './dtos/reject-payment.dto.js';
 import { Payments } from './entities/payments.entity.js';
+import { Public } from '../common/decorators/public.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Role } from '../common/enums/role.enum.js';
@@ -32,6 +38,8 @@ import {
 } from '../common/decorators/returns.decorator.js';
 import {
   BkashPaymentResponse,
+  OnlinePaymentCheck,
+  OnlinePaymentStart,
   PaymentDetails,
   PaymentMethodsResponse,
   PaymentRow,
@@ -44,6 +52,7 @@ export class PaymentsController {
     private readonly paymentsService: PaymentsService,
     private readonly bkashService: BkashService,
     private readonly bkashMatcher: BkashMatcher,
+    private readonly onlinePayments: OnlinePaymentsService,
   ) {}
 
   @Returns(PaymentDetails)
@@ -70,6 +79,28 @@ export class PaymentsController {
     @CurrentUser() user: JwtPayload,
   ): Promise<Payments & { seatsHeld: boolean }> {
     return await this.bkashService.submit(payment, user);
+  }
+
+  @Returns(OnlinePaymentStart)
+  @Post('online')
+  @Roles(Role.Customer)
+  @SkipAudit()
+  async payOnline(
+    @Body() { bookingId }: StartOnlinePaymentDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return await this.onlinePayments.start(bookingId, user);
+  }
+
+  @Returns(OnlinePaymentCheck)
+  @Post('online/check')
+  @HttpCode(HttpStatus.OK)
+  @Public()
+  @SkipAudit()
+  async checkOnlinePayment(
+    @Body() { transactionId, validationId }: CheckOnlinePaymentDto,
+  ) {
+    return await this.onlinePayments.check(transactionId, validationId);
   }
 
   @Returns(SmsMatchResponse)

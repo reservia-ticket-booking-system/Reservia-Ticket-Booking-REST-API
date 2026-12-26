@@ -27,7 +27,7 @@ export function CancelBooking({
           {isOne ? "Seat" : "Seats"} {formatList(seatNumbers)}{" "}
           {isOne ? "is" : "are"} free for everybody again.
           {refund > 0 &&
-            ` We send ${formatMoney(refund)} back to the bKash number you paid from.`}
+            ` We send ${formatMoney(refund)} back the way you paid.`}
         </>
       }
       yes="Yes, cancel"

@@ -21,6 +21,11 @@ export function InReview({
   booking,
   reviewHours,
 }: ResultProps & { reviewHours: number }) {
+  const work =
+    booking.lastPayment?.paymentMethod === "sslcommerz"
+      ? "looks at your payment"
+      : "compares your transaction ID";
+
   return (
     <StateTile
       heading="h1"
@@ -31,8 +36,8 @@ export function InReview({
         booking.resource.cancelledAt
           ? `The event is cancelled. An admin looks for your payment and sends it back. This takes up to ${reviewHours} hours.`
           : booking.expiresAt
-            ? `An admin compares your transaction ID. This takes up to ${reviewHours} hours. Your seats are kept.`
-            : `An admin compares your transaction ID. This takes up to ${reviewHours} hours. The time was over, so we also check that your seats are still free.`
+            ? `An admin ${work}. This takes up to ${reviewHours} hours. Your seats are kept.`
+            : `An admin ${work}. This takes up to ${reviewHours} hours. The time was over, so we also check that your seats are still free.`
       }
     >
       <RefreshEvery seconds={20} />
@@ -140,6 +145,7 @@ export function TimeIsOver({ booking }: ResultProps) {
 
 export function Cancelled({ booking }: ResultProps) {
   const isOff = booking.resource.cancelledAt !== null;
+  const isPaidBack = booking.lastPayment?.status === "refund_due";
 
   return (
     <StateTile
@@ -149,7 +155,9 @@ export function Cancelled({ booking }: ResultProps) {
       text={
         isOff
           ? "Your booking shows what happens with your money."
-          : "The seats are free for everybody again."
+          : isPaidBack
+            ? "We send your money back the way you paid."
+            : "The seats are free for everybody again."
       }
     >
       {mayHavePaid(booking) && (

@@ -48,6 +48,7 @@ before you run a single file, because the tests open the built website.
 | `localhost:3105` | A stand-in for Google that signs logins for the tests |
 | `localhost:3106` | The website again, with Google login switched on |
 | `localhost:3107` | A stand-in for the assistant, so no test uses up a real question |
+| `127.0.0.1:3108` | A stand-in for SSLCommerz with buttons to pay, fail and cancel |
 
 The database `reservia_website_test` is deleted and made again at every start. Keep
 nothing in it.
@@ -64,6 +65,7 @@ nothing in it.
 | `pictures.spec.ts` | The 3D pictures of the public pages, only the front event moves, and the pages without 3D |
 | `profile.spec.ts` | The 3D pass of every role, a new name on it, the lock that opens, and the page with less motion and without 3D |
 | `booking.spec.ts` | From the seat to the gate, held seats, giving a seat back, payment twice, no connection while paying, rejected, cancelled, many tickets |
+| `pay-online.spec.ts` | Tickets right after an online payment, failed, stopped, a slow bank, a made-up address |
 | `gate.spec.ts` | Reading a ticket with the camera, no camera, no `https`, no cancelled events |
 | `chat.spec.ts` | Asking as a visitor and as a customer, links in an answer, busy, the daily limit |
 | `organizer.spec.ts` | New event, another place, blocked seats, a whole hall at once, deleting a seat, sale on and off, locations |

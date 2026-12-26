@@ -129,6 +129,14 @@ const messages: Record<string, Message> = {
     title: "bKash payment is not ready",
     text: "Do not send money now. Try again later.",
   },
+  ONLINE_PAYMENT_OFF: {
+    title: "Online payment is not ready",
+    text: "Pay with bKash or try again later.",
+  },
+  ONLINE_PAYMENT_NOT_STARTED: {
+    title: "The payment page did not open",
+    text: "Nothing was paid. Try again in a moment.",
+  },
   SEATS_LOST: {
     title: "The seats are gone",
     text: "Reject it, switch on “The money did come” and send the money back.",

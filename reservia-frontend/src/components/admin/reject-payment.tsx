@@ -57,26 +57,37 @@ export function RejectPayment({ payment, onDone }: RejectPaymentProps) {
           maxLength={rules.reasonLetters}
           autoComplete="off"
           defaultValue={
-            state.values?.reason ?? "No payment with this transaction ID."
+            state.values?.reason ??
+            (payment.isOnline
+              ? "We could not accept this payment."
+              : "No payment with this transaction ID.")
           }
           error={state.fields?.reason}
         />
-        <div>
-          <Switch
-            label="The money did come"
-            name="moneyReceived"
-            value="true"
-            defaultChecked={state.values?.moneyReceived === "true"}
-            aria-describedby={`money-${payment.id}`}
-          />
-          <p
-            id={`money-${payment.id}`}
-            className="text-label text-ink-muted"
-          >
-            Switch it on when the money came but the booking cannot be kept.
-            The seats are free again and the payment waits for a refund.
+        {payment.isOnline ? (
+          <p className="text-label text-ink-muted">
+            <input type="hidden" name="moneyReceived" value="true" />
+            The money is at SSLCommerz. The seats are free again and the payment
+            waits for a refund.
           </p>
-        </div>
+        ) : (
+          <div>
+            <Switch
+              label="The money did come"
+              name="moneyReceived"
+              value="true"
+              defaultChecked={state.values?.moneyReceived === "true"}
+              aria-describedby={`money-${payment.id}`}
+            />
+            <p
+              id={`money-${payment.id}`}
+              className="text-label text-ink-muted"
+            >
+              Switch it on when the money came but the booking cannot be kept.
+              The seats are free again and the payment waits for a refund.
+            </p>
+          </div>
+        )}
         <FormError error={state.error} />
         <div className="flex flex-wrap gap-3">
           <DialogClose>

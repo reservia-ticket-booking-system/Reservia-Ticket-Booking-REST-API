@@ -14,7 +14,7 @@ const contentRules = [
   `connect-src 'self' ${googleLogin}${isDev ? " ws:" : ""}`,
   "object-src 'none'",
   "base-uri 'none'",
-  "form-action 'self'",
+  "form-action 'self' https://*.sslcommerz.com",
   `frame-src ${googleLogin}`,
   "frame-ancestors 'none'",
 ];
