@@ -7,7 +7,7 @@ import {
   sticker,
   type Look,
   type Model,
-} from "./kit";
+} from "../kit";
 
 function drawScreen(
   width: number,

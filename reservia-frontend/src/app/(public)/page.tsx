@@ -9,7 +9,7 @@ import styles from "@/components/landing/landing.module.css";
 import { SafeTicket } from "@/components/landing/safe-ticket";
 import { SampleTicket } from "@/components/landing/sample-ticket";
 import { SeatDemo } from "@/components/landing/seat-demo";
-import { SeatField } from "@/components/landing/seat-field";
+import { LastCall } from "@/components/landing/sea/last-call";
 import { buttonStyles } from "@/components/ui/button-styles";
 import {
   toneIcons,
@@ -135,24 +135,7 @@ export default function LandingPage() {
         </dl>
       </section>
 
-      <section className="-mb-16 overflow-hidden bg-accent pt-16 pb-8 text-on-accent md:-mb-24 md:py-24">
-        <div className="page-width grid items-center gap-8 lg:grid-cols-2">
-          <div className="flex flex-col items-start gap-8">
-            <h2 className="font-display text-headline font-bold tracking-tight">
-              Your seat is <br />
-              still free.
-            </h2>
-            <Link
-              href="/events"
-              className="inline-flex h-14 items-center gap-2 rounded-control bg-surface px-6 text-button font-semibold text-ink transition duration-150 hover:bg-surface-raised active:scale-98"
-            >
-              <Search size={20} aria-hidden />
-              Find an event
-            </Link>
-          </div>
-          <SeatField />
-        </div>
-      </section>
+      <LastCall />
     </div>
   );
 }

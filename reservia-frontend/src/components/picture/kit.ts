@@ -1,6 +1,7 @@
 import {
   CanvasTexture,
   Color,
+  CylinderGeometry,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -25,22 +26,30 @@ const names = {
   onAccent: "--on-accent",
   taken: "--seat-unavailable",
   dark: "--seat-blocked",
+  success: "--success",
+  warning: "--warning",
+  danger: "--danger",
 } as const;
+
+export const white = "#ffffff";
+export const coal = "#1b1d22";
 
 export type Look = Record<keyof typeof names, string> & {
   font: string;
   isDark: boolean;
 };
 
-export type Person = { name: string; role: string };
+export type Facts = { name: string; role: string; share: number };
 
 export type Model = {
   root: Object3D;
   camera: PerspectiveCamera;
+  roomNeeded?: number;
   arrive?: (timeline: gsap.core.Timeline) => void;
   enter?: (timeline: gsap.core.Timeline) => void;
   leave?: (timeline: gsap.core.Timeline) => void;
-  wake: (timeline: gsap.core.Timeline) => void;
+  idle?: (timeline: gsap.core.Timeline) => void;
+  wake?: (timeline: gsap.core.Timeline) => void;
 };
 
 export function readLook(canvas: HTMLElement): Look {
@@ -87,6 +96,15 @@ export function block(
     new RoundedBoxGeometry(width, height, depth, 5, radius),
     material,
   );
+}
+
+export function rod(
+  radius: number,
+  height: number,
+  material: MeshStandardMaterial,
+  topRadius = radius,
+) {
+  return solid(new CylinderGeometry(topRadius, radius, height, 40), material);
 }
 
 export function shade(size: number, look: Look) {

@@ -18,9 +18,9 @@ import {
   shade,
   solid,
   type Look,
+  type Facts,
   type Model,
-  type Person,
-} from "./kit";
+} from "../kit";
 
 const width = 2.2;
 const height = 3.1;
@@ -99,7 +99,7 @@ function shorten(pen: CanvasRenderingContext2D, text: string, room: number) {
   return text;
 }
 
-function drawFront(look: Look, { name, role }: Person) {
+function drawFront(look: Look, { name, role }: Facts) {
   const w = width * scale;
   const h = height * scale;
   const line = (height / 2 - tear) * scale;
@@ -177,7 +177,7 @@ function drawBack(look: Look) {
   });
 }
 
-export function makePass(look: Look, person: Person): Model {
+export function makePass(look: Look, facts: Facts): Model {
   const shape = outline();
   const body = new ExtrudeGeometry(shape, {
     depth: thickness,
@@ -187,7 +187,7 @@ export function makePass(look: Look, person: Person): Model {
   body.translate(0, 0, -thickness / 2);
 
   const card = new Group();
-  const front = face(shape, drawFront(look, person));
+  const front = face(shape, drawFront(look, facts));
   front.position.z = thickness / 2 + 0.002;
   const back = face(shape, drawBack(look));
   back.position.z = -thickness / 2 - 0.002;
