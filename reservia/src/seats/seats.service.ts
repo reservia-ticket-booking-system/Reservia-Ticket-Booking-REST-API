@@ -250,7 +250,10 @@ export class SeatsService {
         });
       }
 
-      await queryRunner.manager.delete(Seats, id);
+      const { affected } = await queryRunner.manager.delete(Seats, id);
+      if (!affected) {
+        throw new NotFoundException(`Seat with id ${id} not found`);
+      }
       await queryRunner.manager.update(Resources, resource.id, {
         capacity: resource.capacity - 1,
       });

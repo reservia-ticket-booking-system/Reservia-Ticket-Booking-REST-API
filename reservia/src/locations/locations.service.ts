@@ -8,6 +8,7 @@ import { LocationQueryDto } from './dtos/location-query.dto.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
 import { Role } from '../common/enums/role.enum.js';
 import { ErrorCode } from '../common/enums/error-code.enum.js';
+import { exactText } from '../common/exact-text.js';
 
 @Injectable()
 export class LocationsService {
@@ -34,7 +35,7 @@ export class LocationsService {
 
     const where: FindOptionsWhere<Locations> = {};
     if (query.city) {
-      where.city = ILike(query.city);
+      where.city = ILike(exactText(query.city));
     }
     if (createdById) {
       where.createdBy = { id: createdById };

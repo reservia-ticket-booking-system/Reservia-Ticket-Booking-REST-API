@@ -28,13 +28,7 @@ export type AuditEntry = {
   context?: AuditContext;
 };
 
-const SECRET_KEYS = [
-  'password',
-  'passwordhash',
-  'password_hash',
-  'token',
-  'accesstoken',
-];
+const SECRET_KEY = /password|token|^code$/i;
 
 @Injectable()
 export class AuditService {
@@ -131,7 +125,7 @@ export class AuditService {
     }
     const clean: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(values)) {
-      if (!SECRET_KEYS.includes(key.toLowerCase())) {
+      if (!SECRET_KEY.test(key)) {
         clean[key] = value;
       }
     }

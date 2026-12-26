@@ -28,6 +28,7 @@ import { ResourceSort } from '../common/enums/resource-sort.enum.js';
 import { ResourceTime } from '../common/enums/resource-time.enum.js';
 import { SeatAvailability } from '../common/enums/seat-availability.enum.js';
 import { ErrorCode } from '../common/enums/error-code.enum.js';
+import { exactText } from '../common/exact-text.js';
 import { MAX_ROWS, inSeatOrder, rowName } from '../seats/seat-rows.js';
 
 export type ResourceListItem = Resources & { availableSeats: number };
@@ -215,7 +216,9 @@ export class ResourcesService {
       });
     }
     if (query.city) {
-      list.andWhere('location.city ILIKE :city', { city: query.city });
+      list.andWhere('location.city ILIKE :city', {
+        city: exactText(query.city),
+      });
     }
     this.sortList(list, query.sort ?? ResourceSort.Soonest);
 

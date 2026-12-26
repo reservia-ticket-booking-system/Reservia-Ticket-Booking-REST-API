@@ -151,6 +151,46 @@ describe('Answers for the website', () => {
     expect(log).toHaveProperty('newValues');
   });
 
+  it('reads a city letter by letter', async () => {
+    await api.event(organizer);
+    for (const path of ['/resources', '/locations']) {
+      expect((await read(path, admin)).body.meta.total).toBeGreaterThan(0);
+      for (const city of ['%5C', '%25', '%5F%25']) {
+        const { body } = await read(`${path}?city=${city}`, admin);
+        expect(body.meta.total).toBe(0);
+      }
+    }
+  });
+
+  it('refuses a date that cannot be read', async () => {
+    const res = await api.call('get', '/audit-logs?from=20260101', admin);
+    expect(res.status).toBe(400);
+  });
+
+  it('keeps secrets out of the audit log however the path is written', async () => {
+    const res = await api.call('post', '/Auth/login', null, {
+      email: customer.email,
+      password: 'Wrong@12345',
+    });
+    expect(res.status).toBe(401);
+    const saved = await api.call('patch', `/USERS/${customer.id}`, admin, {
+      name: 'Nadia Khan',
+    });
+    expect(saved.status).toBe(200);
+    await expect
+      .poll(async () => {
+        const logs = await api.db.query(
+          `SELECT entity_name FROM audit_logs WHERE new_values->>'name' = 'Nadia Khan'`,
+        );
+        return logs.map((log: { entity_name: string }) => log.entity_name);
+      })
+      .toEqual(['users']);
+    const [{ count }] = await api.db.query(
+      `SELECT count(*)::int AS count FROM audit_logs WHERE entity_name ILIKE 'auth'`,
+    );
+    expect(count).toBe(0);
+  });
+
   it('describes every answer and every error in the API docs', () => {
     const document = SwaggerModule.createDocument(
       api.app,

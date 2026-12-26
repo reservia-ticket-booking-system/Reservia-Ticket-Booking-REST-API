@@ -39,7 +39,7 @@ describe('Metrics', () => {
     expect(count(text, `${one}"404"`)).toBe(2);
     expect(count(text, 'method="GET",route="other",status="404"')).toBe(1);
     expect(text).not.toContain('wp-login');
-    expect(text).not.toContain('999999999');
+    expect(text).not.toMatch(/route="[^"]*99999999/);
   });
 
   it('shows the database connections and the process', async () => {

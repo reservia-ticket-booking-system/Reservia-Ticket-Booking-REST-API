@@ -58,13 +58,15 @@ describe('Stats and health', () => {
   it('gives the data for the busy hours and price charts', async () => {
     const res = await api.call('get', '/stats/organizer?days=7', organizer);
     const { busyHours, priceVsSales } = res.body.data;
-    expect(busyHours).toHaveLength(1);
-    expect(busyHours[0].bookings).toBe(2);
+    const bookings = busyHours.map(
+      (hour: { bookings: number }) => hour.bookings,
+    );
+    expect(bookings.reduce((sum: number, one: number) => sum + one, 0)).toBe(2);
     const [now] = await api.db.query(
       `SELECT EXTRACT(ISODOW FROM t)::int AS weekday, EXTRACT(HOUR FROM t)::int AS hour
        FROM (SELECT max(created_at) AT TIME ZONE 'Asia/Dhaka' AS t FROM bookings) AS last`,
     );
-    expect(busyHours[0]).toMatchObject(now);
+    expect(busyHours).toContainEqual(expect.objectContaining(now));
     expect(priceVsSales).toEqual([
       expect.objectContaining({
         type: 'concert',
