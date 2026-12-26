@@ -18,6 +18,7 @@ export const kinds: Record<string, { one: string; many: string }> = {
   payments: { one: "Payment", many: "Payments" },
   tickets: { one: "Ticket", many: "Tickets" },
   users: { one: "User", many: "Users" },
+  organizer_requests: { one: "Organizer request", many: "Organizer requests" },
   locations: { one: "Location", many: "Locations" },
   seats: { one: "Seat", many: "Seats" },
   seat_holds: { one: "Seat hold", many: "Seat holds" },

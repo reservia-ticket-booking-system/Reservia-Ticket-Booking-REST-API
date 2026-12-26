@@ -42,7 +42,7 @@ async function Hello() {
   await requireRole("organizer");
   const user = await getCurrentUser();
   const hello = greeting(new Date());
-  return user ? `${hello}, ${user.name.split(" ")[0]}` : hello;
+  return user ? `${hello}, ${user.name}` : hello;
 }
 
 function ComingEvent({ sales, event }: { sales: EventSales; event?: EventRow }) {
@@ -97,13 +97,35 @@ function FilledSeats({ percent }: { percent: number }) {
   );
 }
 
+function FirstSteps() {
+  return (
+    <StateTile
+      tone="brand"
+      icon={LayoutGrid}
+      picture="seats"
+      title="Two steps to your first sale"
+      text="Save the place first. Then make your event there, with seats and price."
+    >
+      <Link href="/organizer/locations" className={buttonStyles()}>
+        1. Add a location
+      </Link>
+      <Link href="/organizer/events/new" className={buttonStyles("secondary")}>
+        2. Make an event
+      </Link>
+    </StateTile>
+  );
+}
+
 async function Numbers({ searchParams }: DashboardProps) {
   const days = readDays((await searchParams).days);
   await requireRole("organizer");
-  const [stats, { events }] = await Promise.all([
+  const [stats, { events }, { meta }] = await Promise.all([
     getOrganizerStats(days),
     getMyEvents("time=upcoming&sort=soonest&limit=20"),
+    getMyEvents("limit=1"),
   ]);
+  if (meta.total === 0) return <FirstSteps />;
+
   const { totals, previousTotals, upcomingEvents } = stats;
 
   return (
@@ -165,7 +187,7 @@ async function Numbers({ searchParams }: DashboardProps) {
             icon={LayoutGrid}
             picture="seats"
             title="No coming events"
-            text="Save a location, then make your first event there."
+            text="Make a new one, then open the sale."
           >
             <Link
               href="/organizer/locations"

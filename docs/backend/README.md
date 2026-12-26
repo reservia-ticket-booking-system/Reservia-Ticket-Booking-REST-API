@@ -363,7 +363,7 @@ See ADR 0015.
 
 | Mail | What happens when it cannot be sent |
 | --- | --- |
-| Ticket, cancelled, new date, payment, request, welcome | Waits in `queued_mails` and is tried again for 3 days |
+| Ticket, cancelled, new date, payment, cancel or organizer request and its answer, welcome | Waits in `queued_mails` and is tried again for 3 days |
 | Code, reset link, too many wrong passwords | Tried again for 45 seconds, then the person asks for a new one |
 
 - A mail is written into the table in the same step as the change it is about. So a
@@ -539,6 +539,34 @@ opened again. `GET /resources/:id`, bookings and tickets have `cancelledAt`,
 After `postpone` all tickets are valid for the new date, also those that were already
 scanned. Whoever booked before the change can cancel until the new start and gets
 everything back. See ADR 0014.
+
+## Becoming an organizer
+
+| Request | Who | What it does |
+| --- | --- | --- |
+| `POST /organizer-requests` `{ "organizationName", "email", "phoneNumber", "description" }` | Everybody | Saves the request and sends a code to the email |
+| `POST /organizer-requests/confirm` `{ "email", "code" }` | Everybody | The request is open now, every active admin gets a mail |
+| `POST /organizer-requests/resend-code` `{ "email" }` | Everybody | Sends a new code, at most one a minute |
+| `GET /organizer-requests?status=pending` | Admin | All confirmed requests, newest first, in pages |
+| `PATCH /organizer-requests/:id/approve` | Admin | Makes the organizer account, the mail has a link to choose a password |
+| `PATCH /organizer-requests/:id/reject` `{ "reason" }` | Admin | Says no, the reason comes by mail |
+
+- `description` has 10 to 1000 characters, `reason` 5 to 200.
+- Before the code the same email can send the form again, to correct a mistake.
+- The code works for `EMAIL_CODE_MINUTES` and for 5 wrong tries. A request without the code
+  is deleted after a day.
+- The link for the password works once, for 7 days. After that `POST /auth/forgot-password`
+  sends a new one.
+- After `reject` they can apply again.
+
+| Code | When |
+| --- | --- |
+| `EMAIL_TAKEN` | The email already has an account |
+| `WRONG_EMAIL_CODE` | The code is wrong or too old |
+| `ORGANIZER_REQUEST_OPEN` | A request with this email is already waiting |
+| `ORGANIZER_REQUEST_ANSWERED` | Another admin was faster |
+
+See ADR 0023.
 
 ## Own profile
 

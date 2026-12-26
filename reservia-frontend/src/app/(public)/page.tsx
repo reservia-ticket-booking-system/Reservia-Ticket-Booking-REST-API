@@ -9,7 +9,9 @@ import styles from "@/components/landing/landing.module.css";
 import { SafeTicket } from "@/components/landing/safe-ticket";
 import { SampleTicket } from "@/components/landing/sample-ticket";
 import { SeatDemo } from "@/components/landing/seat-demo";
+import { SellTickets } from "@/components/landing/sell-tickets";
 import { LastCall } from "@/components/landing/sea/last-call";
+import { VisitorsOnly } from "@/components/layout/visitors-only";
 import { buttonStyles } from "@/components/ui/button-styles";
 import {
   toneIcons,
@@ -101,6 +103,10 @@ export default function LandingPage() {
       </div>
 
       <HowItWorks />
+
+      <VisitorsOnly fallback={<SellTickets />}>
+        <SellTickets />
+      </VisitorsOnly>
 
       <SafeTicket />
 

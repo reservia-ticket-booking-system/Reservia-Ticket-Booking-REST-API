@@ -1,51 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
 import { FormError } from "@/components/forms/form-error";
-import { keptForm } from "@/components/forms/kept-form";
 import { useFormAction } from "@/components/forms/use-form-action";
 import { Button } from "@/components/ui/button";
-import { Countdown } from "@/components/ui/countdown";
 import { resendCode, verifyEmail } from "@/lib/actions/auth";
-import type { FormState } from "@/lib/form-state";
 import { CodeField } from "./code-field";
-
-const waitSeconds = 60;
-
-function ResendCode() {
-  const [round, setRound] = useState(0);
-  const [mustWait, setMustWait] = useState(true);
-  const [state, send, isPending] = useActionState(async (): Promise<FormState> => {
-    const answer = await resendCode().catch((error) => keptForm(error));
-    if (answer.error?.code === "SERVICE_UNAVAILABLE") return answer;
-    setRound((last) => last + 1);
-    setMustWait(true);
-    return answer;
-  }, {});
-
-  return (
-    <form action={send} className="flex flex-col gap-3">
-      <FormError error={state.error} />
-      <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 text-label text-ink-muted">
-        <p role="status">{state.saved ?? "No mail? Look in spam."}</p>
-        {mustWait ? (
-          <p>
-            Send again in{" "}
-            <Countdown
-              key={round}
-              seconds={waitSeconds}
-              onEnd={() => setMustWait(false)}
-            />
-          </p>
-        ) : (
-          <Button type="submit" variant="plain" loading={isPending}>
-            Send again
-          </Button>
-        )}
-      </div>
-    </form>
-  );
-}
+import { ResendCode } from "./resend-code";
 
 export function VerifyForm({ next }: { next?: string }) {
   const { state, formAction, formRef, isPending } = useFormAction(verifyEmail);
@@ -65,7 +25,7 @@ export function VerifyForm({ next }: { next?: string }) {
           Confirm
         </Button>
       </form>
-      <ResendCode />
+      <ResendCode resend={resendCode} />
     </div>
   );
 }

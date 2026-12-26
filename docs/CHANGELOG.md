@@ -6,6 +6,21 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Become an organizer
+
+- “For organizers” opens the new page `/sell` with a short form. It needs no login: a code
+  confirms the email, all admins get a mail, and one of them says yes or no under
+  “Organizer requests”.
+- A yes makes an organizer account with the name of the organization and sends a link to
+  choose the password. A no sends the reason, and they can apply again.
+- Customer accounts stay customer accounts. Only visitors see the way to apply: in the menu,
+  in a band on the landing page and under the register form.
+- A new organizer first sees two steps, a location and an event, in place of empty numbers.
+- New: `POST /organizer-requests`, `/confirm` and `/resend-code`, `GET /organizer-requests`,
+  `PATCH /organizer-requests/:id/approve` and `/reject`, and the table `organizer_requests`.
+- The FAQ and the assistant say how to sell tickets. The privacy page names the new data.
+  The reasons are in ADR 0023.
+
 ### Ready for the server
 
 - HTTPS: Caddy gets and renews the certificate by itself. It starts only with

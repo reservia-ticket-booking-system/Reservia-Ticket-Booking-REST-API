@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, randomBytes } from 'crypto';
 import { DataSource, IsNull, MoreThan } from 'typeorm';
+import type { EntityManager } from 'typeorm';
 import { PasswordResets } from './entities/password-resets.entity.js';
 import { Users } from '../users/entities/users.entity.js';
 import { LoginAttemptsService } from './login-attempts.service.js';
@@ -78,13 +79,32 @@ export class PasswordResetService {
     return 'Password reset successfully';
   }
 
+  async newLink(
+    manager: EntityManager,
+    userId: number,
+    minutes: number,
+  ): Promise<string> {
+    const token = randomBytes(32).toString('hex');
+    await manager.delete(PasswordResets, { user: { id: userId } });
+    await manager.save(
+      manager.create(PasswordResets, {
+        user: { id: userId },
+        tokenHash: this.hash(token),
+        expiresAt: new Date(Date.now() + minutes * 60_000),
+      }),
+    );
+    const base = this.configService
+      .get<string>('FRONTEND_URL', 'http://localhost:3001')
+      .replace(/\/+$/, '');
+    return `${base}/reset-password?token=${token}`;
+  }
+
   private async createAndSend(email: string): Promise<void> {
     const minutes = Number(
       this.configService.get('PASSWORD_RESET_MINUTES') ?? 15,
     );
-    const token = randomBytes(32).toString('hex');
 
-    const user = await this.dataSource.transaction(async (manager) => {
+    const sent = await this.dataSource.transaction(async (manager) => {
       const found = await manager.findOne(Users, {
         where: { email: email, isActive: true },
         lock: { mode: 'pessimistic_write' },
@@ -102,27 +122,19 @@ export class PasswordResetService {
       if (sentJustNow) {
         return null;
       }
-      await manager.delete(PasswordResets, { user: { id: found.id } });
-      await manager.save(
-        manager.create(PasswordResets, {
-          user: { id: found.id },
-          tokenHash: this.hash(token),
-          expiresAt: new Date(Date.now() + minutes * 60_000),
-        }),
-      );
-      return found;
+      return {
+        user: found,
+        link: await this.newLink(manager, found.id, minutes),
+      };
     });
-    if (!user) {
+    if (!sent) {
       return;
     }
 
-    const base = this.configService
-      .get<string>('FRONTEND_URL', 'http://localhost:3001')
-      .replace(/\/+$/, '');
     await this.mailService.sendPasswordReset({
-      to: user.email,
-      name: user.name,
-      link: `${base}/reset-password?token=${token}`,
+      to: sent.user.email,
+      name: sent.user.name,
+      link: sent.link,
       minutes: minutes,
     });
   }

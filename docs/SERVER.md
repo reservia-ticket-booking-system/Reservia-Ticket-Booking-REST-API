@@ -197,5 +197,5 @@ On 2026-12-27 on a test machine with a certificate made by Caddy itself:
 | Back to an older commit by hand | Works |
 | Commit that is not in `main` | Refused |
 
-A real certificate, the real domain and the run from GitHub need the server and were not
-tried yet.
+On the real server the website opens at `https://reserviabd.com` with a certificate from
+Let's Encrypt, and `www` leads there. The run from GitHub was not tried yet.
