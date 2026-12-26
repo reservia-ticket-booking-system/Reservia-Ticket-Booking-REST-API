@@ -71,10 +71,20 @@ limit is low and can change without notice.
 - A merchant account needs business papers. Ask bKash and SSLCommerz for a written
   offer: the pages about their fees do not agree with each other.
 
+## Chatbot
+
+**0 BDT.** It uses the free plan of Google Gemini, which needs no card.
+
+- Reported limits: 15 questions a minute and 500 a day for the small model. The page
+  of Google AI Studio shows the real ones for our key.
+- Reservia stops at 400 questions a day by itself. As long as no billing is switched on
+  for the key, Google cannot send a bill. Then the answer is "no questions left".
+- On the free plan Google may read and use the texts. What we do about it is in
+  [ADR 0015](decisions/0015-a-free-chatbot.md).
+
 ## Not in this estimate
 
 - Work time of the team.
-- The chatbot. Its provider is not chosen yet.
 - Advertising, business papers, and a person who answers customers.
 
 ## Sources

@@ -46,6 +46,14 @@ export const envValidationSchema = Joi.object({
   FRONTEND_URL: Joi.string().uri().default('http://localhost:3001'),
   APP_TIMEZONE: Joi.string().default('Asia/Dhaka'),
 
+  CHAT_API_KEY: Joi.string().allow('').default(''),
+  CHAT_API_URL: Joi.string()
+    .uri({ scheme: ['http', 'https'] })
+    .default('https://generativelanguage.googleapis.com/v1beta/openai'),
+  CHAT_MODEL: Joi.string().default('gemini-3.5-flash-lite'),
+  CHAT_DAILY_LIMIT: Joi.number().integer().min(1).default(400),
+  CHAT_DAILY_LIMIT_PER_PERSON: Joi.number().integer().min(1).default(20),
+
   STATS_CACHE_SECONDS: Joi.number().integer().min(0).default(60),
 
   UPLOAD_DIR: Joi.string().default('uploads'),

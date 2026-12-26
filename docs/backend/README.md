@@ -249,6 +249,69 @@ every message with a `result`:
 **Copy only messages whose sender is `bKash`.** Anyone can send a normal SMS that
 looks the same. The text is not stored, because it also has the balance.
 
+## Chatbot
+
+Free, with the free plan of Google Gemini. Switched off while `CHAT_API_KEY` is empty.
+
+### Make the key
+
+1. Open <https://aistudio.google.com/apikey> and log in with a Google account.
+2. Create an API key. **Do not switch on billing**, then it can never cost anything.
+3. Write it into `.env` as `CHAT_API_KEY=` and start the API again. For Docker it is
+   the `.env` in the root, for development `reservia/.env`.
+
+The key never goes into Git, a chat or a screenshot.
+
+### Use it
+
+- `GET /chat` gives `{ "isOn" }`. Show the chat window only when it is `true`.
+- `POST /chat` works with and without a login:
+
+```json
+{
+  "messages": [
+    { "author": "user", "text": "Is there a bus to Sylhet?" },
+    { "author": "assistant", "text": "Yes, on 28 December." },
+    { "author": "user", "text": "How much is it?" }
+  ]
+}
+```
+
+- The answer is `{ "text", "questionsLeft" }`. It takes a few seconds, 20 at most.
+- The server keeps no talk. The website sends the last messages each time: up to 10,
+  the last one from the user, a question up to 500 characters.
+- Show `text` as plain text, never as HTML.
+
+| Code | Status | Meaning |
+| --- | --- | --- |
+| `CHAT_OFF` | 503 | No key is set |
+| `CHAT_BUSY` | 503 | The provider or Redis did not answer, try again in a minute |
+| `CHAT_LIMIT` | 429 | This person has asked enough for today |
+| `CHAT_USED_UP` | 503 | The questions for today are used up. Logging in can help, see below |
+
+### Limits
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `CHAT_DAILY_LIMIT` | 400 | Questions a day for the whole website |
+| `CHAT_DAILY_LIMIT_PER_PERSON` | 20 | For one account, or one address without a login |
+
+Visitors without a login can use only half of the daily questions, so the other half is
+left for customers. The day starts at 06:00 in Bangladesh (00:00 UTC).
+
+### Another provider
+
+Every provider with an OpenAI-style `chat/completions` address works. Change
+`CHAT_API_URL`, `CHAT_MODEL` and the key, the code stays the same.
+
+| Provider | `CHAT_API_URL` |
+| --- | --- |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` |
+| Groq | `https://api.groq.com/openai/v1` |
+| Ollama on the own PC | `http://localhost:11434/v1`, any text as key |
+
+See ADR 0015.
+
 ## Live seat map
 
 `GET /resources/:id/seat-map/live` is a stream (server-sent events), open for

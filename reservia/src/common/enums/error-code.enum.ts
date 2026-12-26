@@ -93,4 +93,9 @@ export enum ErrorCode {
   WrongEvent = 'WRONG_EVENT',
   CheckInNotOpen = 'CHECK_IN_NOT_OPEN',
   EventOver = 'EVENT_OVER',
+
+  ChatOff = 'CHAT_OFF',
+  ChatBusy = 'CHAT_BUSY',
+  ChatLimit = 'CHAT_LIMIT',
+  ChatUsedUp = 'CHAT_USED_UP',
 }
