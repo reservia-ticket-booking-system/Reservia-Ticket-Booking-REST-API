@@ -12,6 +12,7 @@ Newest changes go under **Unreleased** until a release is tagged.
   folder `backups/`. See ADR 0017.
 - `docker compose run --rm restore newest` brings a backup back. It saves the state of
   now first, and it changes everything or nothing.
+- The monitoring sends a mail when the backup of the day is missing.
 - New env variables in the root: `BACKUP_TIME` (03:00), `BACKUP_KEEP` (7),
   `BACKUP_FOLDER` (`./backups`).
 

@@ -191,3 +191,34 @@ groups:
           severity: warning
         annotations:
           summary: New customers do not get their code. Look at MAIL_ in .env and at the mail provider.
+      - uid: backup-missing
+        title: Backup is missing
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 10800
+              to: 0
+            datasourceUid: loki
+            model:
+              refId: A
+              expr: sum(count_over_time({service="backup"} |= "Backups are up to date" [3h]))
+              queryType: instant
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: lt
+                    params:
+                      - 1
+        for: 10m
+        noDataState: Alerting
+        execErrState: OK
+        labels:
+          severity: critical
+        annotations:
+          summary: The backup of today is missing. "docker compose logs backup" says why.
