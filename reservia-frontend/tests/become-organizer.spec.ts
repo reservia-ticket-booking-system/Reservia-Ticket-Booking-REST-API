@@ -1,86 +1,97 @@
-import { callBackend, readMail, unique } from "./support/api";
+import { callBackend, readEmailCode, readMail, unique } from "./support/api";
 import { fillLogin, logIn } from "./support/pages";
 import { expect, test } from "./support/test";
 import { admin, organizer } from "./setup/settings.mjs";
 
-test("a customer applies, an admin says yes, and the sale can start", async ({
+const password = "Group@1234";
+
+function newGroup(word: string) {
+  const name = unique(word);
+  return {
+    name,
+    email: `${name.replace(/ /g, ".").toLowerCase()}@reservia.test`,
+  };
+}
+
+async function applyAs({ name, email }: { name: string; email: string }) {
+  await callBackend("/organizer-requests", {
+    method: "POST",
+    body: {
+      organizationName: name,
+      email,
+      phoneNumber: "01711223344",
+      description: "Night buses from Dhaka to the sea.",
+    },
+  });
+  await callBackend("/organizer-requests/confirm", {
+    method: "POST",
+    body: { email, code: await readEmailCode(email) },
+  });
+}
+
+test("an organizer applies without a login, gets a yes and starts", async ({
   page,
   openAs,
-  customer,
 }) => {
-  const name = unique("Live group");
+  const { name, email } = newGroup("Live group");
   await page.goto("/");
   await page
     .getByRole("navigation", { name: "Main" })
     .getByRole("link", { name: "For organizers" })
     .click();
   await expect(page).toHaveURL("/sell");
-  await expect(page.getByRole("link", { name: "Apply now" })).toHaveAttribute(
-    "href",
-    "/register?next=%2Fsell",
-  );
-  await page.getByRole("link", { name: "I have an account" }).click();
-  await page.waitForURL("**/login?next=%2Fsell");
-  await fillLogin(page, customer);
-  await page.waitForURL("**/sell");
 
-  await page.getByRole("textbox", { name: "Your organization" }).fill(name);
-  await page.getByRole("textbox", { name: "Phone" }).fill("12345");
-  await page
-    .getByRole("combobox", { name: "Kind of events" })
-    .selectOption("seminar");
-  await page.getByRole("textbox", { name: "About your events" }).fill("Talks");
+  const box = (label: string) => page.getByRole("textbox", { name: label });
+  await box("Organization").fill(name);
+  await box("Email").fill(`wrong.${email}`);
+  await box("Phone").fill("12345");
+  await box("What do you organize?").fill("Talks about work, every month.");
   await page.getByRole("button", { name: "Send request" }).click();
-  await expect(page.getByRole("textbox", { name: "Phone" })).toBeFocused();
-  await expect(
-    page.getByRole("combobox", { name: "Kind of events" }),
-  ).toHaveValue("seminar");
-  await page.getByRole("textbox", { name: "Phone" }).fill("01711223344");
-  await page
-    .getByRole("textbox", { name: "About your events" })
-    .fill("Talks about work and study, every month in Dhaka.");
+  await expect(box("Phone")).toBeFocused();
+  await box("Phone").fill("01711223344");
   await page.getByRole("button", { name: "Send request" }).click();
+  await expect(page.getByText(`wrong.${email}`)).toBeVisible();
+
+  await page.getByRole("button", { name: "Wrong email? Change it" }).click();
+  await expect(box("Organization")).toHaveValue(name);
+  await box("Email").fill(email);
+  await page.getByRole("button", { name: "Send request" }).click();
+  await expect(page.getByText(email, { exact: true })).toBeVisible();
+  await page.reload();
+  await box("6-digit code").fill(await readEmailCode(email));
+  await page.getByRole("button", { name: "Confirm" }).click();
   await expect(page.getByText("We have your request")).toBeVisible();
   const alert = await readMail(admin.email, new RegExp(name));
   expect(alert.text).toContain("/admin/organizer-requests");
 
   const desk = await openAs(admin, "/admin/organizer-requests?status=pending");
   const row = desk.getByRole("listitem").filter({ hasText: name });
-  await expect(row).toContainText("Seminar");
+  await expect(row).toContainText(email);
   await row.getByRole("button", { name: "Approve" }).click();
   await desk.getByRole("button", { name: "Yes, approve" }).click();
-  await expect(
-    desk.getByText("Approved. The new organizer gets a mail."),
-  ).toBeVisible();
+  await expect(desk.getByText(/^Approved\./)).toBeVisible();
   await expect(row).toBeHidden();
-  await readMail(customer.email, /You are an organizer/);
 
-  await page.reload();
-  await page.waitForURL("**/login?reason=ended");
-  await fillLogin(page, customer);
+  const answer = await readMail(email, /You can sell tickets/);
+  const link = new URL(/https?:\S+reset-password\S+/.exec(answer.text)![0]);
+  await page.goto(link.pathname + link.search);
+  await page.getByLabel("New password", { exact: true }).fill(password);
+  await page.getByLabel("Same password again", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Save password" }).click();
+  await page.waitForURL("**/login?reason=password");
+  await fillLogin(page, { email, password });
   await page.waitForURL("**/organizer");
-  await page.goto("/sell");
-  await expect(page).toHaveURL("/organizer");
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect(page.getByText("Two steps to your first sale")).toBeVisible();
+  await page.getByRole("link", { name: "1. Add a location" }).click();
+  await expect(page).toHaveURL("/organizer/locations");
 });
 
-test("a rejected customer reads why and applies again", async ({
-  page,
-  openAs,
-  customer,
-}) => {
-  const organizationName = unique("Bus line");
-  await callBackend("/organizer-requests", {
-    method: "POST",
-    token: customer.token,
-    body: {
-      organizationName,
-      phoneNumber: "01711223344",
-      eventType: "bus",
-      description: "Night buses from Dhaka to the sea.",
-    },
-  });
+test("a rejected organizer reads the reason by mail", async ({ openAs }) => {
+  const group = newGroup("Bus line");
+  await applyAs(group);
   const desk = await openAs(admin, "/admin/organizer-requests");
-  const row = desk.getByRole("listitem").filter({ hasText: organizationName });
+  const row = desk.getByRole("listitem").filter({ hasText: group.name });
   await row.getByRole("button", { name: "Reject" }).click();
   await desk.getByRole("button", { name: "Reject request" }).click();
   const reason = desk.getByRole("textbox", { name: "Reason" });
@@ -90,25 +101,50 @@ test("a rejected customer reads why and applies again", async ({
   await expect(row).toContainText("Rejected");
   await expect(row).toContainText("Please write the route too");
 
-  await logIn(page, customer, "/sell");
-  await expect(page.getByText("Please write the route too")).toBeVisible();
-  await expect(
-    page.getByRole("textbox", { name: "Your organization" }),
-  ).toHaveValue(organizationName);
-  await page.getByRole("button", { name: "Send request" }).click();
-  await expect(page.getByText("We have your request")).toBeVisible();
+  const answer = await readMail(group.email, /was not accepted/);
+  expect(answer.text).toContain("Please write the route too");
+  expect(answer.text).toContain("/sell");
 });
 
-test("the page for organizers knows who is looking", async ({
+test("an email with an account cannot apply", async ({ page, customer }) => {
+  await page.goto("/sell");
+  await page.getByRole("textbox", { name: "Organization" }).fill("My group");
+  await page.getByRole("textbox", { name: "Email" }).fill(customer.email);
+  await page.getByRole("textbox", { name: "Phone" }).fill("01711223344");
+  await page
+    .getByRole("textbox", { name: "What do you organize?" })
+    .fill("Two concerts a year.");
+  await page.getByRole("button", { name: "Send request" }).click();
+  await expect(
+    page.getByText("This email already has an account."),
+  ).toBeVisible();
+});
+
+test("only visitors see the way to apply", async ({
   page,
   openAs,
+  customer,
 }) => {
   await page.goto("/register");
   await page.getByRole("link", { name: "Apply as an organizer" }).click();
   await expect(page).toHaveURL("/sell");
+  await page.goto("/");
+  const band = page.getByRole("link", { name: "Apply as an organizer" });
+  await expect(band).toHaveAttribute("href", "/sell");
+
+  await logIn(page, customer, "/");
+  await expect(page.getByRole("link", { name: /^Profile of/ })).toBeVisible();
+  await expect(band).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "For organizers" })).toHaveCount(
+    0,
+  );
+  await page.goto("/sell");
+  await expect(
+    page.getByText("Organizers have their own account"),
+  ).toBeVisible();
 
   const host = await openAs(organizer, "/sell");
   await expect(host).toHaveURL("/organizer");
   const desk = await openAs(admin, "/sell");
-  await expect(desk.getByText("You are an admin")).toBeVisible();
+  await expect(desk).toHaveURL("/admin/organizer-requests");
 });

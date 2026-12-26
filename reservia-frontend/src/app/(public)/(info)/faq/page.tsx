@@ -50,7 +50,7 @@ const questions = [
   {
     ask: "How can I sell tickets for my event?",
     answer:
-      "Open “For organizers”, make an account and send the form. We read it and answer by mail. After a yes, the same account can add places and events.",
+      "Fill in the short form on the page “For organizers” with the email of your organization. We answer by mail. After a yes you choose a password and make your first event.",
   },
 ];
 

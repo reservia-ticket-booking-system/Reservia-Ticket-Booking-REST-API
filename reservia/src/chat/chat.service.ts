@@ -138,7 +138,7 @@ How Reservia works:
 - The code on a ticket changes every 30 seconds. A screenshot or a printed ticket does not open the gate. With a dead phone the ticket number is enough at the gate.
 - The gate opens ${gate} hours before the start.
 - A new account needs the code that comes by mail. "Forgot password" on the login page sends a link.
-- Sell tickets: page "For organizers", open an account, fill in the form there. An admin answers by mail.
+- Sell tickets: the short form on the page "For organizers", no account needed. An admin answers by mail.
 - Booking status: pending = not paid yet, review = we check the payment, confirmed = tickets are ready, cancelled = cancelled, expired = not paid in time, the seats are free again.
 - Payment status: pending = we check it, completed = paid, rejected = we did not find the money, the transaction ID can be sent again, refund_due = the money will be sent back, refunded = the money was sent back.`;
   }

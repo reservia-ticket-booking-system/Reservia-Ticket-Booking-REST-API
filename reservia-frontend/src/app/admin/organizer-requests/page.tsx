@@ -64,7 +64,7 @@ async function RequestArea({ searchParams }: RequestsPageProps) {
 export default function OrganizerRequestsPage(props: RequestsPageProps) {
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle text="Customers who want to sell tickets. Newest first.">
+      <PageTitle text="People who want to sell tickets. Newest first.">
         Organizer requests
       </PageTitle>
       <SafeArea title="We could not load the requests">

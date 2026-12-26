@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseIntPipe,
   Patch,
@@ -11,49 +13,60 @@ import {
 import { AuditInfo } from '../audit/audit-context.decorator.js';
 import type { AuditContext } from '../audit/audit-context.decorator.js';
 import { SkipAudit } from '../audit/skip-audit.decorator.js';
+import { ForgotPasswordDto } from '../auth/dtos/forgot-password.dto.js';
+import { VerifyEmailDto } from '../auth/dtos/verify-email.dto.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
+import { IgnoreBadLogin } from '../common/decorators/ignore-bad-login.decorator.js';
+import { Public } from '../common/decorators/public.decorator.js';
 import {
-  Returns,
   ReturnsMessage,
   ReturnsPage,
 } from '../common/decorators/returns.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { Role } from '../common/enums/role.enum.js';
+import { StrictRateLimit } from '../security/strict-rate-limit.decorator.js';
 import { CreateOrganizerRequestDto } from './dtos/create-organizer-request.dto.js';
 import { GetOrganizerRequestsQueryDto } from './dtos/get-organizer-requests-query.dto.js';
 import { RejectOrganizerRequestDto } from './dtos/reject-organizer-request.dto.js';
-import { OrganizerRequests } from './entities/organizer-requests.entity.js';
 import { OrganizerRequestsService } from './organizer-requests.service.js';
-import {
-  OrganizerRequestRow,
-  OwnOrganizerRequest,
-} from './responses/organizer-request.response.js';
+import { OrganizerRequest } from './responses/organizer-request.response.js';
 
 @Controller('organizer-requests')
+@SkipAudit()
 export class OrganizerRequestsController {
   constructor(private readonly requestsService: OrganizerRequestsService) {}
 
-  @Returns(OwnOrganizerRequest)
+  @ReturnsMessage()
+  @StrictRateLimit()
+  @Public()
+  @IgnoreBadLogin()
   @Post()
-  @Roles(Role.Customer)
-  async create(
-    @Body() request: CreateOrganizerRequestDto,
-    @CurrentUser() user: JwtPayload,
-  ): Promise<OrganizerRequests> {
-    return await this.requestsService.create(request, user.id);
+  async create(@Body() request: CreateOrganizerRequestDto): Promise<string> {
+    return await this.requestsService.create(request);
   }
 
-  @Returns(OwnOrganizerRequest)
-  @Get('me')
-  @Roles(Role.Customer)
-  async getMine(
-    @CurrentUser() user: JwtPayload,
-  ): Promise<OrganizerRequests | null> {
-    return await this.requestsService.getNewestOf(user.id);
+  @ReturnsMessage()
+  @StrictRateLimit()
+  @Public()
+  @IgnoreBadLogin()
+  @Post('confirm')
+  @HttpCode(HttpStatus.OK)
+  async confirm(@Body() { email, code }: VerifyEmailDto): Promise<string> {
+    return await this.requestsService.confirm(email, code);
   }
 
-  @ReturnsPage(OrganizerRequestRow)
+  @ReturnsMessage()
+  @StrictRateLimit()
+  @Public()
+  @IgnoreBadLogin()
+  @Post('resend-code')
+  @HttpCode(HttpStatus.OK)
+  async resendCode(@Body() { email }: ForgotPasswordDto): Promise<string> {
+    return await this.requestsService.resendCode(email);
+  }
+
+  @ReturnsPage(OrganizerRequest)
   @Get()
   @Roles(Role.Admin)
   async getAll(@Query() query: GetOrganizerRequestsQueryDto) {
@@ -63,7 +76,6 @@ export class OrganizerRequestsController {
   @ReturnsMessage()
   @Patch(':id/approve')
   @Roles(Role.Admin)
-  @SkipAudit()
   async approve(
     @Param('id', ParseIntPipe) id: number,
     @CurrentUser() admin: JwtPayload,
@@ -75,7 +87,6 @@ export class OrganizerRequestsController {
   @ReturnsMessage()
   @Patch(':id/reject')
   @Roles(Role.Admin)
-  @SkipAudit()
   async reject(
     @Param('id', ParseIntPipe) id: number,
     @Body() { reason }: RejectOrganizerRequestDto,

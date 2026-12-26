@@ -1,17 +1,10 @@
 import "server-only";
-import type { OrganizerRequest, OrganizerRequestRow } from "./api/types";
+import type { OrganizerRequest } from "./api/types";
 import { formatMoment } from "./format";
 import { callAsUser } from "./session";
 
-export async function getMyOrganizerRequest() {
-  const { data } = await callAsUser<OrganizerRequest | null>(
-    "/organizer-requests/me",
-  );
-  return data;
-}
-
 export async function getOrganizerRequests(query: string) {
-  const { data, meta } = await callAsUser<OrganizerRequestRow[]>(
+  const { data, meta } = await callAsUser<OrganizerRequest[]>(
     `/organizer-requests?${query}`,
   );
   const requests = data.map((request) => ({
@@ -19,11 +12,9 @@ export async function getOrganizerRequests(query: string) {
     status: request.status,
     organizationName: request.organizationName,
     phoneNumber: request.phoneNumber,
-    eventType: request.eventType,
     description: request.description,
     rejectReason: request.rejectReason,
-    name: request.user.name,
-    email: request.user.email,
+    email: request.email,
     sentAt: formatMoment(request.createdAt),
     decidedBy: request.decidedBy?.name ?? null,
   }));
@@ -35,7 +26,7 @@ export type ShownRequest = Awaited<
 >["requests"][number];
 
 export async function countWaitingOrganizers() {
-  const { meta } = await callAsUser<OrganizerRequestRow[]>(
+  const { meta } = await callAsUser<OrganizerRequest[]>(
     "/organizer-requests?status=pending&limit=1",
   );
   return meta.total;

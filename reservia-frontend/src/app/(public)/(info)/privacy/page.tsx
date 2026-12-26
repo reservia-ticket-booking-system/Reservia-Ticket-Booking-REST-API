@@ -21,7 +21,7 @@ const parts: { icon: LucideIcon; title: string; lines: string[] }[] = [
       "Your name, email and, if you give it, your phone number. We need them for your account and to send you tickets and news about your event.",
       "Your password only in a form that nobody can read, not even us.",
       "Your bookings and tickets.",
-      "When you ask to sell tickets: the name of your organization, a phone number and what you write about your events.",
+      "When you ask to sell tickets: the name, email and phone number of your organization and what you write about your events.",
       "The bKash number you paid from and the transaction ID. We need them to find your payment and to send money back.",
       "Your internet address. It helps us to stop people who attack the site or guess passwords.",
     ],

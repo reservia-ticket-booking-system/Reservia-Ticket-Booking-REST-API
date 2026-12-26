@@ -33,7 +33,7 @@ export function RejectOrganizer({ request, onDone }: RejectOrganizerProps) {
     <Dialog
       tone="danger"
       title={`Reject ${request.organizationName}?`}
-      description={`${request.name} stays a customer and can apply again.`}
+      description="They can apply again."
       open={isOpen}
       onOpenChange={setIsOpen}
       trigger={
@@ -50,7 +50,7 @@ export function RejectOrganizer({ request, onDone }: RejectOrganizerProps) {
         className="flex w-full flex-col gap-4"
       >
         <TextField
-          label="Reason, the customer reads this"
+          label="Reason, they read this"
           name="reason"
           icon={Pencil}
           required

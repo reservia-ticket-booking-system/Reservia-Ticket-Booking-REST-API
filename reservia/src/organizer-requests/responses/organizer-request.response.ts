@@ -1,12 +1,8 @@
 import { Field } from '../../common/decorators/field.decorator.js';
 import { RequestStatus } from '../../common/enums/request-status.enum.js';
-import { ResourceType } from '../../common/enums/resource-type.enum.js';
-import {
-  PersonContact,
-  PersonName,
-} from '../../users/responses/user.response.js';
+import { PersonName } from '../../users/responses/user.response.js';
 
-export class OwnOrganizerRequest {
+export class OrganizerRequest {
   @Field()
   id: number;
 
@@ -14,10 +10,10 @@ export class OwnOrganizerRequest {
   organizationName: string;
 
   @Field()
-  phoneNumber: string;
+  email: string;
 
-  @Field({ enum: ResourceType, enumName: 'ResourceType' })
-  eventType: ResourceType;
+  @Field()
+  phoneNumber: string;
 
   @Field()
   description: string;
@@ -33,11 +29,6 @@ export class OwnOrganizerRequest {
 
   @Field()
   createdAt: Date;
-}
-
-export class OrganizerRequestRow extends OwnOrganizerRequest {
-  @Field({ of: () => PersonContact })
-  user: PersonContact;
 
   @Field({ of: () => PersonName, nullable: true })
   decidedBy: PersonName | null;

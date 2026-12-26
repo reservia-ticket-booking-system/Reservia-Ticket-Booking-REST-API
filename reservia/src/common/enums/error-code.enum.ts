@@ -35,7 +35,6 @@ export enum ErrorCode {
 
   OrganizerRequestOpen = 'ORGANIZER_REQUEST_OPEN',
   OrganizerRequestAnswered = 'ORGANIZER_REQUEST_ANSWERED',
-  HasComingBookings = 'HAS_COMING_BOOKINGS',
 
   LocationExists = 'LOCATION_EXISTS',
   LocationInUse = 'LOCATION_IN_USE',

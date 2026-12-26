@@ -544,21 +544,27 @@ everything back. See ADR 0014.
 
 | Request | Who | What it does |
 | --- | --- | --- |
-| `POST /organizer-requests` `{ "organizationName", "phoneNumber", "eventType", "description" }` | Customer | Asks to sell tickets, every active admin gets a mail |
-| `GET /organizer-requests/me` | Customer | The newest own request, or `null` |
-| `GET /organizer-requests?status=pending` | Admin | All requests, newest first, in pages |
-| `PATCH /organizer-requests/:id/approve` | Admin | Makes the customer an organizer |
-| `PATCH /organizer-requests/:id/reject` `{ "reason" }` | Admin | Says no, the customer reads the reason in the mail |
+| `POST /organizer-requests` `{ "organizationName", "email", "phoneNumber", "description" }` | Everybody | Saves the request and sends a code to the email |
+| `POST /organizer-requests/confirm` `{ "email", "code" }` | Everybody | The request is open now, every active admin gets a mail |
+| `POST /organizer-requests/resend-code` `{ "email" }` | Everybody | Sends a new code, at most one a minute |
+| `GET /organizer-requests?status=pending` | Admin | All confirmed requests, newest first, in pages |
+| `PATCH /organizer-requests/:id/approve` | Admin | Makes the organizer account, the mail has a link to choose a password |
+| `PATCH /organizer-requests/:id/reject` `{ "reason" }` | Admin | Says no, the reason comes by mail |
 
-- `description` has 20 to 1000 characters, `reason` 5 to 200.
-- After `approve` the person has to log in again. All sessions are ended.
-- After `reject` the customer can apply again.
+- `description` has 10 to 1000 characters, `reason` 5 to 200.
+- Before the code the same email can send the form again, to correct a mistake.
+- The code works for `EMAIL_CODE_MINUTES` and for 5 wrong tries. A request without the code
+  is deleted after a day.
+- The link for the password works once, for 7 days. After that `POST /auth/forgot-password`
+  sends a new one.
+- After `reject` they can apply again.
 
 | Code | When |
 | --- | --- |
-| `ORGANIZER_REQUEST_OPEN` | A request is already waiting |
+| `EMAIL_TAKEN` | The email already has an account |
+| `WRONG_EMAIL_CODE` | The code is wrong or too old |
+| `ORGANIZER_REQUEST_OPEN` | A request with this email is already waiting |
 | `ORGANIZER_REQUEST_ANSWERED` | Another admin was faster |
-| `HAS_COMING_BOOKINGS` | The customer has a booking for a coming event or holds a seat |
 
 See ADR 0023.
 

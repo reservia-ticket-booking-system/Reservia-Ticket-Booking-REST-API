@@ -177,10 +177,6 @@ const messages: Record<string, Message> = {
     title: "This request is already answered",
     text: "Load the page again to see the answer.",
   },
-  HAS_COMING_BOOKINGS: {
-    title: "There is still a booking for a coming event",
-    text: "Tickets stay in a customer account. It works after the event, or with another account.",
-  },
   USER_IN_USE: {
     title: "This person has bookings or events",
     text: "The role has to stay. Switch the account off instead.",

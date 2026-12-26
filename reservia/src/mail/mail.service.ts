@@ -34,11 +34,9 @@ type EventCancelledMail = EventMail & {
 
 type OrganizerRequestMail = {
   admins: string[];
-  name: string;
   email: string;
   organizationName: string;
   phoneNumber: string;
-  eventType: string;
   description: string;
 };
 
@@ -182,11 +180,10 @@ export class MailService {
     manager: EntityManager,
   ): Promise<void> {
     const lines = [
-      `${mail.name} (${mail.email}) wants to sell tickets on Reservia.`,
-      `Organization: ${mail.organizationName}`,
+      `${mail.organizationName} wants to sell tickets on Reservia.`,
+      `Email: ${mail.email}`,
       `Phone: ${mail.phoneNumber}`,
-      `Kind of events: ${mail.eventType}`,
-      `About them: ${mail.description}`,
+      `What they organize: ${mail.description}`,
       `Approve or reject it here: ${this.website()}/admin/organizer-requests`,
     ];
     await this.queue.add(
@@ -202,30 +199,29 @@ export class MailService {
   }
 
   async sendOrganizerAnswer(
-    mail: {
-      to: string;
-      name: string;
-      organizationName: string;
-      rejectReason?: string;
-    },
+    mail: { to: string; organizationName: string } & (
+      { passwordLink: string; days: number } | { rejectReason: string }
+    ),
     manager: EntityManager,
   ): Promise<void> {
-    const answer = mail.rejectReason
-      ? [
-          `We could not accept ${mail.organizationName} as an organizer.`,
-          `Reason: ${mail.rejectReason}`,
-          `You can apply again: ${this.website()}/sell`,
-        ]
-      : [
-          `${mail.organizationName} can sell tickets on Reservia now.`,
-          `Log in again with the same account, save a location and make your first event: ${this.website()}/login`,
-        ];
+    const [subject, ...answer] =
+      'rejectReason' in mail
+        ? [
+            'Your organizer request was not accepted',
+            'We could not accept your request to sell tickets.',
+            `Reason: ${mail.rejectReason}`,
+            `You can apply again: ${this.website()}/sell`,
+          ]
+        : [
+            'You can sell tickets on Reservia now',
+            'Your request is accepted. Choose a password, then log in and make your first event.',
+            `Choose your password: ${mail.passwordLink}`,
+            `The link works once, for ${mail.days} days. After that, use “Forgot password?” on the login page.`,
+          ];
     await this.sendLines(
       mail.to,
-      mail.rejectReason
-        ? 'Your organizer request was not accepted'
-        : 'You are an organizer on Reservia now',
-      [`Hello ${mail.name},`, ...answer, 'Reservia'],
+      subject,
+      [`Hello ${mail.organizationName},`, ...answer, 'Reservia'],
       manager,
     );
   }

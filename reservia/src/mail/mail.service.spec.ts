@@ -87,11 +87,9 @@ describe('MailService', () => {
     await service.sendOrganizerRequest(
       {
         admins: ['one@b.test', 'two@b.test'],
-        name: 'Ann',
         email: 'ann@b.test',
         organizationName: 'Loud & <Live>',
         phoneNumber: '01711223344',
-        eventType: 'concert',
         description: 'Concerts in Dhaka every month.',
       },
       manager,
@@ -104,15 +102,18 @@ describe('MailService', () => {
     }
   });
 
-  it('tells the client how the request ended', async () => {
+  it('tells the organizer how the request ended', async () => {
     const { service, queued } = setUp();
-    const mail = { to: 'a@b.test', name: 'Ann', organizationName: 'Loud Live' };
-    await service.sendOrganizerAnswer(mail, manager);
+    const mail = { to: 'a@b.test', organizationName: 'Loud Live' };
+    await service.sendOrganizerAnswer(
+      { ...mail, passwordLink: 'https://a.test/reset?token=abc', days: 7 },
+      manager,
+    );
     await service.sendOrganizerAnswer(
       { ...mail, rejectReason: 'The phone number is wrong' },
       manager,
     );
-    expect(queued[0].text).toContain('can sell tickets on Reservia now');
+    expect(queued[0].text).toContain('https://a.test/reset?token=abc');
     expect(queued[0].text).not.toContain('Reason:');
     expect(queued[1].text).toContain('Reason: The phone number is wrong');
     expect(queued[1].text).toContain('/sell');

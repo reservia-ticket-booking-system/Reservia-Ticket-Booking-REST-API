@@ -27,15 +27,20 @@ export type NavItem = {
 export const navbarItems: NavItem[] = [
   { href: "/events", label: "Explore", icon: Search },
   { href: "/tickets", label: "My tickets", icon: Ticket },
-  { href: "/sell", label: "For organizers", icon: LayoutGrid },
 ];
+
+export const sellItem: NavItem = {
+  href: "/sell",
+  label: "For organizers",
+  icon: LayoutGrid,
+};
 
 export const menuItems: Record<Role | "visitor", NavItem[]> = {
   visitor: [
     { href: "/", label: "Home", icon: House, exact: true },
     { href: "/events", label: "Explore", icon: Search },
     { href: "/tickets", label: "My tickets", icon: Ticket },
-    { href: "/sell", label: "For organizers", icon: LayoutGrid },
+    sellItem,
     { href: "/faq", label: "Questions", icon: MessageSquare },
   ],
   customer: [
@@ -44,7 +49,6 @@ export const menuItems: Record<Role | "visitor", NavItem[]> = {
     { href: "/bookings", label: "My bookings", icon: Ticket },
     { href: "/tickets", label: "My tickets", icon: QrCode },
     { href: "/profile", label: "Profile", icon: User },
-    { href: "/sell", label: "For organizers", icon: LayoutGrid },
   ],
   organizer: [
     {

@@ -9,31 +9,25 @@ import {
 } from 'typeorm';
 import type { Users } from '../../users/entities/users.entity.js';
 import { RequestStatus } from '../../common/enums/request-status.enum.js';
-import { ResourceType } from '../../common/enums/resource-type.enum.js';
 
 @Entity('organizer_requests')
-@Index('idx_organizer_requests_user_id', ['user'])
 @Index('idx_organizer_requests_status', ['status'])
-@Index('uq_pending_organizer_request_per_user', ['user'], {
+@Index('uq_open_organizer_request_per_email', ['email'], {
   unique: true,
-  where: `"status" = 'pending'`,
+  where: `"decided_at" IS NULL`,
 })
 export class OrganizerRequests {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @ManyToOne('Users', { nullable: false, onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'user_id' })
-  user: Users;
-
   @Column({ name: 'organization_name', type: 'varchar', length: 100 })
   organizationName: string;
 
+  @Column({ name: 'email', type: 'varchar', length: 150 })
+  email: string;
+
   @Column({ name: 'phone_number', type: 'varchar', length: 20 })
   phoneNumber: string;
-
-  @Column({ name: 'event_type', type: 'varchar', length: 20 })
-  eventType: ResourceType;
 
   @Column({ name: 'description', type: 'varchar', length: 1000 })
   description: string;
@@ -42,9 +36,29 @@ export class OrganizerRequests {
     name: 'status',
     type: 'varchar',
     length: 20,
-    default: RequestStatus.Pending,
+    default: RequestStatus.Unconfirmed,
   })
   status: RequestStatus;
+
+  @Column({
+    name: 'code_hash',
+    type: 'varchar',
+    length: 64,
+    nullable: true,
+    select: false,
+  })
+  codeHash: string | null;
+
+  @Column({
+    name: 'code_sent_at',
+    type: 'timestamptz',
+    nullable: true,
+    select: false,
+  })
+  codeSentAt: Date | null;
+
+  @Column({ name: 'wrong_codes', type: 'int', default: 0, select: false })
+  wrongCodes: number;
 
   @Column({
     name: 'reject_reason',

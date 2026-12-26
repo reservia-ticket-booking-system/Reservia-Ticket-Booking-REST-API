@@ -2,7 +2,6 @@
 
 import { CircleCheck, ClipboardList } from "lucide-react";
 import { useState } from "react";
-import { eventTypes } from "@/components/events/event-types";
 import { ConfirmDialog } from "@/components/forms/confirm-dialog";
 import { StateTile } from "@/components/states/state-tile";
 import { Badge } from "@/components/ui/badge";
@@ -29,12 +28,10 @@ function RequestLine({ request, onDone }: RequestLineProps) {
             {request.organizationName}
           </h2>
           <p className="text-label break-words">
-            {request.name} · <span className="break-all">{request.email}</span>{" "}
-            · <span className="font-mono">{request.phoneNumber}</span>
+            <span className="break-all">{request.email}</span> ·{" "}
+            <span className="font-mono">{request.phoneNumber}</span>
           </p>
-          <p className="text-label text-ink-muted">
-            {eventTypes[request.eventType].name} · {request.sentAt}
-          </p>
+          <p className="text-label text-ink-muted">{request.sentAt}</p>
         </div>
         <Badge tone={tone}>{name}</Badge>
       </div>
@@ -55,8 +52,8 @@ function RequestLine({ request, onDone }: RequestLineProps) {
         <div className="flex flex-wrap gap-2">
           <ConfirmDialog
             tone="success"
-            title={`Make ${request.name} an organizer?`}
-            text={`${request.organizationName} can add places and events and sell tickets at once. A mail goes to ${request.email}.`}
+            title={`Let ${request.organizationName} sell tickets?`}
+            text={`They get an organizer account. A mail goes to ${request.email} with a link to choose a password.`}
             yes="Yes, approve"
             no="Not yet"
             icon={CircleCheck}

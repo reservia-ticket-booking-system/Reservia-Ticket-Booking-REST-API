@@ -8,7 +8,6 @@ import { callApi, isApiError } from "@/lib/api/client";
 import { failedForm, type FormState } from "@/lib/form-state";
 import {
   apiCookieHeader,
-  cookieOptions,
   readSession,
   renewCookie,
 } from "@/lib/login-cookies";
@@ -19,21 +18,15 @@ import {
   saveLogin,
   visitorIp,
 } from "@/lib/session";
-import { waitingEmail, waitingEmailCookie } from "@/lib/waiting-email";
+import {
+  rememberEmail,
+  waitingEmail,
+  waitingEmailCookie,
+} from "@/lib/waiting-email";
 import { checkForm } from "@/lib/validation";
 import { withoutSecrets } from "@/lib/without-secrets";
 
 type Token = { accessToken: string };
-
-const waitingEmailSeconds = 1800;
-
-async function rememberEmail(email: string) {
-  (await cookies()).set(
-    waitingEmailCookie,
-    email,
-    cookieOptions(waitingEmailSeconds),
-  );
-}
 
 async function nextPage(form: FormData) {
   const next = form.get("next");
@@ -77,7 +70,7 @@ export async function login(
     if (!isApiError(error, "EMAIL_NOT_VERIFIED")) {
       return failedForm(error, values);
     }
-    await rememberEmail(values.email);
+    await rememberEmail(waitingEmailCookie, values.email);
     await resendCode();
     page = await verifyPage(form);
   }
@@ -128,7 +121,7 @@ export async function register(
     }
     return failedForm(error, values);
   }
-  await rememberEmail(values.email);
+  await rememberEmail(waitingEmailCookie, values.email);
   redirect(await verifyPage(form));
 }
 

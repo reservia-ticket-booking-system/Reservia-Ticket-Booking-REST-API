@@ -1,10 +1,23 @@
 import { Suspense } from "react";
 import { Logo } from "./logo";
 import { NavIcon } from "./nav-icon";
-import { navbarItems } from "./nav-items";
+import { navbarItems, sellItem, type NavItem } from "./nav-items";
 import { NavLink } from "./nav-link";
 import { NavbarAccount, NavbarAccountSkeleton } from "./navbar-account";
 import { ThemeToggle } from "./theme-toggle";
+import { VisitorsOnly } from "./visitors-only";
+
+function BarLink({ item }: { item: NavItem }) {
+  return (
+    <NavLink
+      href={item.href}
+      className="group flex h-12 items-center gap-2 rounded-control px-3 text-button font-medium transition-colors duration-150 perspective-[240px] hover:text-brand-ink aria-[current]:font-semibold aria-[current]:text-brand-ink"
+    >
+      <NavIcon icon={item.icon} />
+      {item.label}
+    </NavLink>
+  );
+}
 
 export function Navbar() {
   return (
@@ -15,15 +28,20 @@ export function Navbar() {
           <ul className="flex gap-2">
             {navbarItems.map((item) => (
               <li key={item.href}>
-                <NavLink
-                  href={item.href}
-                  className="group flex h-12 items-center gap-2 rounded-control px-3 text-button font-medium transition-colors duration-150 perspective-[240px] hover:text-brand-ink aria-[current]:font-semibold aria-[current]:text-brand-ink"
-                >
-                  <NavIcon icon={item.icon} />
-                  {item.label}
-                </NavLink>
+                <BarLink item={item} />
               </li>
             ))}
+            <VisitorsOnly
+              fallback={
+                <li className="invisible">
+                  <BarLink item={sellItem} />
+                </li>
+              }
+            >
+              <li>
+                <BarLink item={sellItem} />
+              </li>
+            </VisitorsOnly>
           </ul>
         </nav>
         <div className="flex items-center gap-3">

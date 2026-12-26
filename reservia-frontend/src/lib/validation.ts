@@ -46,7 +46,7 @@ export const checks = {
   code: (value) => (/^\d{6}$/.test(value) ? null : "Type all 6 digits."),
   transactionId: (value) =>
     /^[A-Z0-9]{8,12}$/.test(value) ? null : "8 to 12 letters and numbers.",
-  aboutEvents: length(20, rules.requestLetters, "something about your events"),
+  aboutEvents: length(10, rules.requestLetters, "something about your events"),
   title: length(3, 150, "a name"),
   city: length(2, 100, "a city"),
   address: (value) => (value ? null : "Address is missing."),

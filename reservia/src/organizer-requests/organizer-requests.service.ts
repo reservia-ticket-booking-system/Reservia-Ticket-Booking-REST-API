@@ -1,62 +1,120 @@
 import {
+  BadRequestException,
   ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { DataSource, EntityManager, MoreThan } from 'typeorm';
+import { ConfigService } from '@nestjs/config';
+import { DataSource, EntityManager, In, IsNull, LessThan } from 'typeorm';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuditContext } from '../audit/audit-context.decorator.js';
-import { Sessions } from '../auth/entities/sessions.entity.js';
+import { EmailVerifications } from '../auth/entities/email-verifications.entity.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
-import { Bookings } from '../bookings/entities/bookings.entity.js';
+import { PasswordResetService } from '../auth/password-reset.service.js';
+import {
+  CODE_RESEND_WAIT_MS,
+  hashEmailCode,
+  isSameHash,
+  MAX_WRONG_CODES,
+  newEmailCode,
+} from '../common/email-code.js';
 import { AuditAction } from '../common/enums/audit-action.enum.js';
-import { BookingStatus } from '../common/enums/booking-status.enum.js';
 import { ErrorCode } from '../common/enums/error-code.enum.js';
-import { HoldStatus } from '../common/enums/hold-status.enum.js';
 import { RequestStatus } from '../common/enums/request-status.enum.js';
 import { Role } from '../common/enums/role.enum.js';
-import { SeatHolds } from '../holds/entities/seat-holds.entity.js';
 import { MailService } from '../mail/mail.service.js';
 import { Users } from '../users/entities/users.entity.js';
 import { CreateOrganizerRequestDto } from './dtos/create-organizer-request.dto.js';
-import { GetOrganizerRequestsQueryDto } from './dtos/get-organizer-requests-query.dto.js';
+import {
+  GetOrganizerRequestsQueryDto,
+  SHOWN_STATUSES,
+} from './dtos/get-organizer-requests-query.dto.js';
 import { OrganizerRequests } from './entities/organizer-requests.entity.js';
+
+const PASSWORD_LINK_DAYS = 7;
+const DAY_MINUTES = 24 * 60;
+const DAY_MS = DAY_MINUTES * 60_000;
 
 @Injectable()
 export class OrganizerRequestsService {
+  private readonly codeMinutes: number;
+  private readonly secret: string;
+
   constructor(
     private readonly dataSource: DataSource,
     private readonly auditService: AuditService,
     private readonly mailService: MailService,
-  ) {}
+    private readonly passwordResets: PasswordResetService,
+    config: ConfigService,
+  ) {
+    this.codeMinutes = Number(config.get('EMAIL_CODE_MINUTES') ?? 10);
+    this.secret = config.getOrThrow<string>('JWT_SECRET');
+  }
 
-  async create(
-    request: CreateOrganizerRequestDto,
-    userId: number,
-  ): Promise<OrganizerRequests> {
-    return await this.dataSource.transaction(async (manager) => {
-      const user = await manager.findOneOrFail(Users, {
-        where: { id: userId },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if ((user.role as Role) !== Role.Customer) {
-        throw new ForbiddenException('Only a customer can apply');
-      }
-      const isWaiting = await manager.existsBy(OrganizerRequests, {
-        user: { id: userId },
-        status: RequestStatus.Pending,
-      });
-      if (isWaiting) {
-        throw new ConflictException('Your request is already waiting', {
+  async create(request: CreateOrganizerRequestDto): Promise<string> {
+    await this.dataSource.manager.delete(OrganizerRequests, {
+      status: RequestStatus.Unconfirmed,
+      codeSentAt: LessThan(new Date(Date.now() - DAY_MS)),
+    });
+    const code = await this.dataSource.transaction(async (manager) => {
+      await this.checkEmailFree(manager, request.email);
+      await manager
+        .createQueryBuilder()
+        .insert()
+        .into(OrganizerRequests)
+        .values(request)
+        .orIgnore()
+        .execute();
+      const open = await this.findOpen(manager, request.email);
+      if (open?.status !== RequestStatus.Unconfirmed) {
+        throw new ConflictException('This request is already waiting', {
           errorCode: ErrorCode.OrganizerRequestOpen,
         });
       }
-      await this.checkNoComingBooking(manager, userId);
+      await manager.update(OrganizerRequests, open.id, request);
+      return await this.newCode(manager, open);
+    });
+    this.sendCode(request, code);
+    return 'A code has been sent to this email';
+  }
 
-      const { id } = await manager.save(
-        manager.create(OrganizerRequests, { ...request, user: { id: userId } }),
-      );
+  async resendCode(email: string): Promise<string> {
+    const sent = await this.dataSource.transaction(async (manager) => {
+      const open = await this.findOpen(manager, email);
+      return open?.status === RequestStatus.Unconfirmed
+        ? { open, code: await this.newCode(manager, open) }
+        : null;
+    });
+    if (sent) {
+      this.sendCode(sent.open, sent.code);
+    }
+    return 'If this email is waiting for a code, a new one has been sent';
+  }
+
+  async confirm(email: string, code: string): Promise<string> {
+    const isConfirmed = await this.dataSource.transaction(async (manager) => {
+      const open = await this.findOpen(manager, email);
+      if (
+        open?.status !== RequestStatus.Unconfirmed ||
+        !open.codeHash ||
+        !this.isCodeAlive(open)
+      ) {
+        return false;
+      }
+      if (!isSameHash(this.hash(open.id, code), open.codeHash)) {
+        await manager.increment(
+          OrganizerRequests,
+          { id: open.id },
+          'wrongCodes',
+          1,
+        );
+        return false;
+      }
+      await manager.update(OrganizerRequests, open.id, {
+        status: RequestStatus.Pending,
+        codeHash: null,
+        codeSentAt: null,
+      });
       const admins = await manager.findBy(Users, {
         role: Role.Admin,
         isActive: true,
@@ -64,21 +122,21 @@ export class OrganizerRequestsService {
       await this.mailService.sendOrganizerRequest(
         {
           admins: admins.map((admin) => admin.email),
-          name: user.name,
-          email: user.email,
-          ...request,
+          organizationName: open.organizationName,
+          email: open.email,
+          phoneNumber: open.phoneNumber,
+          description: open.description,
         },
         manager,
       );
-      return await manager.findOneByOrFail(OrganizerRequests, { id: id });
+      return true;
     });
-  }
-
-  async getNewestOf(userId: number): Promise<OrganizerRequests | null> {
-    return await this.dataSource.getRepository(OrganizerRequests).findOne({
-      where: { user: { id: userId } },
-      order: { id: 'DESC' },
-    });
+    if (!isConfirmed) {
+      throw new BadRequestException('This code is wrong or expired', {
+        errorCode: ErrorCode.WrongEmailCode,
+      });
+    }
+    return 'The request is sent, the answer comes by mail';
   }
 
   async getAll(query: GetOrganizerRequestsQueryDto) {
@@ -87,8 +145,8 @@ export class OrganizerRequestsService {
     const [requests, total] = await this.dataSource
       .getRepository(OrganizerRequests)
       .findAndCount({
-        where: query.status ? { status: query.status } : {},
-        relations: { user: true, decidedBy: true },
+        where: { status: query.status ?? In(SHOWN_STATUSES) },
+        relations: { decidedBy: true },
         order: { id: 'DESC' },
         skip: (page - 1) * limit,
         take: limit,
@@ -110,31 +168,34 @@ export class OrganizerRequestsService {
     context: AuditContext,
   ): Promise<string> {
     await this.dataSource.transaction(async (manager) => {
-      const { user, organizationName } = await this.decide(
-        manager,
-        id,
-        admin,
-        context,
-      );
-      if ((user.role as Role) === Role.Customer) {
-        await this.checkNoComingBooking(manager, user.id);
-        await manager.update(Users, user.id, { role: Role.Organizer });
-        await manager.delete(Sessions, { user: { id: user.id } });
-        await this.auditService.writeLog(
-          {
-            userId: admin.id,
-            action: AuditAction.Update,
-            entityName: 'users',
-            entityId: user.id,
-            oldValues: { role: user.role },
-            newValues: { role: Role.Organizer },
-            context: context,
+      const request = await this.decide(manager, id, admin, context);
+      const account = await this.openAccount(manager, request);
+      await this.auditService.writeLog(
+        {
+          userId: admin.id,
+          action: AuditAction.Create,
+          entityName: 'users',
+          entityId: account.id,
+          newValues: {
+            name: account.name,
+            email: account.email,
+            role: account.role,
           },
-          manager,
-        );
-      }
+          context: context,
+        },
+        manager,
+      );
       await this.mailService.sendOrganizerAnswer(
-        { to: user.email, name: user.name, organizationName },
+        {
+          to: request.email,
+          organizationName: request.organizationName,
+          passwordLink: await this.passwordResets.newLink(
+            manager,
+            account.id,
+            PASSWORD_LINK_DAYS * DAY_MINUTES,
+          ),
+          days: PASSWORD_LINK_DAYS,
+        },
         manager,
       );
     });
@@ -148,18 +209,11 @@ export class OrganizerRequestsService {
     context: AuditContext,
   ): Promise<string> {
     await this.dataSource.transaction(async (manager) => {
-      const { user, organizationName } = await this.decide(
-        manager,
-        id,
-        admin,
-        context,
-        reason,
-      );
+      const request = await this.decide(manager, id, admin, context, reason);
       await this.mailService.sendOrganizerAnswer(
         {
-          to: user.email,
-          name: user.name,
-          organizationName,
+          to: request.email,
+          organizationName: request.organizationName,
           rejectReason: reason,
         },
         manager,
@@ -175,12 +229,10 @@ export class OrganizerRequestsService {
     context: AuditContext,
     rejectReason?: string,
   ): Promise<OrganizerRequests> {
-    const request = await manager
-      .createQueryBuilder(OrganizerRequests, 'request')
-      .innerJoinAndSelect('request.user', 'user')
-      .where('request.id = :id', { id: id })
-      .setLock('pessimistic_write')
-      .getOne();
+    const request = await manager.findOne(OrganizerRequests, {
+      where: { id: id, status: In(SHOWN_STATUSES) },
+      lock: { mode: 'pessimistic_write' },
+    });
     if (!request) {
       throw new NotFoundException(`Organizer request with id ${id} not found`);
     }
@@ -216,31 +268,99 @@ export class OrganizerRequestsService {
     return request;
   }
 
-  private async checkNoComingBooking(
+  private async openAccount(
     manager: EntityManager,
-    userId: number,
-  ): Promise<void> {
-    const now = new Date();
-    const resource = { endsAt: MoreThan(now) };
-    const user = { id: userId };
-    const isBooked = await manager.exists(Bookings, {
-      where: [
-        { user, resource, status: BookingStatus.Confirmed },
-        { user, resource, status: BookingStatus.Review },
-      ],
-    });
-    const isBooking =
-      isBooked ||
-      (await manager.existsBy(SeatHolds, {
-        user,
-        status: HoldStatus.Active,
-        expiresAt: MoreThan(now),
-      }));
-    if (isBooking) {
-      throw new ConflictException(
-        'There is a booking for a coming event, and tickets need a customer account',
-        { errorCode: ErrorCode.HasComingBookings },
-      );
+    request: OrganizerRequests,
+  ): Promise<Users> {
+    const unused = await this.checkEmailFree(manager, request.email);
+    if (unused) {
+      await manager.delete(EmailVerifications, { user: { id: unused.id } });
     }
+    return await manager.save(
+      manager.create(Users, {
+        ...(unused ? { id: unused.id } : {}),
+        name: request.organizationName,
+        email: request.email,
+        phoneNumber: request.phoneNumber,
+        role: Role.Organizer,
+        passwordHash: null,
+        emailVerifiedAt: new Date(),
+      }),
+    );
+  }
+
+  private async checkEmailFree(
+    manager: EntityManager,
+    email: string,
+  ): Promise<Users | null> {
+    const user = await manager.findOne(Users, {
+      where: { email: email },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (user && (user.emailVerifiedAt || !user.isActive)) {
+      throw new ConflictException(`email ${email} already has an account`, {
+        errorCode: ErrorCode.EmailTaken,
+      });
+    }
+    return user;
+  }
+
+  private async findOpen(
+    manager: EntityManager,
+    email: string,
+  ): Promise<OrganizerRequests | null> {
+    return await manager
+      .createQueryBuilder(OrganizerRequests, 'request')
+      .addSelect([
+        'request.codeHash',
+        'request.codeSentAt',
+        'request.wrongCodes',
+      ])
+      .where({ email: email, decidedAt: IsNull() })
+      .setLock('pessimistic_write')
+      .getOne();
+  }
+
+  private async newCode(
+    manager: EntityManager,
+    request: OrganizerRequests,
+  ): Promise<string | null> {
+    const age = Date.now() - (request.codeSentAt?.getTime() ?? 0);
+    if (age < CODE_RESEND_WAIT_MS) {
+      return null;
+    }
+    const code = newEmailCode();
+    await manager.update(OrganizerRequests, request.id, {
+      codeHash: this.hash(request.id, code),
+      codeSentAt: new Date(),
+      wrongCodes: 0,
+    });
+    return code;
+  }
+
+  private sendCode(
+    to: { email: string; organizationName: string },
+    code: string | null,
+  ): void {
+    if (!code) {
+      return;
+    }
+    void this.mailService.sendEmailCode({
+      to: to.email,
+      name: to.organizationName,
+      code: code,
+      minutes: this.codeMinutes,
+    });
+  }
+
+  private isCodeAlive({ codeSentAt, wrongCodes }: OrganizerRequests): boolean {
+    return (
+      wrongCodes < MAX_WRONG_CODES &&
+      Date.now() - (codeSentAt?.getTime() ?? 0) < this.codeMinutes * 60_000
+    );
+  }
+
+  private hash(id: number, code: string): string {
+    return hashEmailCode(this.secret, `organizer-request-${id}`, code);
   }
 }

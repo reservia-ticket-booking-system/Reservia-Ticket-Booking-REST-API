@@ -11,11 +11,17 @@ export const metadata: Metadata = {
 };
 
 const steps = [
-  { name: "Apply", text: "Tell us who you are and what you organize." },
-  { name: "Wait for a yes", text: "An admin reads it and answers by mail." },
+  {
+    name: "Apply",
+    text: "Fill in the short form. We send a code to your email.",
+  },
+  {
+    name: "Wait for a yes",
+    text: "We read it and answer by mail, with a link to choose your password.",
+  },
   {
     name: "Sell",
-    text: "Add your place, set the seats and the price, and open the sale. At the gate you scan tickets with your phone.",
+    text: "Add your place, then your event with seats and price. At the gate you scan tickets with your phone.",
   },
 ];
 
@@ -49,7 +55,7 @@ export default function SellPage() {
           ))}
         </ol>
       </div>
-      <SafeArea title="We could not load your request">
+      <SafeArea title="We could not load the form">
         <Suspense fallback={<Skeleton className="h-96 rounded-card" />}>
           <SellPanel />
         </Suspense>

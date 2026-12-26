@@ -30,7 +30,11 @@ export class FakeMail {
   cancelRequests: number[] = [];
   cancelAnswers: { to: string; cancelled: boolean }[] = [];
   organizerRequests: { admins: string[]; email: string }[] = [];
-  organizerAnswers: { to: string; rejectReason?: string }[] = [];
+  organizerAnswers: {
+    to: string;
+    passwordLink?: string;
+    rejectReason?: string;
+  }[] = [];
 
   async sendWelcome(): Promise<void> {}
 
@@ -76,6 +80,7 @@ export class FakeMail {
 
   sendOrganizerAnswer(mail: {
     to: string;
+    passwordLink?: string;
     rejectReason?: string;
   }): Promise<void> {
     this.organizerAnswers.push(mail);
