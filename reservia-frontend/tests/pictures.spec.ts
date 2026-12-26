@@ -51,6 +51,19 @@ test("only the event in front moves in the slideshow", async ({
   expect(await lookOf(beside)).toBe(second);
 });
 
+test("a device without a graphics card sees icons", async ({ page }) => {
+  const { id } = await makeEvent();
+  await page.goto(`/events/${id}`);
+  const card = page.locator("[data-picture-card]").first();
+  await expect(card.locator("svg").first()).toBeVisible();
+  const hasSoftware3d = await page.evaluate(
+    () => document.createElement("canvas").getContext("webgl2") !== null,
+  );
+  expect(hasSoftware3d).toBe(true);
+  await page.waitForTimeout(4000);
+  await expect(card.locator("canvas").first()).toHaveCSS("opacity", "0");
+});
+
 test("the pages work without 3D", async ({ page, openAs }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;

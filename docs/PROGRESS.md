@@ -54,7 +54,8 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 22 | Walid | Privacy page | ✅ done, [#84](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/84) |
 | 23 | Walid | Profile page in 3D | ✅ done, [#84](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/84) |
 | 24 | Pronoy | 3D on every page, slideshow, new end of the landing page, check of the whole project | ✅ done, [#86](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/86) |
-| 25 | Walid | Online payment with SSLCommerz, tickets without waiting | 🔄 on `walid`, the real sandbox is not tried yet |
+| 25 | Walid | Online payment with SSLCommerz, tickets without waiting | ✅ done, [#87](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/87) |
+| 26 | Walid | Browser tests on GitHub pass again, real contact address | 🔄 on `walid` |
 
 ## Daily log
 
@@ -108,6 +109,9 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
   sent, see ADR 0016.
 - Online payment with SSLCommerz is written and tested with a stand-in. The real sandbox
   needs the store ID from Walid.
+- #87 merged into `dev`: online payment. Walid tried it with the real sandbox.
+- The browser tests on GitHub were red since #86. The computers there have no graphics
+  card and drew every 3D picture with the processor. The website now notices that.
 
 ### 2026-12-25
 

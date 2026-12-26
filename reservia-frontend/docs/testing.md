@@ -62,7 +62,7 @@ nothing in it.
 | `explore.spec.ts` | Filters in the link, event page, 404, light and dark |
 | `landing.spec.ts` | The walk through the 3D hall, coming back to it, a late arrival, the seats at the end, and what shows without 3D or with less motion |
 | `home.spec.ts` | The slideshow: arrows, pause, dragging, opening an event, less motion |
-| `pictures.spec.ts` | The 3D pictures of the public pages, only the front event moves, and the pages without 3D |
+| `pictures.spec.ts` | The 3D pictures of the public pages, only the front event moves, the pages without 3D, and icons without a graphics card |
 | `profile.spec.ts` | The 3D pass of every role, a new name on it, the lock that opens, and the page with less motion and without 3D |
 | `booking.spec.ts` | From the seat to the gate, held seats, giving a seat back, payment twice, no connection while paying, rejected, cancelled, many tickets |
 | `pay-online.spec.ts` | Tickets right after an online payment, failed, stopped, a slow bank, a made-up address |
@@ -75,8 +75,10 @@ nothing in it.
 | `phone.spec.ts` | Menu, picking with a finger, no sideways scrolling, dialogs and the assistant fit |
 
 A server without a graphics card draws the 3D scenes and pictures
-slowly in software. The tests allow that, a visitor with such a device sees a picture or
-an icon. How smooth they are has to be tried by hand, on a phone too.
+slowly in software. A visitor with such a device sees a picture or an icon. Only the
+tests that call `allowSoftware3d` draw in 3D, that keeps the other tests fast. Their
+files are in the project `3d` of `playwright.config.ts`, which runs one test at a time. How
+smooth the 3D is has to be tried by hand, on a phone too.
 
 The camera in `gate.spec.ts` is a drawn picture of a real ticket. How well a phone
 reads a code in poor light or from a scratched screen has to be tried by hand. Phones

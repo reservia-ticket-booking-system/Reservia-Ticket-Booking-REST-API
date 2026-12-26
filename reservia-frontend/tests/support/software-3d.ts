@@ -21,5 +21,14 @@ export async function allowSoftware3d(page: Page) {
         failIfMajorPerformanceCaveat: false,
       });
     } as typeof open;
+
+    const nameOfCard = 0x9246;
+    const ask = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (
+      this: WebGL2RenderingContext,
+      name: number,
+    ) {
+      return name === nameOfCard ? "Test card" : ask.call(this, name);
+    };
   });
 }
