@@ -10,7 +10,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3001"),
   title: { default: "Reservia", template: "%s | Reservia" },
-  description: "Pick a seat, pay with bKash and carry the ticket on your phone.",
+  description:
+    "Pick a seat, pay online or with bKash and carry the ticket on your phone.",
   applicationName: "Reservia",
   appleWebApp: { title: "Reservia" },
   openGraph: { siteName: "Reservia", type: "website", locale: "en_US" },
