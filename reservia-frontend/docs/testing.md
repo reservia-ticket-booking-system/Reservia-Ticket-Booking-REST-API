@@ -59,6 +59,7 @@ nothing in it.
 | `account.spec.ts` | Register, code, login, very fast login, wrong passwords, new password, log out |
 | `google.spec.ts` | New customer with Google, same account later, refused logins, Google not reachable or not set up |
 | `explore.spec.ts` | Filters in the link, event page, 404, light and dark |
+| `landing.spec.ts` | The walk through the 3D hall, coming back to it, a late arrival, and the picture in its place without 3D or with less motion |
 | `booking.spec.ts` | From the seat to the gate, held seats, giving a seat back, payment twice, rejected, cancelled, many tickets |
 | `gate.spec.ts` | Reading a ticket with the camera, no camera, no `https` |
 | `chat.spec.ts` | Asking as a visitor and as a customer, links in an answer, busy, the daily limit |
@@ -67,6 +68,10 @@ nothing in it.
 | `admin.spec.ts` | Accounts, IP blocks, editing an event, locations, blocking a row, audit log, charts |
 | `safety.spec.ts` | Closed pages, made-up login, hidden tokens, foreign forms, headers |
 | `phone.spec.ts` | Menu, picking with a finger, no sideways scrolling, dialogs and the assistant fit |
+
+A server without a graphics card draws the 3D hall slowly in software. The test
+allows that, a visitor with such a device sees the picture. How smooth the hall is has
+to be tried by hand, on a phone too.
 
 The camera in `gate.spec.ts` is a drawn picture of a real ticket. How well a phone
 reads a code in poor light or from a scratched screen has to be tried by hand. Phones

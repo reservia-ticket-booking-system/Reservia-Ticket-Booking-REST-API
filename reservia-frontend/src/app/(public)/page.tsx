@@ -2,6 +2,7 @@ import { Search } from "lucide-react";
 import Link from "next/link";
 import { EventShelf } from "@/components/events/event-shelf";
 import { TypeLinks } from "@/components/events/type-links";
+import { HallStory } from "@/components/landing/hall/hall-story";
 import { HeroTicket } from "@/components/landing/hero-ticket";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import styles from "@/components/landing/landing.module.css";
@@ -81,6 +82,8 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+
+      <HallStory />
 
       <section aria-label="Event types" className="page-width">
         <TypeLinks />
