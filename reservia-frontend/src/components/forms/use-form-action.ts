@@ -2,11 +2,19 @@
 
 import { useActionState, useEffect, useLayoutEffect, useRef } from "react";
 import type { FormState } from "@/lib/form-state";
+import { keptForm } from "./kept-form";
+import { useIsReady } from "./use-is-ready";
 
 type FormAction = (state: FormState, form: FormData) => Promise<FormState>;
 
 export function useFormAction(action: FormAction) {
-  const [state, formAction, isPending] = useActionState(action, {});
+  const isReady = useIsReady();
+  const keepForm: FormAction = (last, form) =>
+    action(last, form).catch((error) => keptForm(error, form));
+  const [state, formAction, isPending] = useActionState(
+    isReady ? keepForm : action,
+    {},
+  );
   const formRef = useRef<HTMLFormElement>(null);
 
   useLayoutEffect(() => {

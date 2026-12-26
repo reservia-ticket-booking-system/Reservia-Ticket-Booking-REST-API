@@ -1,7 +1,7 @@
 "use client";
 
 import { Circle, CircleCheck } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { PasswordField } from "@/components/ui/password-field";
 import { passwordRules } from "@/lib/validation";
 
@@ -13,6 +13,8 @@ type NewPasswordFieldProps = {
 
 export function NewPasswordField(props: NewPasswordFieldProps) {
   const [password, setPassword] = useState("");
+
+  useLayoutEffect(() => () => setPassword(""), []);
 
   return (
     <div className="flex flex-col gap-3">

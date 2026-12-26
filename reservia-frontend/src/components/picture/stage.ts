@@ -3,6 +3,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   DirectionalLight,
   Group,
+  InstancedMesh,
+  MathUtils,
   Material,
   Mesh,
   NeutralToneMapping,
@@ -13,20 +15,34 @@ import {
   WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { makeDevices } from "./devices";
-import { makeKeys } from "./keys";
-import { readLook, type Look, type Model, type Person } from "./kit";
-import { makeLock } from "./lock";
-import { makePass } from "./pass";
+import { readLook, type Facts, type Look, type Model } from "./kit";
 
 gsap.registerPlugin(ScrollTrigger);
 
+type Maker = (look: Look, facts: Facts) => Model;
+
 const models = {
-  pass: makePass,
-  details: makeKeys,
-  lock: makeLock,
-  devices: makeDevices,
-} satisfies Record<string, (look: Look, person: Person) => Model>;
+  pass: () => import("./models/pass").then((file) => file.makePass),
+  details: () => import("./models/details").then((file) => file.makeKeys),
+  lock: () => import("./models/lock").then((file) => file.makeLock),
+  devices: () => import("./models/devices").then((file) => file.makeDevices),
+  concert: () => import("./models/concert").then((file) => file.makeConcert),
+  movie: () => import("./models/movie").then((file) => file.makeMovie),
+  bus: () => import("./models/bus").then((file) => file.makeBus),
+  seminar: () => import("./models/seminar").then((file) => file.makeSeminar),
+  other: () => import("./models/other").then((file) => file.makeOther),
+  trip: () => import("./models/trip").then((file) => file.makeTrip),
+  seats: () => import("./models/seats").then((file) => file.makeSeats),
+  seatWall: () => import("./models/seats").then((file) => file.makeSeatWall),
+  question: () => import("./models/question").then((file) => file.makeQuestion),
+  letter: () => import("./models/letter").then((file) => file.makeLetter),
+  papers: () => import("./models/papers").then((file) => file.makePapers),
+  coins: () => import("./models/coins").then((file) => file.makeCoins),
+  hourglass: () =>
+    import("./models/hourglass").then((file) => file.makeHourglass),
+  compass: () => import("./models/compass").then((file) => file.makeCompass),
+  place: () => import("./models/place").then((file) => file.makePlace),
+} satisfies Record<string, () => Promise<Maker>>;
 
 export type PictureName = keyof typeof models;
 
@@ -34,7 +50,9 @@ type View = {
   canvas: HTMLCanvasElement;
   scene: Scene;
   model: Model;
+  slide: Element | null;
   isSeen: boolean;
+  idle: gsap.core.Timeline | null;
   needsDrawing: boolean;
   onDrawn: () => void;
 };
@@ -76,6 +94,10 @@ function closeStudio() {
   studio.renderer.dispose();
   studio.renderer.forceContextLoss();
   studio = null;
+}
+
+function mayPlay({ isSeen, slide }: View) {
+  return isSeen && !slide?.hasAttribute("inert");
 }
 
 function drawAll() {
@@ -126,6 +148,7 @@ function draw(view: View) {
 function throwAway(scene: Scene) {
   scene.traverse((object) => {
     if (!(object instanceof Mesh)) return;
+    if (object instanceof InstancedMesh) object.dispose();
     object.geometry.dispose();
     const material: unknown = object.material;
     if (!(material instanceof Material)) return;
@@ -163,14 +186,25 @@ function addMotion(view: View, follower: Group) {
   };
   const media = gsap.matchMedia();
 
-  media.add("(prefers-reduced-motion: no-preference)", () => {
-    model.arrive?.(gsap.timeline({ onUpdate: ask }));
+  media.add("(prefers-reduced-motion: no-preference)", (_, contextSafe) => {
+    const rest = () => {
+      if (!model.idle) return;
+      view.idle = gsap.timeline({ paused: !mayPlay(view), onUpdate: ask });
+      model.idle(view.idle);
+    };
+    const onComplete = contextSafe?.(rest) as () => void;
+    if (model.arrive) {
+      model.arrive(gsap.timeline({ onUpdate: ask, onComplete }));
+    }
     const entering = gsap.timeline({
       paused: true,
       defaults: { ease: "power2.out" },
       onUpdate: ask,
     });
-    model.enter?.(entering);
+    if (model.enter) {
+      model.enter(entering);
+      entering.eventCallback("onComplete", onComplete);
+    }
     const arrival = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
@@ -188,10 +222,10 @@ function addMotion(view: View, follower: Group) {
       }),
     );
 
-    const card = canvas.closest("[data-profile-card]");
-    const area = card?.querySelector("[data-wakes-picture]") ?? canvas;
+    const card = canvas.closest("[data-picture-card]");
+    const area = card?.querySelector("[data-wakes-picture]") ?? card ?? canvas;
     const waking = gsap.timeline({ paused: true, onUpdate: ask });
-    model.wake(waking);
+    model.wake?.(waking);
     const wake = () => void waking.play();
     const sleep = () => {
       if (area.matches(":hover, :focus-within")) return;
@@ -207,6 +241,7 @@ function addMotion(view: View, follower: Group) {
 
     return () => {
       arrival.disconnect();
+      view.idle = null;
       area.removeEventListener("pointerenter", wake);
       area.removeEventListener("focusin", wake);
       area.removeEventListener("pointerleave", sleep);
@@ -222,7 +257,7 @@ function addMotion(view: View, follower: Group) {
       const turnX = gsap.quickTo(follower.rotation, "x", settings);
       const turnY = gsap.quickTo(follower.rotation, "y", settings);
       const follow = ({ clientX, clientY }: PointerEvent) => {
-        if (!view.isSeen) return;
+        if (!mayPlay(view)) return;
         const box = canvas.getBoundingClientRect();
         const x = (clientX - box.left - box.width / 2) / window.innerWidth;
         const y = (clientY - box.top - box.height / 2) / window.innerHeight;
@@ -240,22 +275,27 @@ function addMotion(view: View, follower: Group) {
 export async function openView(
   canvas: HTMLCanvasElement,
   picture: PictureName,
-  person: Person,
+  facts: Facts,
   onDrawn: () => void,
 ) {
   const { font } = readLook(canvas);
-  await document.fonts
-    .load(`800 40px ${font}`, `${person.name} Reservia`)
-    .catch(() => null);
+  const [make] = await Promise.all([
+    models[picture]() as Promise<Maker>,
+    document.fonts
+      .load(`800 40px ${font}`, `${facts.name} Reservia ৳`)
+      .catch(() => null),
+  ]);
 
   const { light } = openStudio();
   let follower = new Group();
-  let model = models[picture](readLook(canvas), person);
+  let model = make(readLook(canvas), facts);
   const view: View = {
     canvas,
     model,
     scene: makeScene(model, follower, light),
+    slide: canvas.closest("[data-slide]"),
     isSeen: false,
+    idle: null,
     needsDrawing: true,
     onDrawn,
   };
@@ -266,7 +306,7 @@ export async function openView(
     stopMotion();
     throwAway(view.scene);
     follower = new Group();
-    model = models[picture](readLook(canvas), person);
+    model = make(readLook(canvas), facts);
     view.model = model;
     view.scene = makeScene(model, follower, light);
     fit();
@@ -282,24 +322,36 @@ export async function openView(
       canvas.width = width;
       canvas.height = height;
     }
-    view.model.camera.aspect = width / height;
-    view.model.camera.updateProjectionMatrix();
+    const { camera, roomNeeded = 0 } = view.model;
+    camera.userData.fov ??= camera.fov;
+    camera.aspect = width / height;
+    const tightness = Math.max(roomNeeded / camera.aspect, 1);
+    const half = MathUtils.degToRad(camera.userData.fov / 2);
+    camera.fov = MathUtils.radToDeg(
+      Math.atan(Math.tan(half) * tightness) * 2,
+    );
+    camera.updateProjectionMatrix();
     view.needsDrawing = true;
     if (view.isSeen) draw(view);
   }
 
   const resizer = new ResizeObserver(fit);
   resizer.observe(canvas);
+  const rest = () => view.idle?.paused(!mayPlay(view));
   const watcher = new IntersectionObserver(([entry]) => {
     view.isSeen = entry.isIntersecting;
+    rest();
   });
   watcher.observe(canvas);
+  const turns = new MutationObserver(rest);
+  if (view.slide) turns.observe(view.slide, { attributeFilter: ["inert"] });
   const theme = new MutationObserver(build);
   theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
 
   return () => {
     resizer.disconnect();
     watcher.disconnect();
+    turns.disconnect();
     theme.disconnect();
     stopMotion();
     throwAway(view.scene);

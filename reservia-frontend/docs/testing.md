@@ -56,21 +56,23 @@ nothing in it.
 
 | File | What |
 | --- | --- |
-| `account.spec.ts` | Register, code, login, very fast login, wrong passwords, new password, log out |
+| `account.spec.ts` | Register, code, login, very fast login, wrong passwords, new password, a typed password that must go, log out |
 | `google.spec.ts` | New customer with Google, same account later, refused logins, Google not reachable or not set up |
 | `explore.spec.ts` | Filters in the link, event page, 404, light and dark |
-| `landing.spec.ts` | The walk through the 3D hall, coming back to it, a late arrival, and the picture in its place without 3D or with less motion |
+| `landing.spec.ts` | The walk through the 3D hall, coming back to it, a late arrival, the seats at the end, and what shows without 3D or with less motion |
+| `home.spec.ts` | The slideshow: arrows, pause, dragging, opening an event, less motion |
+| `pictures.spec.ts` | The 3D pictures of the public pages, only the front event moves, and the pages without 3D |
 | `profile.spec.ts` | The 3D pass of every role, a new name on it, the lock that opens, and the page with less motion and without 3D |
-| `booking.spec.ts` | From the seat to the gate, held seats, giving a seat back, payment twice, rejected, cancelled, many tickets |
-| `gate.spec.ts` | Reading a ticket with the camera, no camera, no `https` |
+| `booking.spec.ts` | From the seat to the gate, held seats, giving a seat back, payment twice, no connection while paying, rejected, cancelled, many tickets |
+| `gate.spec.ts` | Reading a ticket with the camera, no camera, no `https`, no cancelled events |
 | `chat.spec.ts` | Asking as a visitor and as a customer, links in an answer, busy, the daily limit |
-| `organizer.spec.ts` | New event, blocked seats, a whole hall at once, sale on and off, locations |
+| `organizer.spec.ts` | New event, another place, blocked seats, a whole hall at once, deleting a seat, sale on and off, locations |
 | `event-status.spec.ts` | Moving an event, cancelling it, asking an admin, refunds, tickets |
 | `admin.spec.ts` | Accounts, IP blocks, editing an event, locations, blocking a row, audit log, charts |
 | `safety.spec.ts` | Closed pages, made-up login, hidden tokens, foreign forms, headers |
 | `phone.spec.ts` | Menu, picking with a finger, no sideways scrolling, dialogs and the assistant fit |
 
-A server without a graphics card draws the 3D hall and the 3D profile page
+A server without a graphics card draws the 3D scenes and pictures
 slowly in software. The tests allow that, a visitor with such a device sees a picture or
 an icon. How smooth they are has to be tried by hand, on a phone too.
 

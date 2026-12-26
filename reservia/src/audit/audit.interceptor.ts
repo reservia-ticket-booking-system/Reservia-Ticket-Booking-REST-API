@@ -42,8 +42,9 @@ export class AuditInterceptor implements NestInterceptor {
       context.getHandler(),
       context.getClass(),
     ]);
-    const firstSegment =
-      request.originalUrl.split('?')[0].split('/').filter(Boolean)[0] ?? '';
+    const firstSegment = (
+      request.originalUrl.split('?')[0].split('/').filter(Boolean)[0] ?? ''
+    ).toLowerCase();
 
     if (!action || skip || SKIPPED_PATHS.includes(firstSegment)) {
       return next.handle();

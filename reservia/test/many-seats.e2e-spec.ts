@@ -70,6 +70,19 @@ describe('Changing many seats at once', () => {
     expect((await map()).summary.blocked).toBe(5);
   });
 
+  it('counts a seat once when it is deleted twice in the same moment', async () => {
+    const path = `/seats/${event.seats[0]}`;
+    const answers = await Promise.all([
+      api.call('delete', path, organizer),
+      api.call('delete', path, admin),
+    ]);
+    expect(answers.map(({ status }) => status).sort((a, b) => a - b)).toEqual([
+      200, 404,
+    ]);
+    const { body } = await api.call('get', `/resources/${event.id}`);
+    expect(body.data.capacity).toBe(29);
+  });
+
   it('never blocks a seat that is held in the same moment', async () => {
     const [seat] = event.seats;
     const [held, blocked] = await Promise.all([

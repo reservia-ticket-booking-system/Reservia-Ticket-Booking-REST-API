@@ -1,10 +1,11 @@
-import { Search } from "lucide-react";
+import { Search, Ticket } from "lucide-react";
 import type { Metadata } from "next";
 import Form from "next/form";
 import { Suspense } from "react";
 import { WaitingPayment } from "@/components/booking/waiting-payment";
 import { EventShelf } from "@/components/events/event-shelf";
 import { TypeLinks } from "@/components/events/type-links";
+import { Picture } from "@/components/picture/picture";
 import { SafeArea } from "@/components/states/safe-area";
 import { NextEvent } from "@/components/tickets/next-event";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ async function Welcome() {
       <p className="font-mono text-xs font-semibold tracking-[0.15em] text-brand-ink uppercase">
         {hello}
       </p>
-      <h1 className="font-display text-headline font-bold tracking-tight break-words">
+      <h1 className="font-display text-headline font-bold tracking-tight break-words lg:max-xl:text-5xl">
         Hi{user && ` ${user.name.split(" ")[0]}`}, <br />
         where to {hello === "Good evening" ? "tonight" : "today"}?
       </h1>
@@ -36,9 +37,16 @@ async function Welcome() {
 export default function CustomerHome() {
   return (
     <div className="flex flex-col gap-10">
-      <Suspense fallback={<Skeleton className="h-36 max-w-2xl" />}>
-        <Welcome />
-      </Suspense>
+      <div className="grid items-center gap-x-4 md:grid-cols-[minmax(0,1fr)_15rem] xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <Suspense fallback={<Skeleton className="h-36 max-w-2xl" />}>
+          <Welcome />
+        </Suspense>
+        <Picture
+          name="trip"
+          className="h-52 md:-my-4 md:h-64 xl:h-72"
+          instead={<Ticket size={96} className="text-brand/25" />}
+        />
+      </div>
 
       <Form
         action="/events"
@@ -60,7 +68,7 @@ export default function CustomerHome() {
 
       <SafeArea title="We could not load your bookings">
         <Suspense fallback={<Skeleton className="h-80 rounded-card" />}>
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+          <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
             <div className="min-w-0 flex-1">
               <NextEvent />
             </div>
@@ -71,21 +79,23 @@ export default function CustomerHome() {
 
       <EventShelf
         title="Coming soon"
-        query="limit=3&sort=soonest"
+        query="limit=8&sort=soonest"
         seeAll="/events"
         empty="New events come soon."
+        slides="moving"
       />
 
       <section className="flex flex-col gap-5">
         <h2 className="text-section font-semibold">What do you like?</h2>
-        <TypeLinks />
+        <TypeLinks hasPictures />
       </section>
 
       <EventShelf
         title="Popular now"
-        query="limit=3&sort=popular"
+        query="limit=8&sort=popular"
         seeAll="/events?sort=popular"
         empty="New events come soon."
+        slides="still"
       />
     </div>
   );

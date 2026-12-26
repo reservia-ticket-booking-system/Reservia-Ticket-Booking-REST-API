@@ -31,6 +31,17 @@ test("a new customer types the code from the mail and stays logged in", async ({
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Nadia");
 });
 
+test("a typed password is gone after leaving the page", async ({ page }) => {
+  await page.goto("/register");
+  const password = page.getByRole("textbox", { name: "Password", exact: true });
+  await password.fill("Guest@1234");
+  await page.getByRole("main").getByRole("link", { name: "Log in" }).click();
+  await page.waitForURL("**/login");
+  await page.goBack();
+  await expect(password).toBeVisible();
+  await expect(password).toHaveValue("");
+});
+
 test("a wrong code does not open the account", async ({ page }) => {
   const name = unique("Rafi");
   const email = `${name.replace(" ", ".").toLowerCase()}@reservia.test`;
@@ -127,6 +138,7 @@ test("login never leads to another website", async ({ openAs, customer }) => {
   for (const trap of traps) {
     const page = await openAs(customer, trap);
     await expect(page, trap).toHaveURL("/home");
+    await page.close();
   }
 });
 

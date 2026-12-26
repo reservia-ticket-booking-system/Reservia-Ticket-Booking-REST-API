@@ -59,6 +59,7 @@ const DATABASE_ANSWERS: Record<string, Answer> = {
   },
   '22001': BAD_VALUE,
   '22003': BAD_VALUE,
+  '22007': BAD_VALUE,
   '22008': BAD_VALUE,
   '22021': BAD_VALUE,
   '22P02': BAD_VALUE,

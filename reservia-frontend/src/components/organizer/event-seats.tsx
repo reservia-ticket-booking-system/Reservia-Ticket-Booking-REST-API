@@ -4,10 +4,9 @@ import { notFound } from "next/navigation";
 import { eventTypes } from "@/components/events/event-types";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Notice } from "@/components/ui/notice";
-import { getSoldOfAll } from "@/lib/admin-stats";
 import type { SeatMap } from "@/lib/api/types";
 import type { SearchParams } from "@/lib/event-filters";
-import { getEditableEvent, getSoldTickets } from "@/lib/own-events";
+import { countSoldTickets, getEditableEvent } from "@/lib/own-events";
 import { callAsUser, requireRole } from "@/lib/session";
 import { SeatSetup } from "./seat-setup";
 
@@ -30,7 +29,7 @@ export async function EventSeats({
 
   const [{ data: map }, sold] = await Promise.all([
     callAsUser<SeatMap>(`/resources/${event.id}/seat-map`),
-    role === "admin" ? getSoldOfAll() : getSoldTickets(),
+    countSoldTickets(event, role === "admin"),
   ]);
 
   return (
@@ -61,7 +60,7 @@ export async function EventSeats({
         eventId={event.id}
         name={event.name}
         front={eventTypes[event.type].front}
-        sold={sold.get(event.id) ?? 0}
+        sold={sold}
         seats={map.seats}
       />
     </>

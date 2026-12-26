@@ -10,6 +10,7 @@ export default function PublicNotFound() {
         heading="h1"
         tone="neutral"
         icon={Map}
+        picture="compass"
         title="Event not found"
         text="This event was removed or never existed."
       >

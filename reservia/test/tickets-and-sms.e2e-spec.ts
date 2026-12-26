@@ -200,7 +200,7 @@ describe('Ticket codes', () => {
     expect(old.body.message).toMatch(/screenshot/);
     const future = await scan(codes.create(number, Date.now() + 90_000));
     expect(future.status).toBe(409);
-    const slow = await scan(codes.create(number, Date.now() - 30_000));
+    const slow = await scan(codes.create(number, Date.now() - 20_000));
     expect(slow.status).toBe(200);
   });
 

@@ -56,6 +56,8 @@ export type EventRow = EventBrief & {
   cancelRequestReason?: string | null;
 };
 
+export type OwnEvent = EventRow & { ticketsSold: number };
+
 export type EventDetails = EventRow & { description: string | null };
 
 export type SeatAvailability =

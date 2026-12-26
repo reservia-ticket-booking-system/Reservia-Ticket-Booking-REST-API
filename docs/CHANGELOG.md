@@ -6,6 +6,44 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### 3D on every page and a slideshow for customers
+
+- The home page of a customer shows the coming and the popular events as a 3D slideshow.
+  "Coming soon" moves by itself and has a pause button. Both can be dragged, and the
+  arrows work with the keyboard.
+- Event cards, the event page, the help pages, login, "not found" and empty lists show a 3D
+  object in place of a flat icon. The numbers on the dashboards roll in, and the organizer
+  sees the share of sold seats as a small 3D hall. See ADR 0019.
+- The last section of the landing page is a moving field of 3D seats around one orange
+  seat. The rest of the landing page did not change.
+- The Next.js badge in the corner is gone.
+
+### Fixed after a check of the whole project
+
+Website:
+
+- After saving an event, the form showed the old location, and the next save moved the
+  event back to it. The role of a user in the admin form had the same mistake.
+- A lost connection while sending a form replaced the page and deleted what was typed. Now
+  a message shows and the text stays, also in the payment form.
+- "Scan tickets" could open on a cancelled event.
+- The sold tickets of an event came from the statistics, which can be a minute old and leave
+  out old events. Now they come with the event.
+- A long description with line breaks was refused although the counter said it fits.
+- The seat map could not be reached with the keyboard after deleting a seat.
+- A typed password was still there after leaving the page and coming back.
+- On a small laptop names broke in the middle of a word on the profile page and on the
+  card of the next event.
+
+Backend:
+
+- A Redis server that does not answer made every request wait. Now it waits one second.
+- Two requests that delete the same seat at the same moment lowered the capacity twice.
+- A visitor who was refused by the assistant still used up a question of the day.
+- `city` reads `%`, `_` and `\` as normal letters, and an unreadable date gives 400, not 500.
+- The audit log leaves out every password, token and code, also when the path is written in
+  capital letters.
+
 ### Ticket on the landing page
 
 - The ticket beside "Every seat, a story." is there on every screen. Below 1280 px it was

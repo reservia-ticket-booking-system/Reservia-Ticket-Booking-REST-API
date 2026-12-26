@@ -51,6 +51,7 @@ async function EventResults({ filters }: { filters: EventFilters }) {
       <StateTile
         tone="brand"
         icon={Search}
+        picture="compass"
         title="Nothing found"
         text="Try another name, city or date."
       >
@@ -68,7 +69,7 @@ async function EventResults({ filters }: { filters: EventFilters }) {
           {meta.total} {meta.total === 1 ? "event" : "events"} found
         </h2>
       </div>
-      <EventGrid events={events} />
+      <EventGrid events={events} hasPictures />
       <Pages meta={meta} linkTo={(page) => filterLink(filters, { page })} />
     </>
   );

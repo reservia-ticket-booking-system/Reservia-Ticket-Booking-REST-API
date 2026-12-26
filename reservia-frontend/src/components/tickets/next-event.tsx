@@ -1,6 +1,7 @@
 import { Eye, QrCode, Search } from "lucide-react";
 import Link from "next/link";
 import { eventTypes } from "@/components/events/event-types";
+import { Picture } from "@/components/picture/picture";
 import { StateTile } from "@/components/states/state-tile";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button-styles";
@@ -22,6 +23,7 @@ export async function NextEvent() {
       <StateTile
         tone="brand"
         icon={Search}
+        picture="seats"
         title="No event yet"
         text="Pick your first seat. Your next event shows here."
         className="h-full justify-center"
@@ -40,15 +42,16 @@ export async function NextEvent() {
   return (
     <section
       aria-label="Your next event"
+      data-picture-card
       className={`relative flex h-full flex-col items-start gap-5 overflow-hidden rounded-card p-6 text-white perspective-[900px] md:p-8 ${color}`}
     >
       <div aria-hidden className="absolute inset-0 bg-linear-to-r from-black/45 via-black/40 to-black/10" />
-      <Icon
-        size={150}
-        aria-hidden
-        className="absolute top-4 right-4 rotate-x-15 -rotate-y-25 text-white/30 motion-safe:animate-float"
+      <Picture
+        name={resource.type}
+        className="absolute! -top-2 right-0 h-40 w-44 sm:inset-y-0 sm:h-auto sm:w-2/5"
+        instead={<Icon size={110} className="text-white/30" />}
       />
-      <div className="relative flex w-full flex-col items-start gap-5">
+      <div className="relative flex w-full flex-col items-start gap-5 max-sm:pt-24 sm:max-w-[68%]">
         <Badge tone="success">
           {seats.length} {seats.length === 1 ? "seat" : "seats"} confirmed
         </Badge>

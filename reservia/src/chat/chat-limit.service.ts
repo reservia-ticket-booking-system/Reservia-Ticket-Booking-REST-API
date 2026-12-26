@@ -45,6 +45,7 @@ export class ChatLimit {
       ? Math.ceil(this.mostPerDay / 2)
       : this.mostPerDay;
     if (all > most) {
+      await this.giveBack('all');
       throw new ServiceUnavailableException(
         'The assistant has no questions left for today',
         { errorCode: ErrorCode.ChatUsedUp },
@@ -53,8 +54,18 @@ export class ChatLimit {
     return this.mostPerPerson - own;
   }
 
+  private async giveBack(name: string): Promise<void> {
+    await this.redis.decr(this.keyOf(name)).catch((error: Error) => {
+      this.logger.warn(`Cannot give back: ${error.message}`);
+    });
+  }
+
+  private keyOf(name: string): string {
+    return `chat:${new Date().toISOString().slice(0, 10)}:${name}`;
+  }
+
   private async count(name: string): Promise<number> {
-    const key = `chat:${new Date().toISOString().slice(0, 10)}:${name}`;
+    const key = this.keyOf(name);
     try {
       const count = await this.redis.incr(key);
       if (count === 1) {

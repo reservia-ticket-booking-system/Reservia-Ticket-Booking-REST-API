@@ -147,6 +147,46 @@ test("the hall is a picture where the browser has no 3D", async ({ page }) => {
   await seesPicture(page);
 });
 
+const seaOf = (page: Page) =>
+  page.locator("section").filter({
+    has: page.getByRole("heading", { name: /^Your seat is\s+still free\.$/ }),
+  });
+
+test("the last seats rise in 3D and the button still works", async ({
+  page,
+}) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  await allowSoftware3d(page);
+  await page.goto("/");
+  const sea = seaOf(page);
+  const link = sea.getByRole("link", { name: "Find an event" });
+  await sea.scrollIntoViewIfNeeded();
+  await expect(sea.locator("canvas")).toHaveCSS("opacity", "1");
+  await link.scrollIntoViewIfNeeded();
+  await page.mouse.move(700, 400);
+  await page.mouse.click(700, 400);
+  await expect(page).toHaveURL("/");
+  await link.click();
+  await expect(page).toHaveURL(/\/events$/);
+  await page.goBack();
+  await expect(sea.locator("canvas")).toHaveCSS("opacity", "1");
+  expect(errors).toEqual([]);
+});
+
+test("the last seats stand still for people who want less motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await allowSoftware3d(page);
+  await page.goto("/");
+  const sea = seaOf(page);
+  await sea.scrollIntoViewIfNeeded();
+  await expect(sea.getByRole("heading")).toBeInViewport();
+  await page.waitForTimeout(1000);
+  await expect(sea.locator("canvas")).toHaveCount(0);
+});
+
 test("the ticket stands beside the title on every screen", async ({ page }) => {
   const title = page.getByRole("heading", { level: 1 });
   const ticket = page.getByText("Night Frequencies Live").first();

@@ -25,8 +25,7 @@ import { DataCell, DataRow, DataTable } from "@/components/ui/data-table";
 import { PageTitle } from "@/components/ui/page-title";
 import { Pages } from "@/components/ui/pages";
 import { TextField } from "@/components/ui/text-field";
-import { getSoldOfAll } from "@/lib/admin-stats";
-import type { EventRow, EventType } from "@/lib/api/types";
+import type { EventType, OwnEvent } from "@/lib/api/types";
 import { formatDate, formatTime } from "@/lib/format";
 import {
   firstOf,
@@ -54,7 +53,7 @@ const heads = [
   { name: "Actions", isHidden: true },
 ];
 
-function EventLine({ event, sold }: { event: EventRow; sold?: number }) {
+function EventLine({ event }: { event: OwnEvent }) {
   const { id, name, startsAt, availableSeats } = event;
   const state = saleState({ ...event, free: availableSeats });
   const actions: { label: string; href: string; icon: LucideIcon }[] = [
@@ -87,7 +86,7 @@ function EventLine({ event, sold }: { event: EventRow; sold?: number }) {
         <span className="block text-ink-muted">{formatTime(startsAt)}</span>
       </DataCell>
       <DataCell label="Sold" isNumber>
-        {sold ?? "–"} / {event.capacity}
+        {event.ticketsSold} / {event.capacity}
       </DataCell>
       <DataCell className="grow basis-1/2">
         <Badge tone={state.tone}>{state.name}</Badge>
@@ -130,10 +129,7 @@ async function EventArea({ searchParams }: AllEventsPageProps) {
   if (search) query.set("search", search);
   if (type) query.set("type", type);
   if (view === "past") query.set("sort", "newest");
-  const [{ events, meta }, sold] = await Promise.all([
-    getAllEvents(query.toString()),
-    getSoldOfAll(),
-  ]);
+  const { events, meta } = await getAllEvents(query.toString());
   if (page > 1 && events.length === 0) {
     redirect(
       linkWith(path, { view: shownView, type, search, page: meta.totalPages }),
@@ -185,11 +181,7 @@ async function EventArea({ searchParams }: AllEventsPageProps) {
         <>
           <DataTable label="All events" heads={heads}>
             {events.map((event) => (
-              <EventLine
-                key={event.id}
-                event={event}
-                sold={sold.get(event.id)}
-              />
+              <EventLine key={event.id} event={event} />
             ))}
           </DataTable>
           <Pages

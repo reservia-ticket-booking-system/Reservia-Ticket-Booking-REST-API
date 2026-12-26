@@ -2,8 +2,8 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { toneText, type Tone } from "@/components/ui/tone";
-import { Picture } from "./picture";
-import type { PictureName } from "./stage/stage";
+import { Picture } from "@/components/picture/picture";
+import type { PictureName } from "@/components/picture/stage";
 
 type ProfileCardProps = {
   number: number;
@@ -26,7 +26,7 @@ export function ProfileCard({
 }: ProfileCardProps) {
   return (
     <section
-      data-profile-card
+      data-picture-card
       className={`rise-3d flex flex-col gap-5 rounded-card bg-surface p-5 shadow-card md:p-6 ${isWide ? "lg:col-span-2" : ""}`}
     >
       <div className="flex items-center justify-between">

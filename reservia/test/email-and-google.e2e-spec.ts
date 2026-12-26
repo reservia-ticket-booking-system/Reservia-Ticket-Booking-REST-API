@@ -93,7 +93,7 @@ describe('Email verification and Google login', () => {
     await register(email);
     expect((await register(email, 'Other@12345')).status).toBe(409);
     await api.db.query(
-      `UPDATE email_verifications SET expires_at = now()
+      `UPDATE email_verifications SET expires_at = now() - interval '1 minute'
        WHERE user_id = (SELECT id FROM users WHERE email = $1)`,
       [email],
     );

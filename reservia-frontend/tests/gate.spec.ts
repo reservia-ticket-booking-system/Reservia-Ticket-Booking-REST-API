@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { makeEvent } from "./support/api";
+import { callBackend, getToken, makeEvent } from "./support/api";
 import { pickSeats } from "./support/pages";
 import { expect, test } from "./support/test";
 import { organizer } from "./setup/settings.mjs";
@@ -61,6 +61,23 @@ test("the camera reads a ticket in a browser that cannot do it alone", async ({
   await expect(
     gate.getByRole("dialog", { name: "Already used" }),
   ).toBeVisible();
+});
+
+test("a cancelled event is not offered at the gate", async ({ openAs }) => {
+  const soon = Date.now() + 600_000;
+  const event = await makeEvent({
+    startsAt: new Date(soon).toISOString(),
+    endsAt: new Date(soon + 3_600_000).toISOString(),
+  });
+  await callBackend(`/resources/${event.id}/cancel`, {
+    method: "PATCH",
+    token: await getToken(organizer),
+    body: { reason: "The hall is closed." },
+  });
+  const gate = await openAs(organizer, "/organizer/scan");
+  const events = gate.getByRole("main").getByRole("combobox").first();
+  await expect(events).toBeVisible();
+  await expect(events.getByRole("option", { name: event.name })).toHaveCount(0);
 });
 
 test("the gate says why the camera stays closed without https", async ({

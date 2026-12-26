@@ -6,11 +6,13 @@ import { DayLinks } from "@/components/charts/day-links";
 import { SalesCharts } from "@/components/charts/sales-charts";
 import { Trend } from "@/components/charts/trend";
 import { TypeMark } from "@/components/events/type-mark";
+import { Picture } from "@/components/picture/picture";
 import { DashboardSkeleton } from "@/components/states/dashboard-skeleton";
 import { SafeArea } from "@/components/states/safe-area";
 import { StateTile } from "@/components/states/state-tile";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button-styles";
+import { Card } from "@/components/ui/card";
 import { DataCell, DataRow, DataTable } from "@/components/ui/data-table";
 import { PageTitle } from "@/components/ui/page-title";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,6 +27,8 @@ import { getCurrentUser, requireRole } from "@/lib/session";
 type DashboardProps = PageProps<"/organizer">;
 
 export const metadata: Metadata = { title: "Dashboard" };
+
+const tileGrid = "grid-cols-2 lg:grid-cols-4 xl:grid-cols-2";
 
 const heads = [
   { name: "Event" },
@@ -73,6 +77,26 @@ function ComingEvent({ sales, event }: { sales: EventSales; event?: EventRow }) 
   );
 }
 
+function FilledSeats({ percent }: { percent: number }) {
+  return (
+    <Card
+      data-picture-card
+      className="flex items-center gap-4 overflow-hidden xl:flex-col xl:items-stretch xl:gap-0"
+    >
+      <Picture
+        name="seats"
+        facts={{ share: Math.max(percent, 0.1) / 100 }}
+        instead={<Armchair size={64} className="text-ink-muted" />}
+        className="h-40 min-w-0 flex-1 xl:-mt-2 xl:h-auto xl:min-h-44"
+      />
+      <p className="w-28 shrink-0 text-label text-ink-muted sm:w-48 xl:w-auto">
+        <strong className="text-ink">Orange is sold.</strong> {percent}% of all
+        your seats have a ticket.
+      </p>
+    </Card>
+  );
+}
+
 async function Numbers({ searchParams }: DashboardProps) {
   const days = readDays((await searchParams).days);
   await requireRole("organizer");
@@ -85,39 +109,42 @@ async function Numbers({ searchParams }: DashboardProps) {
   return (
     <>
       <DayLinks path="/organizer" days={days} />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
-        <StatTile
-          tone="neutral"
-          icon={Banknote}
-          label={`Money in, ${days} days`}
-          value={formatMoney(totals.revenue)}
-          note={
-            <Trend now={totals.revenue} before={previousTotals.revenue} />
-          }
-        />
-        <StatTile
-          tone="success"
-          icon={Ticket}
-          label="Tickets sold"
-          value={totals.tickets}
-          note={
-            <Trend now={totals.tickets} before={previousTotals.tickets} />
-          }
-        />
-        <StatTile
-          tone="brand"
-          icon={LayoutGrid}
-          label="Events on sale"
-          value={stats.liveEvents}
-          note="now"
-        />
-        <StatTile
-          tone="warning"
-          icon={Armchair}
-          label="Seats filled"
-          value={`${stats.fillRatePercent}%`}
-          note="all events"
-        />
+      <div className="grid gap-4 lg:gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className={`grid gap-4 lg:gap-6 ${tileGrid}`}>
+          <StatTile
+            tone="neutral"
+            icon={Banknote}
+            label={`Money in, ${days} days`}
+            value={formatMoney(totals.revenue)}
+            note={
+              <Trend now={totals.revenue} before={previousTotals.revenue} />
+            }
+          />
+          <StatTile
+            tone="success"
+            icon={Ticket}
+            label="Tickets sold"
+            value={totals.tickets}
+            note={
+              <Trend now={totals.tickets} before={previousTotals.tickets} />
+            }
+          />
+          <StatTile
+            tone="brand"
+            icon={LayoutGrid}
+            label="Events on sale"
+            value={stats.liveEvents}
+            note="now"
+          />
+          <StatTile
+            tone="warning"
+            icon={Armchair}
+            label="Seats filled"
+            value={`${stats.fillRatePercent}%`}
+            note="all events"
+          />
+        </div>
+        <FilledSeats percent={stats.fillRatePercent} />
       </div>
       <SalesCharts stats={stats} />
       <section className="flex flex-col gap-4">
@@ -136,6 +163,7 @@ async function Numbers({ searchParams }: DashboardProps) {
           <StateTile
             tone="brand"
             icon={LayoutGrid}
+            picture="seats"
             title="No coming events"
             text="Save a location, then make your first event there."
           >

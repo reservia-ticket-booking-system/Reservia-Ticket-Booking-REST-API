@@ -201,6 +201,31 @@ test("a payment is never sent twice", async ({ openAs, customer }) => {
   ).toHaveCount(1);
 });
 
+test("a lost connection keeps what was typed for the payment", async ({
+  openAs,
+  customer,
+}) => {
+  const event = await makeEvent();
+  const page = await openAs(customer, `/events/${event.id}/seats`);
+  await pickSeats(page, "A5");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.waitForURL("**/pay");
+  const transactionId = newTransactionId();
+  await fillPayment(page, transactionId);
+
+  await page.context().setOffline(true);
+  await page.getByRole("button", { name: "I have paid" }).click();
+  await expect(page.getByText("We cannot reach the server")).toBeVisible();
+  const field = page.getByRole("textbox", { name: "Transaction ID" });
+  await expect(field).toHaveValue(transactionId);
+
+  await page.context().setOffline(false);
+  await page.getByRole("button", { name: "I have paid" }).click();
+  await expect(
+    page.getByRole("heading", { name: "We are checking" }),
+  ).toBeVisible();
+});
+
 test("a used transaction ID is refused", async ({ openAs, customer }) => {
   const event = await makeEvent();
   const path = `/events/${event.id}/seats`;

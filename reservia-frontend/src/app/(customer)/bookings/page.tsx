@@ -132,6 +132,7 @@ async function BookingList({ searchParams }: BookingsPageProps) {
         <StateTile
           tone="brand"
           icon={Ticket}
+          picture="other"
           title={status ? "Nothing here" : "No bookings yet"}
           text={
             status

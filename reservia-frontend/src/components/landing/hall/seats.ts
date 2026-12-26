@@ -11,8 +11,8 @@ import {
   Vector2,
   Vector3,
 } from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { closedSeat, seatShapes } from "@/components/picture/seat-shape";
 import type { ReadColour } from "./create-hall";
 import type { Spot } from "./crowd";
 
@@ -24,7 +24,6 @@ const hallAngle = 0.95;
 const aisleAngle = 0.34;
 const yourRow = 4;
 const yourPlace = 2;
-const closed = 1.3;
 const waveLength = 1.4;
 
 type Place = { row: number; angle: number; isFree: boolean };
@@ -65,23 +64,6 @@ function listPlaces(rows: number) {
     }
   }
   return places;
-}
-
-function seatShapes() {
-  const back = new RoundedBoxGeometry(0.62, 0.78, 0.14, 1, 0.05)
-    .rotateX(0.16)
-    .translate(0, 0.82, 0.27);
-  const arms = [-0.35, 0.35].map((x) =>
-    new RoundedBoxGeometry(0.08, 0.56, 0.5, 1, 0.03).translate(x, 0.32, 0.05),
-  );
-  const frame = mergeGeometries([back, ...arms]);
-  [back, ...arms].forEach((part) => part.dispose());
-  const cushion = new RoundedBoxGeometry(0.58, 0.16, 0.52, 1, 0.05).translate(
-    0,
-    0,
-    -0.26,
-  );
-  return { frame, cushion };
 }
 
 function floorShape(rows: number) {
@@ -155,7 +137,7 @@ export function createSeats(rows: number, colour: ReadColour) {
       frames.setColorAt(index, mixed);
       cushions.setColorAt(index, mixed);
       placeAt(seat, place);
-      pad.rotation.x = place.isFree ? closed * (1 - own) : closed;
+      pad.rotation.x = place.isFree ? closedSeat * (1 - own) : closedSeat;
       seat.updateMatrixWorld(true);
       cushions.setMatrixAt(index, pad.matrixWorld);
     });
@@ -202,7 +184,7 @@ export function createSeats(rows: number, colour: ReadColour) {
   function pick(amount: number, seated: number) {
     body.position.y = Math.sin(Math.PI * amount) * 1.5;
     body.rotation.y = amount * Math.PI * 2;
-    yourPad.rotation.x = closed * (1 - amount);
+    yourPad.rotation.x = closedSeat * (1 - amount);
     yourCloth.color.lerpColors(dark, colour("brand"), Math.min(amount * 3, 1));
     yourCloth.emissiveIntensity = amount * 0.35 * (1 - seated);
     lamp.intensity = amount * 14 * (1 - seated * 0.8);

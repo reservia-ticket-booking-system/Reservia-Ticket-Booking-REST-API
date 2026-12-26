@@ -40,6 +40,7 @@ const safetyHeaders = [
 const nextConfig: NextConfig = {
   output: process.env.STANDALONE === "true" ? "standalone" : undefined,
   poweredByHeader: false,
+  devIndicators: false,
   headers: async () => [{ source: "/:path*", headers: safetyHeaders }],
   rewrites: async () => [
     { source: "/uploads/:path*", destination: `${apiUrl}/uploads/:path*` },

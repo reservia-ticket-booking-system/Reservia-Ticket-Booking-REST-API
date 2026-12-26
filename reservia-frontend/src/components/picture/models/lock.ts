@@ -6,7 +6,7 @@ import {
   TubeGeometry,
   Vector3,
 } from "three";
-import { block, paint, shade, solid, type Look, type Model } from "./kit";
+import { block, paint, shade, solid, type Look, type Model } from "../kit";
 
 const half = 0.52;
 

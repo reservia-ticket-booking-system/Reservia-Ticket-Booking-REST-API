@@ -25,6 +25,7 @@ import { REDIS_CLIENT } from './redis.constants.js';
           keyPrefix: config.get<string>('REDIS_KEY_PREFIX') ?? 'reservia:',
           enableOfflineQueue: false,
           maxRetriesPerRequest: 1,
+          commandTimeout: 1000,
           lazyConnect: false,
         });
         let wasDown = false;

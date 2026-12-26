@@ -168,6 +168,7 @@ describe('Chat assistant', () => {
     const visitor = await ask('Hi');
     expect(visitor.status).toBe(503);
     expect(visitor.body.code).toBe('CHAT_USED_UP');
+    expect(await redis.get(`${today()}:all`)).toBe('20');
     expect((await ask('Hi', customer)).status).toBe(200);
     await redis.set(`${today()}:all`, 40);
     expect((await ask('Hi', customer)).body.code).toBe('CHAT_USED_UP');

@@ -52,7 +52,7 @@ export function SeatMap({
   const seatSize = `calc(min(3rem, (100cqw - 3rem) / ${lines}) * ${zoom})`;
   const seats = rows.flatMap((row) => row.seats);
   const tabStop =
-    lastSeat ??
+    seats.find(({ id }) => id === lastSeat)?.id ??
     (seats.find((seat) => seat.availability === "Available") ?? seats[0])?.id ??
     null;
 

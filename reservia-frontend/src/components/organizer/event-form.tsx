@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { eventTypes } from "@/components/events/event-types";
 import { FormError } from "@/components/forms/form-error";
+import { keptForm } from "@/components/forms/kept-form";
 import { useFormAction } from "@/components/forms/use-form-action";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -24,6 +25,7 @@ import { TextArea } from "@/components/ui/text-area";
 import { TextField } from "@/components/ui/text-field";
 import { changeEvent, createEvent, removePoster } from "@/lib/actions/events";
 import type { EventDetails, EventType, Place } from "@/lib/api/types";
+import type { Problem } from "@/lib/form-state";
 import { toInputTime } from "@/lib/format";
 import { rules } from "@/lib/rules";
 import { HallPreview } from "./hall-preview";
@@ -49,6 +51,7 @@ export function EventForm({
   const [hall, setHall] = useState({ capacity: "", seatsPerRow: "10" });
   const [poster, setPoster] = useState<File | null>(null);
   const [isRemoving, startRemoving] = useTransition();
+  const [notRemoved, setNotRemoved] = useState<Problem>();
 
   const { state, formAction, formRef, isPending } = useFormAction(
     async (old, form) => {
@@ -93,7 +96,7 @@ export function EventForm({
 
   const answer = (
     <>
-      <FormError error={state.error} />
+      <FormError error={state.error ?? notRemoved} />
       {state.saved && <Notice tone="success" title={state.saved} />}
       {fields && (
         <Notice tone="danger" title="Not saved yet" urgent>
@@ -153,7 +156,7 @@ export function EventForm({
               defaultValue={
                 values?.locationId ?? event?.location.id ?? startLocation
               }
-              key={`location ${values?.locationId}`}
+              key={`location ${values?.locationId ?? event?.location.id}`}
               error={fields?.locationId}
             >
               <option value="">Pick a location</option>
@@ -262,7 +265,9 @@ export function EventForm({
               isRemoving={isRemoving}
               onRemoveSaved={() =>
                 startRemoving(async () => {
-                  if (event) await removePoster(event.id);
+                  if (!event) return;
+                  const { error } = await removePoster(event.id).catch(keptForm);
+                  setNotRemoved(error);
                 })
               }
               error={fields?.poster}

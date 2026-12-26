@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { logIn } from "./support/pages";
+import { expectDrawn as expectPicture, lookOf } from "./support/pictures";
 import { allowSoftware3d, patience, software3d } from "./support/software-3d";
 import { expect as baseExpect, test } from "./support/test";
 import { admin, organizer } from "./setup/settings.mjs";
@@ -11,26 +12,10 @@ const expect = baseExpect.configure({ timeout: patience.expect });
 
 const pictures = (page: Page) => page.locator("main canvas");
 
-const look = (page: Page, index: number) =>
-  pictures(page)
-    .nth(index)
-    .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+const look = (page: Page, index: number) => lookOf(pictures(page).nth(index));
 
-async function expectDrawn(page: Page, index: number) {
-  await pictures(page).nth(index).scrollIntoViewIfNeeded();
-  await expect
-    .poll(() =>
-      pictures(page)
-        .nth(index)
-        .evaluate((canvas: HTMLCanvasElement) => {
-          const pen = canvas.getContext("2d");
-          if (!pen || !canvas.width || !canvas.height) return false;
-          const { data } = pen.getImageData(0, 0, canvas.width, canvas.height);
-          return data.some((value, place) => place % 4 === 3 && value > 200);
-        }),
-    )
-    .toBe(true);
-}
+const expectDrawn = (page: Page, index: number) =>
+  expectPicture(pictures(page).nth(index));
 
 test("customer, organizer and admin see their own pass", async ({
   openAs,

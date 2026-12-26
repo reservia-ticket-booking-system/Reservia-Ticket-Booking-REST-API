@@ -17,7 +17,7 @@ export async function WaitingPayment() {
   return (
     <section
       aria-label="Waiting for your payment"
-      className="flex flex-col items-start gap-4 rounded-card border-2 border-warning bg-surface p-6 lg:w-88"
+      className="flex flex-col items-start gap-4 rounded-card border-2 border-warning bg-surface p-6 xl:w-88"
     >
       <Icon size={40} aria-hidden className="text-warning" />
       <h2 className="text-card font-semibold">Pay for {booking.resource.name}</h2>

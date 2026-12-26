@@ -4,19 +4,19 @@ import { isApiError } from "./api/client";
 import type {
   EventBooking,
   EventDetails,
-  EventRow,
   Location,
   OrganizerStats,
+  OwnEvent,
 } from "./api/types";
 import { callAsUser, getSession } from "./session";
 
 export async function getMyEvents(query: string) {
-  const { data, meta } = await callAsUser<EventRow[]>(`/resources/my?${query}`);
+  const { data, meta } = await callAsUser<OwnEvent[]>(`/resources/my?${query}`);
   return { events: data, meta };
 }
 
 export async function getAllEvents(query: string) {
-  const { data, meta } = await callAsUser<EventRow[]>(`/resources/all?${query}`);
+  const { data, meta } = await callAsUser<OwnEvent[]>(`/resources/all?${query}`);
   return { events: data, meta };
 }
 
@@ -48,17 +48,29 @@ export async function getEventBookings(query: string) {
   return { bookings: data, meta };
 }
 
-export async function getCancelRequest(event: EventDetails, isAdmin: boolean) {
+async function findOwnEvent(
+  event: EventDetails,
+  isAdmin: boolean,
+  filter: Record<string, string> = {},
+) {
   const query = new URLSearchParams({
-    cancelRequested: "true",
+    ...filter,
     search: event.name.slice(0, 100),
     limit: "100",
   });
   const { events } = await (isAdmin ? getAllEvents : getMyEvents)(
     query.toString(),
   );
-  const row = events.find(({ id }) => id === event.id);
+  return events.find(({ id }) => id === event.id);
+}
+
+export async function getCancelRequest(event: EventDetails, isAdmin: boolean) {
+  const row = await findOwnEvent(event, isAdmin, { cancelRequested: "true" });
   return row ? { reason: row.cancelRequestReason ?? "" } : null;
+}
+
+export async function countSoldTickets(event: EventDetails, isAdmin: boolean) {
+  return (await findOwnEvent(event, isAdmin))?.ticketsSold ?? 0;
 }
 
 export async function countCancelRequests() {
@@ -77,9 +89,4 @@ export async function countLiveBookings(eventId: number) {
 export async function getOrganizerStats(days: number) {
   return (await callAsUser<OrganizerStats>(`/stats/organizer?days=${days}`))
     .data;
-}
-
-export async function getSoldTickets() {
-  const { priceVsSales } = await getOrganizerStats(365);
-  return new Map(priceVsSales.map(({ id, ticketsSold }) => [id, ticketsSold]));
 }
