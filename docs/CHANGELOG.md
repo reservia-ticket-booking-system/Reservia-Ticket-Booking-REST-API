@@ -6,6 +6,11 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Ticket on the landing page
+
+- The ticket beside "Every seat, a story." is there on every screen. Below 1280 px it was
+  hidden. Now the title and the ticket get smaller together.
+
 ### Profile page in 3D
 
 - The profile page shows a 3D pass with the name and the role, three keys, a lock and two

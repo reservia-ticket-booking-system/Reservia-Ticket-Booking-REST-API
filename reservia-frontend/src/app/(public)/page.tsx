@@ -50,7 +50,9 @@ export default function LandingPage() {
           <p className="font-mono text-xs font-semibold tracking-[0.15em] text-brand-ink uppercase">
             Concerts · Movies · Buses · Seminars
           </p>
-          <h1 className="font-display text-hero font-extrabold tracking-tight">
+          <h1
+            className={`font-display text-hero font-extrabold tracking-tight ${styles.title}`}
+          >
             <span className={`block ${styles.line}`}>Every seat, </span>
             <span className={`block ${styles.line}`}>a story.</span>
           </h1>

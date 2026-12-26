@@ -146,3 +146,24 @@ test("the hall is a picture where the browser has no 3D", async ({ page }) => {
   });
   await seesPicture(page);
 });
+
+test("the ticket stands beside the title on every screen", async ({ page }) => {
+  const title = page.getByRole("heading", { level: 1 });
+  const ticket = page.getByText("Night Frequencies Live").first();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  for (const width of [360, 768, 1273, 1280]) {
+    await page.setViewportSize({ width, height: 720 });
+    await expect(ticket).toBeInViewport();
+    const end = await title
+      .locator("span")
+      .first()
+      .evaluate((line) => {
+        const words = document.createRange();
+        words.selectNodeContents(line);
+        return words.getBoundingClientRect().right;
+      });
+    const box = await ticket.boundingBox();
+    expect(box?.x, `${width} px`).toBeGreaterThan(end);
+  }
+});
