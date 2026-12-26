@@ -102,6 +102,36 @@ services:
       retries: 4
       start_period: 30s
 
+  backup:
+    <<: *common
+    image: postgres:16
+    init: true
+    stop_signal: SIGTERM
+    entrypoint: ["bash", "/backup.sh"]
+    command: ["daily"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${DATABASE_USERNAME}
+      PGPASSWORD: ${DATABASE_PASSWORD}
+      PGDATABASE: ${DATABASE_NAME}
+      TZ: ${APP_TIMEZONE:-Asia/Dhaka}
+      BACKUP_TIME: ${BACKUP_TIME:-03:00}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+    volumes:
+      - ./backup/backup.sh:/backup.sh:ro
+      - ${BACKUP_FOLDER:-./backups}:/backups
+      - uploads:/uploads:ro
+    networks: [data]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "bash", "/backup.sh", "check"]
+      interval: 1m
+      timeout: 10s
+      retries: 30
+      start_period: 2m
+
   website:
     <<: *common
     image: reservia-website

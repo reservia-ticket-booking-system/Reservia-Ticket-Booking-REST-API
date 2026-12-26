@@ -6,6 +6,13 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Backup
+
+- The new service `backup` saves the database and the posters every day at 03:00 in the
+  folder `backups/`. See ADR 0017.
+- New env variables in the root: `BACKUP_TIME` (03:00), `BACKUP_KEEP` (7),
+  `BACKUP_FOLDER` (`./backups`).
+
 ### Mails that fail are sent again
 
 - Mails wait in the new table `queued_mails` until the mail server takes them. A crash

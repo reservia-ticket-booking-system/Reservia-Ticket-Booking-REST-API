@@ -17,6 +17,7 @@ PowerShell and in a Linux or macOS terminal.
 | `migrate` | Runs the migrations before the API starts, then ends | No |
 | `postgres` | Database | No |
 | `redis` | Limits, blocked addresses, login locks | No |
+| `backup` | Saves the database and the posters every day | No |
 
 The data lives in three volumes: `postgres-data`, `redis-data` and `uploads`
 (posters).
@@ -49,7 +50,7 @@ Linux.
 
 6. Open <http://localhost:8080> and log in with `SEED_ADMIN_EMAIL`.
 
-`docker compose ps` must show `healthy` for five services. `migrate` is finished
+`docker compose ps` must show `healthy` for six services. `migrate` is finished
 and shows up only with `docker compose ps -a`, as `Exited (0)`.
 
 If port 8080 is taken, change `HTTP_PORT` and the port in `SITE_URL`, then start
@@ -82,7 +83,7 @@ For a dashboard and a mail when something breaks see [MONITORING.md](MONITORING.
 
 ## Update
 
-1. Make a backup, see below.
+1. Make a backup: `docker compose run --rm backup now`
 2. Get the new code: `git pull`.
 3. Build and start:
 
@@ -105,34 +106,42 @@ The migrations run by themselves. If one fails, the new API does not start:
 
 ## Backup
 
-A backup has two parts, the database and the posters. It holds personal data: keep
-it outside the repository and never send it to GitHub.
+The service `backup` saves the database and the posters every day at 03:00. If the
+machine was off at that time, it does it at the next start. If a backup fails, it tries
+again after 10 minutes. Why it works this way is in
+[ADR 0017](decisions/0017-a-backup-every-day.md).
 
-```bash
-docker compose exec postgres sh -c 'pg_dump -U $POSTGRES_USER -Fc $POSTGRES_DB -f /tmp/reservia.dump'
-```
-```bash
-docker compose cp postgres:/tmp/reservia.dump ../reservia.dump
-```
-```bash
-docker compose exec api tar -czf /tmp/uploads.tgz -C /app uploads
-```
-```bash
-docker compose cp api:/tmp/uploads.tgz ../uploads.tgz
-```
+Every backup is a folder in `backups/`, named after its date and time. It holds personal
+data and is not in Git: never send it to anybody.
+
+| Task | Command |
+| --- | --- |
+| Make one now | `docker compose run --rm backup now` |
+| Show all | `docker compose run --rm backup list` |
+| See if it works | `docker compose logs backup` |
+
+| Name in `.env` | What it does | Default |
+| --- | --- | --- |
+| `BACKUP_TIME` | Time of the day, in `APP_TIMEZONE` | `03:00` |
+| `BACKUP_KEEP` | How many days stay. The newest 7 stay even if they are older | `7` |
+| `BACKUP_FOLDER` | Where the backups are | `./backups` |
+
+**Copy the folder to another place from time to time.** If the disk of the machine
+breaks, the backups on it are gone too.
 
 Keep a copy of `.env` too, in a safe place. With another `JWT_SECRET` everybody is
 logged out and the codes on open tickets change.
 
 ## Restore
 
-This replaces what is in the database now. The services must be running.
+This replaces what is in the database now. The services must be running. `NAME` is the
+name of the folder.
 
 ```bash
 docker compose stop api
 ```
 ```bash
-docker compose cp ../reservia.dump postgres:/tmp/reservia.dump
+docker compose cp backups/NAME/database.dump postgres:/tmp/reservia.dump
 ```
 ```bash
 docker compose exec postgres sh -c 'pg_restore -U $POSTGRES_USER -d $POSTGRES_DB --clean --if-exists --single-transaction /tmp/reservia.dump'
@@ -141,10 +150,10 @@ docker compose exec postgres sh -c 'pg_restore -U $POSTGRES_USER -d $POSTGRES_DB
 docker compose start api
 ```
 ```bash
-docker compose cp ../uploads.tgz api:/tmp/uploads.tgz
+docker compose cp backups/NAME/uploads.tgz api:/tmp/uploads.tgz
 ```
 ```bash
-docker compose exec api tar -xzf /tmp/uploads.tgz -C /app
+docker compose exec api tar -xzf /tmp/uploads.tgz -C /app/uploads
 ```
 
 If the backup is older than the code, run `docker compose up -d` afterwards. It
