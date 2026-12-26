@@ -43,6 +43,15 @@ type SeatSetupProps = {
   seats: MapSeat[];
 };
 
+const everySeat = "every";
+const namesShown = 12;
+
+function namesOf(seats: ShownSeat[]) {
+  const names = seats.slice(0, namesShown).map((seat) => seat.seatNumber);
+  const more = seats.length - names.length;
+  return names.join(", ") + (more > 0 ? ` and ${more} more` : "");
+}
+
 function count(seats: ShownSeat[], availability: ShownSeat["availability"]) {
   return seats.filter((seat) => seat.availability === availability).length;
 }
@@ -76,9 +85,9 @@ export function SeatSetup({
   );
 
   const all = rows.flatMap((row) => row.seats);
+  const marked = new Set(chosenIds);
   const chosen = all.filter(
-    (seat) =>
-      chosenIds.includes(seat.id) && seat.availability !== "Unavailable",
+    (seat) => marked.has(seat.id) && seat.availability !== "Unavailable",
   );
   const shownRows = changeSeats(
     rows,
@@ -86,29 +95,33 @@ export function SeatSetup({
   );
   const unavailable = count(all, "Unavailable");
   const hasChosen = chosen.length > 0;
-  const isFull = chosen.length >= rules.seatsAtOnce;
+  const tooManyToDelete = chosen.length > rules.deletesAtOnce;
   const allAccessible = hasChosen && chosen.every((seat) => seat.isAccessible);
 
   function pick({ id }: ShownSeat) {
     setSaved("");
     setProblem(undefined);
-    if (chosenIds.includes(id)) {
-      setChosenIds(chosenIds.filter((other) => other !== id));
-    } else if (!isFull) {
-      setChosenIds([...chosenIds, id]);
-    }
+    setChosenIds(
+      marked.has(id)
+        ? chosenIds.filter((other) => other !== id)
+        : [...chosenIds, id],
+    );
   }
 
-  function pickRow(letter: string) {
-    const row = rows.find((one) => one.letter === letter)?.seats ?? [];
-    const free = row.filter((seat) => seat.availability !== "Unavailable");
+  function pickMany(letter: string) {
+    const wanted =
+      letter === everySeat
+        ? all
+        : (rows.find((one) => one.letter === letter)?.seats ?? []);
+    const free = wanted.filter((seat) => seat.availability !== "Unavailable");
     setSaved("");
     setProblem(undefined);
-    setChosenIds(free.map(({ id }) => id).slice(0, rules.seatsAtOnce));
+    setChosenIds(free.map(({ id }) => id));
   }
 
   function finish({ done, problem: found }: SeatsAnswer, what: string) {
-    setChosenIds((now) => now.filter((id) => !done.includes(id)));
+    const finished = new Set(done);
+    setChosenIds((now) => now.filter((id) => !finished.has(id)));
     setProblem(found);
     setSaved(
       done.length > 0
@@ -180,12 +193,13 @@ export function SeatSetup({
       <Card className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end gap-3">
           <SelectField
-            label="Choose a whole row"
+            label="Choose many seats"
             value=""
-            onChange={(event) => pickRow(event.target.value)}
+            onChange={(event) => pickMany(event.target.value)}
             className="w-full sm:w-52"
           >
             <option value="">Pick a row</option>
+            <option value={everySeat}>Every seat</option>
             {rows.map(({ letter }) => (
               <option key={letter} value={letter}>
                 Row {letter}
@@ -237,7 +251,10 @@ export function SeatSetup({
               return {};
             }}
             trigger={
-              <Button variant="danger-outline" disabled={!hasChosen}>
+              <Button
+                variant="danger-outline"
+                disabled={!hasChosen || tooManyToDelete}
+              >
                 <Trash2 size={20} aria-hidden />
                 Delete
               </Button>
@@ -246,9 +263,10 @@ export function SeatSetup({
         </div>
         <p role="status" className="text-label font-semibold break-words">
           {hasChosen
-            ? `${chosen.length} ${chosen.length === 1 ? "seat" : "seats"} chosen: ${chosen.map((seat) => seat.seatNumber).join(", ")}`
+            ? `${chosen.length} ${chosen.length === 1 ? "seat" : "seats"} chosen: ${namesOf(chosen)}.`
             : "Tap seats on the map to choose them."}
-          {isFull && ` ${rules.seatsAtOnce} is the most at once.`}
+          {tooManyToDelete &&
+            ` You can delete up to ${rules.deletesAtOnce} at once.`}
         </p>
         <FormError error={problem} />
         {saved && <Notice tone="success" title={saved} />}

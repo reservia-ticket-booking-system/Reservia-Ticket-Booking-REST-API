@@ -57,6 +57,31 @@ test("a blocked seat is closed for customers", async ({ openAs, customer }) => {
   await expect(seat(buyer, "A2")).toHaveAccessibleName(/Available/);
 });
 
+test("a whole hall is blocked at once, but not a held seat", async ({
+  openAs,
+  customer,
+}) => {
+  const event = await makeEvent({ capacity: 120 });
+  const buyer = await openAs(customer, `/events/${event.id}/seats`);
+  await pickSeats(buyer, "A1");
+
+  const page = await openAs(organizer, `/organizer/events/${event.id}/seats`);
+  const many = page.getByRole("combobox", { name: "Choose many seats" });
+  await many.selectOption("Every seat");
+  await expect(page.getByText(/^119 seats chosen: A2, .* and 107 more\./)).toBeVisible();
+  await expect(page.getByText("You can delete up to 50 at once.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete" })).toBeDisabled();
+
+  await page.getByRole("button", { name: "Block", exact: true }).click();
+  await expect(page.getByText("119 seats are blocked.")).toBeVisible();
+  await expect(seat(buyer, "L10")).toHaveAccessibleName(/Blocked/);
+  await expect(seat(buyer, "A1")).toHaveAccessibleName(/Held by you/);
+
+  await many.selectOption("Every seat");
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(page.getByText("119 seats are open.")).toBeVisible();
+});
+
 test("an event that is off sale cannot be booked", async ({ openAs, customer }) => {
   const event = await makeEvent();
   const page = await openAs(

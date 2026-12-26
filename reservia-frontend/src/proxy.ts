@@ -94,5 +94,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/|api/|uploads/|.*\\.[a-z0-9]+$).*)"],
+  matcher: ["/((?!_next/|api/|uploads/|.*\\.[a-z0-9]+$).*)", "/api/chat"],
 };

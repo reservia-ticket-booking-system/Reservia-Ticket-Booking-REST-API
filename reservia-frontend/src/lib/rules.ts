@@ -5,11 +5,12 @@ export const rules = {
   codeSeconds: 30,
   mostSeats: 5000,
   mostSeatsInRow: 50,
-  seatsAtOnce: 50,
+  deletesAtOnce: 50,
   posterMegabytes: 5,
   descriptionLetters: 3000,
   mostBlockMinutes: 525600,
   reasonLetters: 200,
   messagesAtOnce: 50,
   messageLetters: 20000,
+  questionLetters: 500,
 };

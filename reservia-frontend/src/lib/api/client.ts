@@ -32,13 +32,24 @@ export type ApiOptions = {
   token?: string;
   cookie?: string;
   visitorIp?: string | null;
+  longestWait?: number;
 };
+
+const uploadWait = 60_000;
+const usualWait = 10_000;
 
 export type ApiAnswer<T> = { data: T; meta: PageMeta; headers: Headers };
 
 export async function callApi<T>(
   path: string,
-  { method = "GET", body, token, cookie, visitorIp }: ApiOptions = {},
+  {
+    method = "GET",
+    body,
+    token,
+    cookie,
+    visitorIp,
+    longestWait = body instanceof FormData ? uploadWait : usualWait,
+  }: ApiOptions = {},
 ): Promise<ApiAnswer<T>> {
   const headers = new Headers();
   const isUpload = body instanceof FormData;
@@ -51,7 +62,7 @@ export async function callApi<T>(
     method,
     headers,
     body: isUpload || body === undefined ? body : JSON.stringify(body),
-    signal: AbortSignal.timeout(isUpload ? 60_000 : 10_000),
+    signal: AbortSignal.timeout(longestWait),
   }).catch(() => {
     throw new ApiError(503, "SERVICE_UNAVAILABLE");
   });

@@ -31,9 +31,17 @@ export async function getMyBookings(query: string) {
   return { bookings: data, meta };
 }
 
-export async function getMyTickets(query: string) {
-  const { data, meta } = await callAsUser<Ticket[]>(`/tickets/me?${query}`);
-  return { tickets: data, meta };
+export async function getMyTickets(query: Record<string, string> = {}) {
+  const load = (page: number) =>
+    callAsUser<Ticket[]>(
+      `/tickets/me?${new URLSearchParams({ ...query, limit: "100", page: String(page) })}`,
+    );
+  const { data, meta } = await load(1);
+  const others = Array.from(
+    { length: Math.max(0, meta.totalPages - 1) },
+    (_, index) => load(index + 2),
+  );
+  return [data, ...(await Promise.all(others)).map((one) => one.data)].flat();
 }
 
 export const getTicket = cache(async (number: string) =>

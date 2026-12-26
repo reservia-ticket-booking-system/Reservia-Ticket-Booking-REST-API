@@ -1,4 +1,9 @@
-import { getBookings, makeCustomer, makeEvent } from "./support/api";
+import {
+  getBookings,
+  makeCustomer,
+  makeEvent,
+  takeFreeTickets,
+} from "./support/api";
 import {
   fillPayment,
   newTransactionId,
@@ -260,4 +265,27 @@ test("free seats need no payment", async ({ openAs, customer }) => {
   await expect(page.getByRole("heading", { name: "Take your seats" })).toBeVisible();
   await page.getByRole("button", { name: "Get the tickets" }).click();
   await expect(page.getByRole("heading", { name: "You are in!" })).toBeVisible();
+});
+
+test("a customer with many tickets finds every one", async ({
+  openAs,
+  customer,
+}) => {
+  for (let events = 0; events < 6; events++) {
+    const { id } = await makeEvent({ pricePerTicket: 0 });
+    await takeFreeTickets(customer, id, 4);
+  }
+
+  const page = await openAs(customer, "/tickets");
+  const tickets = page.getByRole("main").getByRole("listitem");
+  await expect(page.getByText("1 to 20 of 24")).toBeVisible();
+  await expect(tickets).toHaveCount(20);
+  await page.getByRole("link", { name: "Page 2" }).click();
+  await expect(page.getByText("21 to 24 of 24")).toBeVisible();
+  await expect(tickets).toHaveCount(4);
+
+  await page.goto("/tickets?page=9");
+  await expect(page).toHaveURL("/tickets?page=2");
+  await page.getByRole("link", { name: "Past" }).click();
+  await expect(page.getByRole("heading", { name: "No past tickets" })).toBeVisible();
 });

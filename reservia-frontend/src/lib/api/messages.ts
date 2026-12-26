@@ -197,6 +197,30 @@ const messages: Record<string, Message> = {
     title: "The hall is full",
     text: "An event can have 5000 seats.",
   },
+  SESSION_ENDED: {
+    title: "Your login ended",
+    text: "Log in again to go on.",
+  },
+  UNAUTHORIZED: {
+    title: "Your login ended",
+    text: "Log in again to go on.",
+  },
+  CHAT_OFF: {
+    title: "The assistant is switched off",
+    text: "Read “Questions” or write to us.",
+  },
+  CHAT_BUSY: {
+    title: "The assistant is busy",
+    text: "Try again in a minute.",
+  },
+  CHAT_LIMIT: {
+    title: "No questions left for today",
+    text: "You can ask again after 6 AM.",
+  },
+  CHAT_USED_UP: {
+    title: "The assistant has no answers left",
+    text: "It starts again after 6 AM.",
+  },
   SERVICE_UNAVAILABLE: {
     title: "We cannot reach the server",
     text: "Try again in a moment.",

@@ -138,6 +138,16 @@ test("a form sent from another website changes nothing", async ({
   await expect(page.getByRole("textbox", { name: "Full name" })).toHaveValue(customer.name);
 });
 
+test("another website cannot use up the questions of a visitor", async ({
+  request,
+}) => {
+  const answer = await request.post("/api/chat", {
+    headers: { "Content-Type": "text/plain" },
+    data: JSON.stringify({ messages: [{ author: "user", text: "Hi" }] }),
+  });
+  expect(answer.status()).toBe(415);
+});
+
 test("every page carries the safety headers", async ({ request }) => {
   for (const path of ["/", "/login", "/events/1", "/admin", "/no-such-page"]) {
     const headers = (await request.get(path, { maxRedirects: 0 })).headers();

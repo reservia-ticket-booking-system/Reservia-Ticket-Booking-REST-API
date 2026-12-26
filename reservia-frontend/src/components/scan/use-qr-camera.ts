@@ -8,6 +8,7 @@ export type CameraState =
   | "starting"
   | "on"
   | "refused"
+  | "notSafe"
   | "noCamera"
   | "noReader";
 
@@ -29,6 +30,8 @@ export function useQrCamera(isPaused: boolean, onCode: (code: string) => void) {
     let timer: ReturnType<typeof setTimeout>;
 
     async function start() {
+      if (!window.isSecureContext) return setState("notSafe");
+
       const read = await makeQrReader().catch(() => null);
       if (!isOpen) return;
       if (!read) return setState("noReader");

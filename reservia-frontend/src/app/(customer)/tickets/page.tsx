@@ -1,6 +1,7 @@
 import { Search, Ticket } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ListSkeleton } from "@/components/states/event-skeletons";
 import { StateTile } from "@/components/states/state-tile";
@@ -8,8 +9,10 @@ import { TicketStub } from "@/components/tickets/ticket-stub";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { ChipLink } from "@/components/ui/chip-link";
 import { PageTitle } from "@/components/ui/page-title";
+import { Pages } from "@/components/ui/pages";
 import type { Ticket as TicketRow } from "@/lib/api/types";
 import { getMyTickets } from "@/lib/bookings";
+import { linkWith, readPage } from "@/lib/own-event-views";
 import { requireRole } from "@/lib/session";
 import { compareTimes, hasPassed } from "@/lib/times";
 
@@ -17,7 +20,8 @@ type TicketsPageProps = PageProps<"/tickets">;
 
 export const metadata: Metadata = { title: "My tickets" };
 
-const mostTickets = 100;
+const path = "/tickets";
+const limit = 20;
 
 function isPast({ status, booking }: TicketRow) {
   return status !== "issued" || hasPassed(booking.resource.endsAt);
@@ -31,22 +35,31 @@ function bySoonest(one: TicketRow, other: TicketRow) {
 }
 
 async function TicketList({ searchParams }: TicketsPageProps) {
-  const showsPast = (await searchParams).show === "past";
+  const params = await searchParams;
+  const showsPast = params.show === "past";
+  const show = showsPast ? "past" : undefined;
+  const page = readPage(params.page);
   await requireRole("customer");
-  const { tickets, meta } = await getMyTickets(`limit=${mostTickets}`);
 
-  const shown = tickets
+  const tickets = (await getMyTickets())
     .filter((ticket) => isPast(ticket) === showsPast)
     .toSorted(bySoonest);
-  if (showsPast) shown.reverse();
+  if (showsPast) tickets.reverse();
+
+  const total = tickets.length;
+  const totalPages = Math.ceil(total / limit);
+  if (page > 1 && page > totalPages) {
+    redirect(linkWith(path, { show, page: totalPages }));
+  }
+  const shown = tickets.slice((page - 1) * limit, page * limit);
 
   return (
     <>
       <nav aria-label="Tickets" className="flex gap-2">
-        <ChipLink href="/tickets" active={!showsPast}>
+        <ChipLink href={path} active={!showsPast}>
           Coming
         </ChipLink>
-        <ChipLink href="/tickets?show=past" active={showsPast}>
+        <ChipLink href={linkWith(path, { show: "past" })} active={showsPast}>
           Past
         </ChipLink>
       </nav>
@@ -75,11 +88,11 @@ async function TicketList({ searchParams }: TicketsPageProps) {
           </Link>
         </StateTile>
       )}
-      {meta.total > mostTickets && (
-        <p className="text-label text-ink-muted">
-          Your newest {mostTickets} tickets show here. Older ones are in “My
-          bookings”.
-        </p>
+      {total > limit && (
+        <Pages
+          meta={{ page, limit, total, totalPages }}
+          linkTo={(number) => linkWith(path, { show, page: number })}
+        />
       )}
     </>
   );
