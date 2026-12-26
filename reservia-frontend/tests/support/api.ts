@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto";
-import type { BookingDetails, EventDetails } from "@/lib/api/types";
+import type {
+  Booking,
+  BookingDetails,
+  EventDetails,
+  Hold,
+  SeatMap,
+} from "@/lib/api/types";
 import { api, mailbox, organizer } from "../setup/settings.mjs";
 
 export type Login = { email: string; password: string };
@@ -89,6 +95,33 @@ export async function makeEvent(changes: Record<string, unknown> = {}) {
       isAvailable: true,
       ...changes,
     },
+  });
+}
+
+export async function takeFreeTickets(
+  { token }: Customer,
+  eventId: number,
+  count: number,
+) {
+  const { seats } = await callBackend<SeatMap>(`/resources/${eventId}/seat-map`);
+  const holdIds: number[] = [];
+  for (const { id: seatId } of seats.slice(0, count)) {
+    const hold = await callBackend<Hold>("/holds", {
+      method: "POST",
+      token,
+      body: { seatId },
+    });
+    holdIds.push(hold.id);
+  }
+  const { id: bookingId } = await callBackend<Booking>("/bookings", {
+    method: "POST",
+    token,
+    body: { holdIds },
+  });
+  await callBackend("/payments", {
+    method: "POST",
+    token,
+    body: { bookingId, paymentMethod: "cash" },
   });
 }
 

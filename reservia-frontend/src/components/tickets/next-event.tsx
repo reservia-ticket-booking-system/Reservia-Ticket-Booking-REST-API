@@ -11,7 +11,7 @@ import { compareTimes, hasPassed, secondsUntil } from "@/lib/times";
 import { TimeLeft } from "./time-left";
 
 export async function NextEvent() {
-  const { tickets } = await getMyTickets("status=issued&limit=100");
+  const tickets = await getMyTickets({ status: "issued", time: "upcoming" });
   const startOf = (ticket: Ticket) => ticket.booking.resource.startsAt;
   const next = tickets
     .filter((ticket) => !hasPassed(startOf(ticket)))
