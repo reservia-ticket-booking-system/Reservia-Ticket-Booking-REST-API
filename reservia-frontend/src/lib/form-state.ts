@@ -1,5 +1,6 @@
 import { ApiError } from "./api/client";
 import { messageFor } from "./api/messages";
+import { withoutSecrets } from "./without-secrets";
 
 export type Problem = {
   code: string;
@@ -14,12 +15,6 @@ export type FormState = {
   values?: Record<string, string>;
   saved?: string;
 };
-
-export function withoutSecrets(values: Record<string, string>) {
-  return Object.fromEntries(
-    Object.entries(values).filter(([name]) => !/password|code/i.test(name)),
-  );
-}
 
 export function failedForm(
   error: unknown,

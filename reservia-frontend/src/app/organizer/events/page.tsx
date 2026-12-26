@@ -20,7 +20,7 @@ import {
   views,
   type View,
 } from "@/lib/own-event-views";
-import { getMyEvents, getSoldTickets } from "@/lib/own-events";
+import { getMyEvents } from "@/lib/own-events";
 import { requireRole } from "@/lib/session";
 
 type MyEventsPageProps = PageProps<"/organizer/events">;
@@ -52,10 +52,7 @@ async function EventList({ searchParams }: MyEventsPageProps) {
   query.set("page", String(page));
   if (search) query.set("search", search);
   if (view === "past") query.set("sort", "newest");
-  const [{ events, meta }, sold] = await Promise.all([
-    getMyEvents(query.toString()),
-    getSoldTickets(),
-  ]);
+  const { events, meta } = await getMyEvents(query.toString());
   if (page > 1 && events.length === 0) {
     redirect(linkWith(path, { view, search, page: meta.totalPages }));
   }
@@ -101,11 +98,7 @@ async function EventList({ searchParams }: MyEventsPageProps) {
         <>
           <DataTable label="My events" heads={heads}>
             {events.map((event) => (
-              <OwnEventRow
-                key={event.id}
-                event={event}
-                sold={sold.get(event.id)}
-              />
+              <OwnEventRow key={event.id} event={event} />
             ))}
           </DataTable>
           <Pages
@@ -117,6 +110,7 @@ async function EventList({ searchParams }: MyEventsPageProps) {
         <StateTile
           tone="brand"
           icon={LayoutGrid}
+          picture={search ? "compass" : "seats"}
           title={search ? "Nothing found" : "No events here"}
           text={
             search

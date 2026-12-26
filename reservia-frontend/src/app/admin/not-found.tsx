@@ -9,6 +9,7 @@ export default function AdminNotFound() {
       heading="h1"
       tone="neutral"
       icon={Map}
+      picture="compass"
       title="Nothing here"
       text="This does not exist, or somebody deleted it."
     >

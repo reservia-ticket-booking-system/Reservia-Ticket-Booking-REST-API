@@ -4,16 +4,14 @@ import { TypeMark } from "@/components/events/type-mark";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { DataCell, DataRow } from "@/components/ui/data-table";
-import type { EventRow } from "@/lib/api/types";
+import type { OwnEvent } from "@/lib/api/types";
 import { formatDate, formatTime } from "@/lib/format";
 import { saleState } from "@/lib/own-event-views";
 import { hasPassed } from "@/lib/times";
 import { DeleteEvent } from "./delete-event";
 import { OnSaleSwitch } from "./on-sale-switch";
 
-type OwnEventRowProps = { event: EventRow; sold: number | undefined };
-
-export function OwnEventRow({ event, sold }: OwnEventRowProps) {
+export function OwnEventRow({ event }: { event: OwnEvent }) {
   const { id, name } = event;
   const isCancelled = event.cancelledAt !== null;
   const state = saleState({ ...event, free: event.availableSeats });
@@ -49,7 +47,7 @@ export function OwnEventRow({ event, sold }: OwnEventRowProps) {
         </span>
       </DataCell>
       <DataCell label="Sold" isNumber className="basis-[calc(50%-0.5rem)]">
-        {sold ?? "–"} / {event.capacity}
+        {event.ticketsSold} / {event.capacity}
       </DataCell>
       <DataCell label="Free" isNumber>
         {event.availableSeats}

@@ -91,7 +91,7 @@ export function checkForm(
   const fields: Record<string, string> = {};
 
   for (const [name, check] of Object.entries(wanted)) {
-    const raw = String(form.get(name) ?? "");
+    const raw = String(form.get(name) ?? "").replace(/\r\n/g, "\n");
     values[name] = /password/i.test(name) ? raw : raw.trim();
     const problem = checks[check](values[name]);
     if (problem) fields[name] = problem;

@@ -1,7 +1,7 @@
 "use client";
 
 import { OctagonX } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useState } from "react";
 
 const places = [0, 1, 2, 3, 4, 5];
 
@@ -9,6 +9,8 @@ export function CodeField({ error }: { error?: string }) {
   const id = useId();
   const [code, setCode] = useState("");
   const [isFocused, setIsFocused] = useState(false);
+
+  useLayoutEffect(() => () => setCode(""), []);
 
   return (
     <div className="flex flex-col gap-2">

@@ -2,9 +2,10 @@
 
 import { refresh } from "next/cache";
 import { isApiError } from "@/lib/api/client";
-import { failedForm, withoutSecrets, type FormState } from "@/lib/form-state";
+import { failedForm, type FormState } from "@/lib/form-state";
 import { callAsUser } from "@/lib/session";
 import { checkForm } from "@/lib/validation";
+import { withoutSecrets } from "@/lib/without-secrets";
 
 function failedUser(error: unknown, values: Record<string, string>): FormState {
   return isApiError(error, "EMAIL_TAKEN")

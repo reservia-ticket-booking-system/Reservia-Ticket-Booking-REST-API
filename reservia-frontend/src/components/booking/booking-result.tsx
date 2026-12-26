@@ -25,6 +25,7 @@ export function InReview({
     <StateTile
       heading="h1"
       tone="warning"
+      picture="hourglass"
       title="We are checking"
       text={
         booking.resource.cancelledAt
@@ -51,6 +52,7 @@ export function Confirmed({ booking }: ResultProps) {
     <StateTile
       heading="h1"
       tone="success"
+      picture="other"
       title="You are in!"
       text={`${tickets.length === 1 ? "1 ticket is" : `${tickets.length} tickets are`} ready. We sent you a mail too.`}
     >
@@ -111,6 +113,7 @@ export function TimeIsOver({ booking }: ResultProps) {
     <StateTile
       heading="h1"
       tone="neutral"
+      picture="hourglass"
       title="Time is over"
       text="Your seats are free for everybody again."
     >

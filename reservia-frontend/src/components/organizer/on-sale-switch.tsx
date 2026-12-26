@@ -1,6 +1,7 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
+import { keptForm } from "@/components/forms/kept-form";
 import { Switch } from "@/components/ui/switch";
 import { setOnSale } from "@/lib/actions/events";
 
@@ -24,7 +25,7 @@ export function OnSaleSwitch({
   function change(next: boolean) {
     startTransition(async () => {
       setShown(next);
-      const { error } = await setOnSale(eventId, next);
+      const { error } = await setOnSale(eventId, next).catch(keptForm);
       setProblem(error?.title ?? "");
     });
   }

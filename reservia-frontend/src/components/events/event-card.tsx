@@ -2,6 +2,7 @@ import { Armchair, Calendar, MapPin, OctagonX } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { TiltCard } from "@/components/motion/tilt-card";
+import { Picture } from "@/components/picture/picture";
 import type { EventRow } from "@/lib/api/types";
 import { formatDateTime, formatDayAndMonth, formatMoney } from "@/lib/format";
 import { eventTypes } from "./event-types";
@@ -24,7 +25,9 @@ function SeatsLeft({ event }: { event: EventRow }) {
   );
 }
 
-export function EventCard({ event }: { event: EventRow }) {
+type EventCardProps = { event: EventRow; hasPicture?: boolean };
+
+export function EventCard({ event, hasPicture = false }: EventCardProps) {
   const type = eventTypes[event.type];
   const date = formatDayAndMonth(event.startsAt);
 
@@ -61,7 +64,14 @@ export function EventCard({ event }: { event: EventRow }) {
             {date.month}
           </span>
         </span>
-        {!event.posterUrl && (
+        {!event.posterUrl && hasPicture && (
+          <Picture
+            name={event.type}
+            className="absolute! inset-x-6 top-12 bottom-0"
+            instead={<type.icon size={88} className="text-white/85" />}
+          />
+        )}
+        {!event.posterUrl && !hasPicture && (
           <type.icon
             size={88}
             aria-hidden

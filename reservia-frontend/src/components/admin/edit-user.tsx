@@ -66,7 +66,7 @@ function EditUserForm({ user, onDone }: EditUserProps) {
         <SelectField
           label="Role"
           name="role"
-          key={`role ${values?.role}`}
+          key={`role ${values?.role ?? user.role}`}
           defaultValue={values?.role ?? user.role}
           error={fields?.role}
         >

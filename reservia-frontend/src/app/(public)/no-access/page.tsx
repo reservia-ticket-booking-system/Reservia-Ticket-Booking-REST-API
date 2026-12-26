@@ -16,6 +16,7 @@ export default function NoAccessPage() {
         heading="h1"
         tone="danger"
         icon={ShieldX}
+        picture="lock"
         title="Not allowed"
         text="This page is for another kind of account."
       >

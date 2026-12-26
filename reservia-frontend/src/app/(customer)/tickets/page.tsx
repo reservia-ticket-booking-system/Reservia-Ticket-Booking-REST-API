@@ -75,6 +75,7 @@ async function TicketList({ searchParams }: TicketsPageProps) {
         <StateTile
           tone="brand"
           icon={Ticket}
+          picture="other"
           title={showsPast ? "No past tickets" : "No tickets yet"}
           text={
             showsPast

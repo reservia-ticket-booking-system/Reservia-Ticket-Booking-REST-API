@@ -7,11 +7,6 @@ export async function getAdminStats(days: number) {
   return (await callAsUser<AdminStats>(`/stats/admin?days=${days}`)).data;
 }
 
-export async function getSoldOfAll() {
-  const { priceVsSales } = await getAdminStats(365);
-  return new Map(priceVsSales.map(({ id, ticketsSold }) => [id, ticketsSold]));
-}
-
 export async function getTopEvents({ topEvents, priceVsSales }: AdminStats) {
   return Promise.all(
     topEvents

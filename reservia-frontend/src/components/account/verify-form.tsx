@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { FormError } from "@/components/forms/form-error";
+import { keptForm } from "@/components/forms/kept-form";
 import { useFormAction } from "@/components/forms/use-form-action";
 import { Button } from "@/components/ui/button";
 import { Countdown } from "@/components/ui/countdown";
@@ -15,7 +16,8 @@ function ResendCode() {
   const [round, setRound] = useState(0);
   const [mustWait, setMustWait] = useState(true);
   const [state, send, isPending] = useActionState(async (): Promise<FormState> => {
-    const answer = await resendCode();
+    const answer = await resendCode().catch((error) => keptForm(error));
+    if (answer.error?.code === "SERVICE_UNAVAILABLE") return answer;
     setRound((last) => last + 1);
     setMustWait(true);
     return answer;

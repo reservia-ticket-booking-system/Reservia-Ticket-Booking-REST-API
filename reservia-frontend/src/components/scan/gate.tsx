@@ -9,7 +9,7 @@ import { ScanCamera } from "./scan-camera";
 import { useAnswer } from "./use-answer";
 import { useGateCount } from "./use-gate-count";
 
-type GateProps = { eventId: number; sold: number | null };
+type GateProps = { eventId: number; sold: number };
 
 export function Gate({ eventId, sold }: GateProps) {
   const [answer, setAnswer] = useState<GateAnswer | null>(null);
@@ -35,21 +35,18 @@ export function Gate({ eventId, sold }: GateProps) {
           <p className="flex items-baseline justify-between gap-4">
             <span className="text-ink-muted">Came in</span>
             <span className="text-2xl font-bold">
-              {count}
-              {sold !== null && ` / ${sold}`}
+              {count} / {sold}
             </span>
           </p>
-          {sold !== null && (
+          <span
+            aria-hidden
+            className="h-2 overflow-hidden rounded-full bg-surface-raised"
+          >
             <span
-              aria-hidden
-              className="h-2 overflow-hidden rounded-full bg-surface-raised"
-            >
-              <span
-                className="block h-full origin-left rounded-full bg-success transition-transform duration-280"
-                style={{ transform: `scaleX(${Math.min(1, count / Math.max(1, sold))})` }}
-              />
-            </span>
-          )}
+              className="block h-full origin-left rounded-full bg-success transition-transform duration-280"
+              style={{ transform: `scaleX(${Math.min(1, count / Math.max(1, sold))})` }}
+            />
+          </span>
           <p className="text-label text-ink-muted">Counted on this phone</p>
         </Card>
       </div>

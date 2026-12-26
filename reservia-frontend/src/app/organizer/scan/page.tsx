@@ -10,7 +10,7 @@ import { PageTitle } from "@/components/ui/page-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/format";
 import { firstOf } from "@/lib/own-event-views";
-import { getMyEvents, getSoldTickets } from "@/lib/own-events";
+import { getMyEvents } from "@/lib/own-events";
 import { requireRole } from "@/lib/session";
 
 type ScanPageProps = PageProps<"/organizer/scan">;
@@ -20,17 +20,18 @@ export const metadata: Metadata = { title: "Scan tickets" };
 async function ScanContent({ searchParams }: ScanPageProps) {
   const wanted = Number(firstOf((await searchParams).event));
   await requireRole("organizer");
-  const [{ events }, sold] = await Promise.all([
-    getMyEvents("time=upcoming&sort=soonest&limit=100"),
-    getSoldTickets(),
-  ]);
+  const { events } = await getMyEvents(
+    "time=upcoming&sort=soonest&limit=100",
+  );
 
-  const event = events.find(({ id }) => id === wanted) ?? events[0];
+  const open = events.filter(({ cancelledAt }) => cancelledAt === null);
+  const event = open.find(({ id }) => id === wanted) ?? open[0];
   if (!event) {
     return (
       <StateTile
         tone="brand"
         icon={CalendarDays}
+        picture="other"
         title="No event to scan for"
         text="Tickets are scanned for events that are coming or running."
       >
@@ -46,16 +47,12 @@ async function ScanContent({ searchParams }: ScanPageProps) {
       <EventSelect
         path="/organizer/scan"
         value={String(event.id)}
-        events={events.map(({ id, name, startsAt }) => ({
+        events={open.map(({ id, name, startsAt }) => ({
           id,
           name: `${name} · ${formatDate(startsAt)}`,
         }))}
       />
-      <Gate
-        key={event.id}
-        eventId={event.id}
-        sold={sold.get(event.id) ?? null}
-      />
+      <Gate key={event.id} eventId={event.id} sold={event.ticketsSold} />
     </>
   );
 }

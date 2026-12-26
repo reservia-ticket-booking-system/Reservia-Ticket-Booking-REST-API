@@ -67,7 +67,9 @@ export async function matchMessages(
   _state: MatchState,
   form: FormData,
 ): Promise<MatchState> {
-  const messages = String(form.get("messages") ?? "").trim();
+  const messages = String(form.get("messages") ?? "")
+    .replace(/\r\n/g, "\n")
+    .trim();
   if (messages.length < 10) {
     return {
       values: { messages },

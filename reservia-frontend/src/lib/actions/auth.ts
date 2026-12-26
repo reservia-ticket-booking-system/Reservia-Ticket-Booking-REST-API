@@ -5,7 +5,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isInnerPath, pageAfterLogin } from "@/lib/access";
 import { callApi, isApiError } from "@/lib/api/client";
-import { failedForm, withoutSecrets, type FormState } from "@/lib/form-state";
+import { failedForm, type FormState } from "@/lib/form-state";
 import {
   apiCookieHeader,
   cookieOptions,
@@ -21,6 +21,7 @@ import {
 } from "@/lib/session";
 import { waitingEmail, waitingEmailCookie } from "@/lib/waiting-email";
 import { checkForm } from "@/lib/validation";
+import { withoutSecrets } from "@/lib/without-secrets";
 
 type Token = { accessToken: string };
 

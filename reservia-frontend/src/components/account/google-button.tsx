@@ -10,7 +10,9 @@ import {
   useState,
 } from "react";
 import { FormError } from "@/components/forms/form-error";
+import { keptForm } from "@/components/forms/kept-form";
 import { loginWithGoogle } from "@/lib/actions/auth";
+import type { FormState } from "@/lib/form-state";
 import {
   drawGoogleButton,
   googleScript,
@@ -27,7 +29,11 @@ type GoogleButtonProps = {
 };
 
 export function GoogleButton({ clientId, text, next }: GoogleButtonProps) {
-  const [state, logIn, isPending] = useActionState(loginWithGoogle, {});
+  const [state, logIn, isPending] = useActionState(
+    (last: FormState, form: FormData) =>
+      loginWithGoogle(last, form).catch((error) => keptForm(error)),
+    {},
+  );
   const [script, setScript] = useState<"loading" | "ready" | "failed">(
     "loading",
   );

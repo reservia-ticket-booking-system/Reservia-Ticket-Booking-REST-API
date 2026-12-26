@@ -16,6 +16,7 @@ import { EventNews } from "@/components/events/event-news";
 import { eventTypes } from "@/components/events/event-types";
 import { TypeMark } from "@/components/events/type-mark";
 import { Stamp } from "@/components/motion/stamp";
+import { Picture } from "@/components/picture/picture";
 import { BackLink } from "@/components/ui/back-link";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -82,9 +83,10 @@ function Poster({ event }: { event: EventDetails }) {
 
   return (
     <div
-      className={`relative flex min-h-72 flex-col justify-end overflow-hidden rounded-card p-6 text-white perspective-[900px] md:min-h-90 md:p-10 ${type.color}`}
+      data-picture-card
+      className={`relative flex min-h-72 flex-col justify-end overflow-hidden rounded-card p-6 text-white md:min-h-90 md:p-10 ${type.color}`}
     >
-      {event.posterUrl ? (
+      {event.posterUrl && (
         <Image
           src={event.posterUrl}
           alt=""
@@ -93,14 +95,18 @@ function Poster({ event }: { event: EventDetails }) {
           sizes="(min-width: 1440px) 1312px, 100vw"
           className="object-cover"
         />
-      ) : (
-        <type.icon
-          aria-hidden
-          className="absolute top-6 right-6 size-28 rotate-x-15 -rotate-y-25 text-white/45 motion-safe:animate-float md:right-14 md:size-50"
-        />
       )}
       <div className="absolute inset-0 bg-linear-to-t from-black/65 via-black/20 to-transparent" />
-      <div className="relative flex flex-col items-start gap-3">
+      {!event.posterUrl && (
+        <Picture
+          name={event.type}
+          className="absolute! inset-x-0 top-2 h-44 md:inset-y-0 md:left-1/2 md:h-auto"
+          instead={<type.icon className="size-28 text-white/45 md:size-50" />}
+        />
+      )}
+      <div
+        className={`relative flex flex-col items-start gap-3 ${event.posterUrl ? "" : "pt-44 md:max-w-[55%] md:pt-0"}`}
+      >
         <span className="flex items-center gap-2 rounded-full bg-bg py-1 pr-4 pl-1 text-label font-semibold text-ink">
           <TypeMark type={event.type} />
           {type.name}
@@ -166,11 +172,14 @@ async function EventContent({ params }: Pick<EventPageProps, "params">) {
           )}
           <section
             aria-label="Place"
+            data-picture-card
             className="overflow-hidden rounded-card bg-surface shadow-card"
           >
-            <div className="grid h-40 place-items-center bg-surface-raised text-ink-muted">
-              <Map size={56} aria-hidden />
-            </div>
+            <Picture
+              name="place"
+              className="h-52 bg-surface-raised text-ink-muted"
+              instead={<Map size={56} />}
+            />
             <div className="flex flex-wrap items-center justify-between gap-4 p-5">
               <div>
                 <p className="font-semibold">{location.name}</p>

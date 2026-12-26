@@ -14,6 +14,7 @@ import { AdminCharts } from "@/components/charts/admin-charts";
 import { DayLinks } from "@/components/charts/day-links";
 import { Trend } from "@/components/charts/trend";
 import { TypeMark } from "@/components/events/type-mark";
+import { Picture } from "@/components/picture/picture";
 import { DashboardSkeleton } from "@/components/states/dashboard-skeleton";
 import { SafeArea } from "@/components/states/safe-area";
 import { StateTile } from "@/components/states/state-tile";
@@ -182,6 +183,7 @@ async function TopEvents({ stats }: { stats: AdminStats }) {
         <StateTile
           tone="brand"
           icon={ChartNoAxesColumn}
+          picture="coins"
           title="No tickets sold yet"
           text="The best events show here after the first sale."
         />
@@ -208,7 +210,16 @@ async function Numbers({ searchParams }: DashboardProps) {
 export default function AdminDashboard(props: DashboardProps) {
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle text="Compared to the same number of days before.">
+      <PageTitle
+        text="Compared to the same number of days before."
+        action={
+          <Picture
+            name="coins"
+            className="-my-6 h-36 w-52 max-md:hidden"
+            instead={<Banknote size={56} className="text-ink-muted" />}
+          />
+        }
+      >
         Dashboard
       </PageTitle>
       <SafeArea title="We could not count the waiting payments">

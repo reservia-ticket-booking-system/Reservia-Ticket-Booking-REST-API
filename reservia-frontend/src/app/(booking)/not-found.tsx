@@ -9,6 +9,7 @@ export default function BookingNotFound() {
       heading="h1"
       tone="neutral"
       icon={Map}
+      picture="compass"
       title="Nothing here"
       text="This booking or event does not exist, or it belongs to another account."
     >

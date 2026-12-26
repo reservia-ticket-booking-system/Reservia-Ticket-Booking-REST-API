@@ -23,6 +23,7 @@ export default function NotFound() {
           heading="h1"
           tone="neutral"
           icon={Map}
+          picture="compass"
           title="Page not found"
           text="This page moved or never existed."
         >

@@ -17,6 +17,7 @@ import {
 } from "@/components/booking/use-live-seats";
 import { ConfirmDialog } from "@/components/forms/confirm-dialog";
 import { FormError } from "@/components/forms/form-error";
+import { keptForm } from "@/components/forms/kept-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Notice } from "@/components/ui/notice";
@@ -137,7 +138,7 @@ export function SeatSetup({
           eventId,
           chosen.map(({ id }) => id),
           next,
-        ),
+        ).catch((error) => ({ done: [], problem: keptForm(error).error })),
         what,
       ),
     );

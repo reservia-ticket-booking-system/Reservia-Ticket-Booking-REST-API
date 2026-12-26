@@ -13,11 +13,13 @@ import {
 import Link from "next/link";
 import { useActionState } from "react";
 import { FormError } from "@/components/forms/form-error";
+import { keptForm } from "@/components/forms/kept-form";
+import { useIsReady } from "@/components/forms/use-is-ready";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TextArea } from "@/components/ui/text-area";
 import { toneText, type Tone } from "@/components/ui/tone";
-import { matchMessages } from "@/lib/actions/payments";
+import { matchMessages, type MatchState } from "@/lib/actions/payments";
 import type { SmsAnswer, SmsMatches } from "@/lib/api/types";
 import { formatMoney } from "@/lib/format";
 import { rules } from "@/lib/rules";
@@ -113,7 +115,13 @@ function Matches({ confirmed, results }: SmsMatches) {
 }
 
 export function MessageCheck() {
-  const [state, formAction, isPending] = useActionState(matchMessages, {});
+  const isReady = useIsReady();
+  const keepForm = (last: MatchState, form: FormData): Promise<MatchState> =>
+    matchMessages(last, form).catch((error) => keptForm(error, form));
+  const [state, formAction, isPending] = useActionState(
+    isReady ? keepForm : matchMessages,
+    {},
+  );
 
   return (
     <Card className="flex flex-col gap-5">

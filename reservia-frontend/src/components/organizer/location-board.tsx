@@ -90,6 +90,7 @@ export function LocationBoard({
         <StateTile
           tone="brand"
           icon={Map}
+          picture="place"
           title="No location yet"
           text={
             canAdd

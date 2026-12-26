@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Logo } from "@/components/layout/logo";
+import { Picture } from "@/components/picture/picture";
 import { SeatWall } from "./seat-wall";
 
 type AuthFrameProps = {
@@ -12,9 +13,16 @@ type AuthFrameProps = {
 export function AuthFrame({ headline, title, text, children }: AuthFrameProps) {
   return (
     <div className="grid flex-1 lg:grid-cols-2">
-      <header className="hidden flex-col justify-between gap-12 overflow-hidden bg-brand p-12 text-on-brand lg:flex">
+      <header
+        data-picture-card
+        className="hidden flex-col justify-between gap-6 overflow-hidden bg-brand p-12 text-on-brand lg:flex"
+      >
         <Logo className="self-start" />
-        <SeatWall />
+        <Picture
+          name="seatWall"
+          instead={<SeatWall />}
+          className="-mx-12 min-h-72 flex-1"
+        />
         <p className="font-display text-headline font-bold">{headline}</p>
       </header>
       <main

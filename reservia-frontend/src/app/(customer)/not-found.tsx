@@ -9,6 +9,7 @@ export default function CustomerNotFound() {
       heading="h1"
       tone="neutral"
       icon={Map}
+      picture="compass"
       title="Nothing here"
       text="This does not exist, or it belongs to another account."
     >

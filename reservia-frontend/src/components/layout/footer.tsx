@@ -21,7 +21,7 @@ export function Footer() {
             ))}
           </ul>
         </nav>
-        <p>© 2027 Reservia</p>
+        <p>© 2026 Reservia</p>
       </div>
     </footer>
   );
