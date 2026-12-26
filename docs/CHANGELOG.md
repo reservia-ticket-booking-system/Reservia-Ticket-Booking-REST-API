@@ -6,6 +6,32 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Profile page in 3D
+
+- The profile page shows a 3D pass with the name and the role, three keys, a lock and two
+  devices. The lock opens when somebody goes to the password form, and the screens go dark
+  at the log out buttons. It is the same page for customer, organizer and admin.
+- It uses `three` and `gsap` like the 3D hall on the landing page. See ADR 0018.
+- It works in dark mode, on a phone, without WebGL and with less motion. Five new browser
+  tests are in `reservia-frontend/tests/profile.spec.ts`.
+
+### Privacy page
+
+- `/privacy` says which data we save, who sees it and how long it stays. Links are in the
+  footer, the menu of the help pages and the form for a new account.
+- The help address is now in one place, `reservia-frontend/src/lib/help-address.ts`. It is
+  still an example and needs a real address before the site goes live.
+
+### Backup
+
+- The new service `backup` saves the database and the posters every day at 03:00 in the
+  folder `backups/`. See ADR 0017.
+- `docker compose run --rm restore newest` brings a backup back. It saves the state of
+  now first, and it changes everything or nothing.
+- The monitoring sends a mail when the backup of the day is missing.
+- New env variables in the root: `BACKUP_TIME` (03:00), `BACKUP_KEEP` (7),
+  `BACKUP_FOLDER` (`./backups`).
+
 ### Mails that fail are sent again
 
 - Mails wait in the new table `queued_mails` until the mail server takes them. A crash

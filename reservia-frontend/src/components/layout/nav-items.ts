@@ -98,6 +98,7 @@ export const footerItems = [
   { href: "/contact", label: "Contact" },
   { href: "/terms", label: "Terms" },
   { href: "/refund", label: "Refunds" },
+  { href: "/privacy", label: "Privacy" },
 ];
 
 export function isCurrent(pathname: string, href: string, exact = false) {

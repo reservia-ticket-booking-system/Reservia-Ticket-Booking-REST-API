@@ -34,6 +34,24 @@ test("an event page shows place, price and free seats", async ({ page }) => {
   await expect(page.getByText(/৳\s750/)).toBeVisible();
 });
 
+test("the privacy page is one click away", async ({ page }) => {
+  await page.goto("/register");
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Privacy" })
+    .click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy");
+  await expect(page.getByText(/your question goes to Google/)).toBeVisible();
+
+  await page.goto("/");
+  await page
+    .getByRole("navigation", { name: "Footer" })
+    .getByRole("link", { name: "Privacy" })
+    .click();
+  await expect(page).toHaveURL(/\/privacy$/);
+});
+
 test("a page that does not exist says so", async ({ page }) => {
   const answer = await page.goto("/no-such-page");
   expect(answer?.status()).toBe(404);

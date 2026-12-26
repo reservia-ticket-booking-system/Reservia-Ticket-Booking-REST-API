@@ -62,6 +62,7 @@ Together they used about 420 MB in the test.
 | Redis is down | 5 minutes | `docker compose restart redis` |
 | API is slow | 1 of 20 requests over 1 second for 10 minutes | "Slowest routes" on the dashboard |
 | Mails are not sent | More than 2 failures in 15 minutes | `MAIL_*` in `.env`, then the mail provider. Mails wait up to 3 days, codes do not |
+| Backup is missing | The backup of the day is still not there 3 hours later, or the service `backup` is off | `docker compose logs backup`, then the free space on the disk |
 
 A mail comes when it breaks and another one when it works again. While it stays
 broken, there is a reminder every 4 hours.
@@ -90,6 +91,9 @@ On 2026-12-26 with Docker on Linux and a mail server only for the test:
 | nginx stopped | 115 seconds |
 | Redis stopped | 5 minutes and 24 seconds |
 | Mail server stopped, 4 people register | 31 seconds |
+
+"Backup is missing" was tried with a waiting time of one minute instead of three hours:
+the mail came, and the alert ended after the next good backup.
 
 "API is slow" was not triggered. Docker Desktop on Windows was not tried.
 

@@ -34,13 +34,13 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 3 | Pronoy | CI with GitHub Actions on every PR | ✅ done, [#70](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/70) |
 | 4 | Walid | Branch protection for `main`, a light one for `dev` | ⏳ Walid sets it on GitHub |
 | 5 | Walid | Decisions: server, domain, budget, Google Client ID | ⏳ later, options are shown |
-| 6 | Walid | Server: HTTPS, firewall, daily backup, tested restore | ⏳ |
+| 6 | Walid | Server: HTTPS, firewall, a copy of the backups in another place | ⏳ |
 | 7 | Walid | First release: `dev` into `main`, live link | ⏳ |
 | 8 | Walid | CD with a way back to the old version | ⏳ |
 | 9 | Pronoy | Google login on the website | ✅ done, [#76](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/76) |
 | 10 | Walid | Trial online with real mail, bKash and Google | ⏳ |
 | 11 | Walid | Chatbot backend, free | ✅ done, [#80](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/80) |
-| 12 | Pronoy | Chat window on the website | ⏳ |
+| 12 | Pronoy | Chat window on the website | ✅ done, [#81](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/81) |
 | 13 | Walid | Kubernetes on a local cluster | ✅ done, [#73](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/73) |
 | 14 | Walid | Monitoring: dashboard, logs, mail when something breaks | ✅ done, [#74](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/74) |
 | 15 | Pronoy | Camera scan in all browsers | ✅ done, [#79](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/79) |
@@ -49,7 +49,10 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 17 | Walid | Cost estimate, security test results, README | ✅ done, [#78](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/78) |
 | 18 | Rafsan, Pronoy | Test on real phones | ⏳ |
 | 19 | Ema | Five small website tasks | ⏳ |
-| 20 | Walid | Mails that fail are sent again | 🔄 PR open |
+| 20 | Walid | Mails that fail are sent again | ✅ done, [#82](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/82) |
+| 21 | Walid | Backup every day, restore, mail when a backup is missing | 🔄 on `walid` |
+| 22 | Walid | Privacy page | 🔄 on `walid` |
+| 23 | Walid | Profile page in 3D | 🔄 on `walid` |
 
 ## Daily log
 

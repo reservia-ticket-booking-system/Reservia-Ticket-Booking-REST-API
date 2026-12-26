@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { CopyButton } from "@/components/ui/copy-button";
 import { PageTitle } from "@/components/ui/page-title";
+import { helpAddress } from "@/lib/help-address";
 
 export const metadata: Metadata = { title: "Contact" };
-
-const address = "help@reservia.test";
 
 export default function ContactPage() {
   return (
@@ -15,12 +14,12 @@ export default function ContactPage() {
       </p>
       <p className="flex flex-wrap items-center gap-4">
         <a
-          href={`mailto:${address}`}
+          href={`mailto:${helpAddress}`}
           className="inline-flex h-12 items-center font-mono font-semibold hover:text-brand-ink hover:underline"
         >
-          {address}
+          {helpAddress}
         </a>
-        <CopyButton text={address} label="the mail address" />
+        <CopyButton text={helpAddress} label="the mail address" />
       </p>
     </>
   );

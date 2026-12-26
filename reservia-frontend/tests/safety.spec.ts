@@ -171,7 +171,15 @@ test("the safety rules do not break a page", async ({ page, openAs }) => {
     one.on("pageerror", (error) => problems.push(String(error)));
   }
 
-  for (const path of ["/", "/events", `/events/${event.id}`, "/login", "/faq"]) {
+  const open = [
+    "/",
+    "/events",
+    `/events/${event.id}`,
+    "/login",
+    "/faq",
+    "/privacy",
+  ];
+  for (const path of open) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   }
