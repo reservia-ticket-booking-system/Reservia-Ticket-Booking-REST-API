@@ -27,7 +27,7 @@ export function HeroTicket({ children }: { children: ReactNode }) {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute top-0 right-2 hidden perspective-[1200px] xl:block"
+      className={`pointer-events-none absolute top-0 right-2 perspective-[1200px] ${styles.fits}`}
     >
       <div className={`transform-3d ${styles.leave}`}>
         <div className={`transform-3d ${styles.arrive}`}>
