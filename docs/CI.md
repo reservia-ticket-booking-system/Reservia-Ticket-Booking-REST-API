@@ -14,6 +14,9 @@ repository is public, so this costs nothing.
 The four run side by side, each on its own empty machine with its own database. No
 real password or key is used, so nothing has to be saved in the GitHub settings.
 
+The Docker check opens HTTPS on port 18443, because port 443 was already taken on the
+machine of GitHub.
+
 After a merge into `main` a second file, `.github/workflows/deploy.yml`, can update the
 server. It is off until somebody sets it up, see [SERVER.md](SERVER.md).
 

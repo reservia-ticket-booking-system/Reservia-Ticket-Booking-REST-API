@@ -131,16 +131,19 @@ jobs:
             sed -i "s/^$name=.*/$name=$(openssl rand -hex 32)/" .env.example
           done
           sed -i "s/^SEED_ADMIN_PASSWORD=.*/SEED_ADMIN_PASSWORD=Admin@1234/" .env.example
-          sed -i "s#^SITE_URL=.*#SITE_URL=https://localhost#; s/^SITE_DOMAIN=.*/SITE_DOMAIN=localhost/; s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=https/" .env.example
+          sed -i "s#^SITE_URL=.*#SITE_URL=https://localhost:18443#; s/^SITE_DOMAIN=.*/SITE_DOMAIN=localhost/; s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=https/" .env.example
           mv .env.example .env
+          printf 'services:\n  caddy:\n    ports: !override ["18443:443"]\n' > docker-compose.override.yml
       - name: Build and start everything
         run: docker compose up -d --build
       - name: Open the website
         run: |
           for page in / /events /login; do
             curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors --output /dev/null "http://localhost:8080$page"
-            curl --insecure --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors --output /dev/null "https://localhost$page"
+            curl --insecure --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors --output /dev/null "https://localhost:18443$page"
           done
       - name: Show the logs
         if: failure()
-        run: docker compose logs --tail 100
+        run: |
+          sudo ss -tlnp
+          docker compose logs --tail 100
