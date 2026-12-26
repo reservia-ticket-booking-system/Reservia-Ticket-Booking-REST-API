@@ -97,7 +97,7 @@ test("an admin can block several seats of any event at once", async ({
   const desk = await openAs(admin, `/admin/events/${event.id}`);
   await desk.getByRole("link", { name: "Seats" }).click();
   await desk
-    .getByRole("combobox", { name: "Choose a whole row" })
+    .getByRole("combobox", { name: "Choose many seats" })
     .selectOption("B");
   await desk.getByRole("button", { name: "Block", exact: true }).click();
   await expect(desk.getByText("10 seats are blocked.")).toBeVisible();

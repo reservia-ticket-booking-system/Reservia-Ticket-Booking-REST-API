@@ -3,14 +3,17 @@ import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { openAssistant } from "./assistant.mjs";
 import { googleKey, openGoogle } from "./google.mjs";
 import { openMailbox } from "./mailbox.mjs";
 import {
   admin,
   api,
+  assistant,
   bkashNumber,
   googleClientId,
   mailPort,
+  questionsPerDay,
   site,
 } from "./settings.mjs";
 
@@ -43,6 +46,11 @@ const env = {
   BKASH_NUMBER: bkashNumber,
   GOOGLE_CLIENT_ID: googleClientId,
   GOOGLE_TEST_KEY: googleKey,
+  CHAT_API_KEY: "tests",
+  CHAT_API_URL: `${assistant}/v1`,
+  CHAT_MODEL: "tests",
+  CHAT_DAILY_LIMIT: "1000",
+  CHAT_DAILY_LIMIT_PER_PERSON: String(questionsPerDay),
   PAYMENT_ALERT_EMAIL: "payments@reservia.test",
   MAIL_HOST: "127.0.0.1",
   MAIL_PORT: String(mailPort),
@@ -101,6 +109,7 @@ run("node_modules/typeorm/cli.js", "migration:run", "-d", "dist/database/data-so
 run("scripts/seed-demo.mjs");
 openMailbox();
 openGoogle();
+openAssistant();
 
 const trustTestGoogle = new URL("trust-test-google.mjs", import.meta.url).href;
 const start = ["--import", trustTestGoogle, "dist/main.js"];

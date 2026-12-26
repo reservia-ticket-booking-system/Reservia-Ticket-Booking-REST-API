@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
+import { ChatArea } from "@/components/chat/chat-area";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { OfflineNotice } from "@/components/states/offline-notice";
 import { darkPage, lightPage } from "@/styles/colors";
@@ -32,6 +34,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <ThemeProvider>
           {children}
+          <Suspense>
+            <ChatArea />
+          </Suspense>
           <OfflineNotice />
         </ThemeProvider>
       </body>

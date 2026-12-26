@@ -90,6 +90,29 @@ test("no page scrolls sideways on a small phone", async ({
   );
 });
 
+test("the assistant fills the phone and makes room for a page", async ({
+  page,
+  customer,
+}) => {
+  await logIn(page, customer, "/home");
+  await page.setViewportSize({ width: 360, height: 740 });
+  const chat = page.getByRole("dialog", { name: "Reservia assistant" });
+  await page.getByRole("button", { name: "Ask the assistant" }).tap();
+  await expect
+    .poll(() => chat.boundingBox())
+    .toEqual({ x: 0, y: 0, width: 360, height: 740 });
+
+  await chat
+    .getByRole("textbox", { name: "Your question" })
+    .fill("Is Monsoon Beats Live good?");
+  await chat.getByRole("button", { name: "Send" }).tap();
+  await chat.getByRole("link", { name: "Monsoon Beats Live" }).tap();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Monsoon Beats Live" }),
+  ).toBeVisible();
+  await expect(chat).toBeHidden();
+});
+
 test("the dialog for a new date fits on a small phone", async ({ openAs }) => {
   const event = await makeEvent();
   const page = await openAs(organizer);

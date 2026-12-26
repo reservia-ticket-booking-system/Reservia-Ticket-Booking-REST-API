@@ -14,6 +14,7 @@ import { callAsUser } from "@/lib/session";
 import { checkForm } from "@/lib/validation";
 
 const callsAtOnce = 5;
+const longestWait = 30_000;
 
 export type SeatChange = {
   status?: "available" | "blocked";
@@ -31,7 +32,7 @@ async function forEachSeat(
   seatIds: number[],
   work: (id: number) => Promise<unknown>,
 ): Promise<SeatsAnswer> {
-  const waiting = seatIds.slice(0, rules.seatsAtOnce).map(Number);
+  const waiting = seatIds.slice(0, rules.deletesAtOnce).map(Number);
   const done: number[] = [];
   let problem: Problem | undefined;
 
@@ -58,11 +59,12 @@ export async function changeSeats(
   seatIds: number[],
   { status, isAccessible }: SeatChange,
 ): Promise<SeatsAnswer> {
-  const done = seatIds.slice(0, rules.seatsAtOnce).map(Number);
+  const done = seatIds.slice(0, rules.mostSeats).map(Number);
   try {
     await callAsUser("/seats", {
       method: "PATCH",
       body: { resourceId: Number(eventId), seatIds: done, status, isAccessible },
+      longestWait,
     });
   } catch (error) {
     const problem = problemOf(error);

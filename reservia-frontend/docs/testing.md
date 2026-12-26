@@ -35,7 +35,7 @@ The tests use Microsoft Edge, which is part of Windows. On another system run
 | Watch it step by step | `pnpm exec playwright test booking --ui` |
 | Look at the last report | `pnpm exec playwright show-report` |
 
-`pnpm test` takes about a minute and a half. After a change in `src/`, build again
+`pnpm test` takes about two minutes. After a change in `src/`, build again
 before you run a single file, because the tests open the built website.
 
 ## What starts by itself
@@ -47,6 +47,7 @@ before you run a single file, because the tests open the built website.
 | `localhost:3103` and `3104` | A mailbox that catches every mail, so a test can read the code |
 | `localhost:3105` | A stand-in for Google that signs logins for the tests |
 | `localhost:3106` | The website again, with Google login switched on |
+| `localhost:3107` | A stand-in for the assistant, so no test uses up a real question |
 
 The database `reservia_website_test` is deleted and made again at every start. Keep
 nothing in it.
@@ -58,13 +59,14 @@ nothing in it.
 | `account.spec.ts` | Register, code, login, very fast login, wrong passwords, new password, log out |
 | `google.spec.ts` | New customer with Google, same account later, refused logins, Google not reachable or not set up |
 | `explore.spec.ts` | Filters in the link, event page, 404, light and dark |
-| `booking.spec.ts` | From the seat to the gate, held seats, giving a seat back, payment twice, rejected, cancelled |
-| `gate.spec.ts` | Reading a ticket with the camera, no camera |
-| `organizer.spec.ts` | New event, blocked seats, sale on and off, locations |
+| `booking.spec.ts` | From the seat to the gate, held seats, giving a seat back, payment twice, rejected, cancelled, many tickets |
+| `gate.spec.ts` | Reading a ticket with the camera, no camera, no `https` |
+| `chat.spec.ts` | Asking as a visitor and as a customer, links in an answer, busy, the daily limit |
+| `organizer.spec.ts` | New event, blocked seats, a whole hall at once, sale on and off, locations |
 | `event-status.spec.ts` | Moving an event, cancelling it, asking an admin, refunds, tickets |
 | `admin.spec.ts` | Accounts, IP blocks, editing an event, locations, blocking a row, audit log, charts |
 | `safety.spec.ts` | Closed pages, made-up login, hidden tokens, foreign forms, headers |
-| `phone.spec.ts` | Menu, picking with a finger, no sideways scrolling, dialogs fit |
+| `phone.spec.ts` | Menu, picking with a finger, no sideways scrolling, dialogs and the assistant fit |
 
 The camera in `gate.spec.ts` is a drawn picture of a real ticket. How well a phone
 reads a code in poor light or from a scratched screen has to be tried by hand. Phones
@@ -73,6 +75,9 @@ open the camera only on `localhost` or on an `https` address.
 The window where a person picks a Google account belongs to Google and is not tested
 here either. The backend checks the logins as always, only the key comes from the
 stand-in. Try the real window by hand, see [google-login.md](google-login.md).
+
+The stand-in assistant repeats the question. It shows that the window works, not that
+the real answers are good. Ask the real one by hand after a change in its rules.
 
 ## Write a new one
 
