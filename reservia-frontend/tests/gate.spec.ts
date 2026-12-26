@@ -63,6 +63,19 @@ test("the camera reads a ticket in a browser that cannot do it alone", async ({
   ).toBeVisible();
 });
 
+test("the gate says why the camera stays closed without https", async ({
+  openAs,
+}) => {
+  const gate = await openAs(organizer);
+  await gate.addInitScript(() => {
+    Object.defineProperty(window, "isSecureContext", { value: false });
+  });
+  await gate.goto("/organizer/scan");
+  await gate.getByRole("button", { name: "Start camera" }).click();
+  await expect(gate.getByText("when the address starts with https")).toBeVisible();
+  await expect(gate.getByRole("button", { name: "Try again" })).toHaveCount(0);
+});
+
 test("the gate says so when there is no camera", async ({ openAs }) => {
   const gate = await openAs(organizer);
   await gate.addInitScript(() => {

@@ -9,6 +9,8 @@ const hints: Record<CameraState, string> = {
   starting: "Starting the camera",
   on: "Hold the code in the frame",
   refused: "The camera is closed. Allow it in the browser, then try again.",
+  notSafe:
+    "The camera only opens when the address starts with https. Search the ticket number.",
   noCamera: "No camera found. Search the ticket number.",
   noReader:
     "The code reader did not load. Check the internet, then try again.",
@@ -56,7 +58,7 @@ export function ScanCamera({ isPaused, onCode }: ScanCameraProps) {
       >
         {hints[state]}
       </p>
-      {!isOn && (
+      {!isOn && state !== "notSafe" && (
         <Button
           variant="secondary"
           loading={state === "starting"}
