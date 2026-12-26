@@ -7,6 +7,11 @@ export const metadata: Metadata = { title: "Questions" };
 
 const questions = [
   {
+    ask: "Do I need an account?",
+    answer:
+      "Not to look at events. You need one to pick seats, because your tickets are saved in it.",
+  },
+  {
     ask: "How long is my seat kept?",
     answer: `${rules.holdMinutes} minutes. The ring on the screen shows how much is left. After that the seat is free for everybody again.`,
   },
@@ -23,6 +28,10 @@ const questions = [
   {
     ask: "How many seats can I take?",
     answer: `Up to ${rules.seatsPerPerson} seats for one event.`,
+  },
+  {
+    ask: "Can I cancel my booking?",
+    answer: `Yes, up to ${rules.cancelHours} hours before the start. Open “My bookings” and cancel it there. You get the full amount back.`,
   },
   {
     ask: "What if the event is moved or cancelled?",
