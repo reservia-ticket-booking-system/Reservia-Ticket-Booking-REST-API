@@ -1,7 +1,10 @@
 import type { Page } from "@playwright/test";
 import { logIn } from "./support/pages";
+import { allowSoftware3d, software3d } from "./support/software-3d";
 import { expect, test } from "./support/test";
 import { admin, organizer } from "./setup/settings.mjs";
+
+test.use({ launchOptions: software3d });
 
 const pictures = (page: Page) => page.locator("main canvas");
 
@@ -36,7 +39,9 @@ test("customer, organizer and admin see their own pass", async ({
     { person: admin, role: "Admin" },
   ];
   for (const { person, role } of people) {
-    const page = await openAs(person, "/profile");
+    const page = await openAs(person);
+    await allowSoftware3d(page);
+    await page.goto("/profile");
     await expect(
       page.getByRole("heading", { name: "Profile", level: 1 }),
     ).toBeVisible();
@@ -48,6 +53,7 @@ test("customer, organizer and admin see their own pass", async ({
 });
 
 test("a new name is on the page at once", async ({ page, customer }) => {
+  await allowSoftware3d(page);
   await logIn(page, customer, "/profile");
   await expectDrawn(page, 0);
   await page.getByRole("textbox", { name: "Full name" }).fill("Nadia Rahman");
@@ -62,6 +68,7 @@ test("the pictures stand still for people who want less motion", async ({
   customer,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await allowSoftware3d(page);
   await logIn(page, customer, "/profile");
   for (const index of [0, 1, 2, 3]) await expectDrawn(page, index);
 
@@ -74,6 +81,7 @@ test("the pictures stand still for people who want less motion", async ({
 });
 
 test("the lock opens while a password is typed", async ({ page, customer }) => {
+  await allowSoftware3d(page);
   await logIn(page, customer, "/profile");
   await page.mouse.move(0, 0);
   await expectDrawn(page, 2);
@@ -90,15 +98,7 @@ test("the lock opens while a password is typed", async ({ page, customer }) => {
 
 test("the profile works without 3D", async ({ page, customer }) => {
   await page.addInitScript(() => {
-    const open = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (
-      this: HTMLCanvasElement,
-      kind: string,
-      ...rest: unknown[]
-    ) {
-      if (kind.startsWith("webgl")) return null;
-      return Reflect.apply(open, this, [kind, ...rest]);
-    } as typeof open;
+    HTMLCanvasElement.prototype.getContext = () => null;
   });
   await logIn(page, customer, "/profile");
   await expect(page.getByRole("textbox", { name: "Email" })).toHaveValue(

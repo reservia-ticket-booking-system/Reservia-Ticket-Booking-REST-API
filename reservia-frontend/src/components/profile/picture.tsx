@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { canDraw3d } from "@/lib/can-draw-3d";
 import type { PictureName } from "./stage/stage";
 
 type PictureProps = {
@@ -11,6 +12,8 @@ type PictureProps = {
 };
 
 const nobody = { name: "", role: "" };
+
+let canDraw: boolean | undefined;
 
 export function Picture({
   name,
@@ -27,6 +30,8 @@ export function Picture({
     let leave: (() => void) | undefined;
 
     async function open() {
+      canDraw ??= canDraw3d();
+      if (!canDraw) return;
       const { openView } = await import("./stage/stage");
       if (isGone || !canvas.current) return;
       leave = await openView(

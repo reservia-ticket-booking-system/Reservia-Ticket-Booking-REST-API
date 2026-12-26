@@ -1,10 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { allowSoftware3d, software3d } from "./support/software-3d";
 
-test.use({
-  launchOptions: {
-    args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"],
-  },
-});
+test.use({ launchOptions: software3d });
 
 const hallOf = (page: Page) =>
   page.getByRole("region", { name: "From the door to your seat" });
@@ -30,22 +27,6 @@ async function seesOnly(page: Page, title: string) {
       hallOf(page).getByRole("listitem").filter({ hasText: name }),
     ).toHaveCSS("opacity", name === title ? "1" : "0");
   }
-}
-
-async function allowSoftware3d(page: Page) {
-  await page.addInitScript(() => {
-    const open = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (
-      this: HTMLCanvasElement,
-      kind: string,
-      options?: object,
-    ) {
-      return open.call(this, kind, {
-        ...options,
-        failIfMajorPerformanceCaveat: false,
-      });
-    } as typeof open;
-  });
 }
 
 const topOf = (place: Locator) =>
