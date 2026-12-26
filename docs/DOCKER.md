@@ -11,6 +11,7 @@ PowerShell and in a Linux or macOS terminal.
 
 | Service | What it does | Reachable from outside |
 | --- | --- | --- |
+| `caddy` | HTTPS, only on a server, see [SERVER.md](SERVER.md) | Yes, ports 80 and 443 |
 | `nginx` | Takes every request and passes it to the website | Yes, port `HTTP_PORT` |
 | `website` | Next.js, calls the API for the visitor | No |
 | `api` | NestJS | No |
@@ -176,8 +177,8 @@ file before and after:
 ## Good to know
 
 - **Login needs HTTPS or `localhost`.** The login cookies are marked as secure, so a
-  browser drops them on a plain `http://` address of a server. HTTPS comes with the
-  server.
+  browser drops them on a plain `http://` address of a server. How to get HTTPS is in
+  [SERVER.md](SERVER.md).
 - **Docker Desktop hides the address of the visitor.** On Windows and macOS all
   visitors look like one, so they share the limits. On a Linux server the API sees
   the real address.
@@ -186,6 +187,8 @@ file before and after:
 - **The subnet `172.30.10.0/24` is fixed**, because the API must know the address of
   the website (`IP_ALLOWLIST`). If another network on the machine has it, change it
   in the three places in `docker-compose.yml`.
+- **The subnet `172.30.20.0/24` is fixed too**, because nginx must know the address of
+  Caddy. It is in two places in `docker-compose.yml` and two in `nginx/default.conf`.
 
 ## When something does not start
 

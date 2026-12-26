@@ -6,6 +6,23 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Ready for the server
+
+- HTTPS: Caddy gets and renews the certificate by itself. It starts only with
+  `COMPOSE_PROFILES=https`. New in the `.env` of the root: `SITE_DOMAIN`.
+- nginx sees the real address of a visitor behind Caddy, so the limits count every visitor
+  apart. The network `edge` has the fixed subnet `172.30.20.0/24`.
+- `deploy/deploy.sh` updates the server: backup, build, start, check, and back to the
+  version before when something does not work.
+- GitHub can start the update after a merge into `main`. Off until it is set up.
+- How to set up the server is in [SERVER.md](SERVER.md), the reasons are in ADR 0021 and
+  0022.
+
+### Search engines, FAQ and About page
+
+- `robots.txt` and `sitemap.xml` for search engines.
+- Two more answers on the FAQ page, and the four steps of a booking on the About page.
+
 ### Fixed after online payment
 
 - A device without a graphics card now really sees pictures and icons in place of 3D. Chrome

@@ -33,10 +33,10 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 2 | Walid | Docker: nginx, website, API, PostgreSQL and Redis with one command | ✅ done, [#69](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/69) |
 | 3 | Pronoy | CI with GitHub Actions on every PR | ✅ done, [#70](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/70) |
 | 4 | Walid | Branch protection for `main`, a light one for `dev` | ⏳ Walid sets it on GitHub |
-| 5 | Walid | Decisions: server, domain, budget, Google Client ID | ⏳ later, options are shown |
-| 6 | Walid | Server: HTTPS, firewall, a copy of the backups in another place | ⏳ |
+| 5 | Walid | Decisions: server, domain, budget, Google Client ID | ✅ done: Azure with student credit, `reserviabd.com` |
+| 6 | Walid | Server: HTTPS, firewall, a copy of the backups in another place | 🔄 code on `walid`, the server itself is next |
 | 7 | Walid | First release: `dev` into `main`, live link | ⏳ |
-| 8 | Walid | CD with a way back to the old version | ⏳ |
+| 8 | Walid | CD with a way back to the old version | 🔄 code on `walid`, switched on after the first release |
 | 9 | Pronoy | Google login on the website | ✅ done, [#76](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/76) |
 | 10 | Walid | Trial online with real mail, bKash and Google | ⏳ |
 | 11 | Walid | Chatbot backend, free | ✅ done, [#80](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/80) |
@@ -48,16 +48,24 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 16b | Walid | Cancelling and postponing an event | ✅ done, [#75](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/75), [#77](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/77) |
 | 17 | Walid | Cost estimate, security test results, README | ✅ done, [#78](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/78) |
 | 18 | Rafsan, Pronoy | Test on real phones | ⏳ |
-| 19 | Ema | Five small website tasks | ⏳ |
+| 19 | Ema | Five small website tasks | ✅ done, [#89](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/89) |
 | 20 | Walid | Mails that fail are sent again | ✅ done, [#82](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/82) |
 | 21 | Walid | Backup every day, restore, mail when a backup is missing | ✅ done, [#84](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/84) |
 | 22 | Walid | Privacy page | ✅ done, [#84](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/84) |
 | 23 | Walid | Profile page in 3D | ✅ done, [#84](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/84) |
 | 24 | Pronoy | 3D on every page, slideshow, new end of the landing page, check of the whole project | ✅ done, [#86](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/86) |
 | 25 | Walid | Online payment with SSLCommerz, tickets without waiting | ✅ done, [#87](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/87) |
-| 26 | Walid | Browser tests on GitHub pass again, real contact address | 🔄 on `walid` |
+| 26 | Walid | Browser tests on GitHub pass again, real contact address | ✅ done, [#88](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/88) |
 
 ## Daily log
+
+### 2026-12-27
+
+- #88 and #89 merged into `dev`: the browser tests pass on GitHub again, and the first
+  work of Ema.
+- The domain `reserviabd.com` is bought, and the server will be on Azure.
+- HTTPS and the update of the server are written and tried on a test machine, see
+  [SERVER.md](SERVER.md). The real server is next.
 
 ### 2026-12-26
 
@@ -160,9 +168,8 @@ First thing tomorrow:
 
 ## Decisions waiting for the Product Owner
 
-1. Server. Recommended: DigitalOcean with 4 GB, see
+1. Server: decided, Azure `Standard_B2als_v2` with student credit. Other choices are in
    [COST_ESTIMATE.md](COST_ESTIMATE.md).
-2. Domain name.
-3. Google OAuth Client ID and the bKash number for `.env`.
-4. AI chatbot: decided, Google Gemini with the free plan.
-5. Trello board and project report: what the faculty wants to see.
+2. Domain name: decided, `reserviabd.com`.
+3. AI chatbot: decided, Google Gemini with the free plan.
+4. Trello board and project report: what the faculty wants to see.

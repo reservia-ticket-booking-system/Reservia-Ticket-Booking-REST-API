@@ -9,10 +9,16 @@ repository is public, so this costs nothing.
 | Backend | Lint, unit tests, build, migrations match the code, end-to-end tests |
 | Website | Lint, types, build |
 | Browser tests | Uses the real website and backend like a person: register, book, pay, scan |
-| Docker | Builds and starts everything with `docker-compose.yml` and opens three pages |
+| Docker | Builds and starts everything with `docker-compose.yml` and opens three pages, with and without HTTPS |
 
 The four run side by side, each on its own empty machine with its own database. No
 real password or key is used, so nothing has to be saved in the GitHub settings.
+
+The Docker check opens HTTPS on port 18443, because port 443 was already taken on the
+machine of GitHub.
+
+After a merge into `main` a second file, `.github/workflows/deploy.yml`, can update the
+server. It is off until somebody sets it up, see [SERVER.md](SERVER.md).
 
 ## When a check is red
 
