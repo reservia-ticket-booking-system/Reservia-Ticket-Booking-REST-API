@@ -54,7 +54,41 @@ make_backup() {
   mv -T "$work" "$folder/$name"
   trap - EXIT
   say "Backup done: $name, $(du -sh "$folder/$name" | cut -f1)"
-  remove_old
+}
+
+restore() {
+  local name="${1:-}" others
+  if [[ "$name" == newest ]]; then
+    name="$(newest)"
+  fi
+  if [[ -z "$name" ]] || ! names | grep -qxF -- "$name"; then
+    say "Choose one of these, or newest:"
+    names
+    exit 1
+  fi
+  others="$(psql -Atc "select count(*) from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid()")"
+  if ((others > 0)); then
+    say "The database is in use. Run first: docker compose stop api"
+    exit 1
+  fi
+  pg_restore --list "$folder/$name/database.dump" > /dev/null
+  gzip --test "$folder/$name/uploads.tgz"
+  if [[ "${2:-}" != without-copy ]]; then
+    say "Saving what is there now, so this can be undone"
+    if ! bash "$0" copy; then
+      say "That did not work, nothing was changed. To go on anyway: restore $name without-copy"
+      exit 1
+    fi
+  fi
+  gosu 1000:1000 tar -xpzf - -C /uploads < "$folder/$name/uploads.tgz"
+  if ! {
+    echo "set client_min_messages = warning; begin; drop schema public cascade; create schema public;"
+    pg_restore --file=- "$folder/$name/database.dump" && echo "commit;"
+  } | psql --quiet --output=/dev/null --set=ON_ERROR_STOP=1; then
+    say "The restore did not work, the database is as it was before"
+    exit 1
+  fi
+  say "Restored: $name. Now run: docker compose up -d"
 }
 
 every_day() {
@@ -89,11 +123,16 @@ fi
 
 case "${1:-}" in
   daily) every_day ;;
-  now) make_backup ;;
+  now)
+    make_backup
+    remove_old
+    ;;
+  copy) make_backup ;;
   list) names ;;
   check) up_to_date ;;
+  restore) restore "${2:-}" "${3:-}" ;;
   *)
-    echo "Use: now, list"
+    echo "Use: now, list, restore"
     exit 1
     ;;
 esac

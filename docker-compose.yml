@@ -109,7 +109,7 @@ services:
     stop_signal: SIGTERM
     entrypoint: ["bash", "/backup.sh"]
     command: ["daily"]
-    environment:
+    environment: &backup-settings
       PGHOST: postgres
       PGUSER: ${DATABASE_USERNAME}
       PGPASSWORD: ${DATABASE_PASSWORD}
@@ -131,6 +131,25 @@ services:
       timeout: 10s
       retries: 30
       start_period: 2m
+
+  restore:
+    <<: *common
+    image: postgres:16
+    profiles: [restore]
+    restart: "no"
+    init: true
+    stop_signal: SIGTERM
+    cap_add: [SETUID, SETGID]
+    entrypoint: ["bash", "/backup.sh", "restore"]
+    environment: *backup-settings
+    volumes:
+      - ./backup/backup.sh:/backup.sh:ro
+      - ${BACKUP_FOLDER:-./backups}:/backups
+      - uploads:/uploads
+    networks: [data]
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   website:
     <<: *common

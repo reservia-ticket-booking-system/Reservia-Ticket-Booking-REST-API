@@ -134,30 +134,44 @@ logged out and the codes on open tickets change.
 
 ## Restore
 
-This replaces what is in the database now. The services must be running. `NAME` is the
-name of the folder.
+This replaces what is in the database now and brings the posters back. Services that
+are not running must be started once before, so that there is a database.
 
 ```bash
 docker compose stop api
 ```
 ```bash
-docker compose cp backups/NAME/database.dump postgres:/tmp/reservia.dump
+docker compose run --rm restore newest
 ```
 ```bash
-docker compose exec postgres sh -c 'pg_restore -U $POSTGRES_USER -d $POSTGRES_DB --clean --if-exists --single-transaction /tmp/reservia.dump'
-```
-```bash
-docker compose start api
-```
-```bash
-docker compose cp backups/NAME/uploads.tgz api:/tmp/uploads.tgz
-```
-```bash
-docker compose exec api tar -xzf /tmp/uploads.tgz -C /app/uploads
+docker compose up -d
 ```
 
-If the backup is older than the code, run `docker compose up -d` afterwards. It
-brings the database up to date.
+Instead of `newest` write the name of a backup, for example `2026-12-26_03-00-00`.
+Visitors see an error while the API is stopped.
+
+- **Before anything changes, the state of now is saved too.** To undo a restore, restore
+  that backup. If the database is so broken that saving it fails, nothing is changed.
+  Write `without-copy` after the name to go on anyway.
+- **It is all or nothing.** If the restore fails in the middle, the database stays as it
+  was.
+- **An older backup is fine.** The last command brings the database up to date.
+- **On another machine** put `.env` and the folder of the backup in place, run
+  `docker compose up -d` and then the three commands.
+
+### What was tried
+
+On 2026-12-26 with 87 bookings, 166 tickets and a poster, comparing every row and every
+file before and after:
+
+| What was done | Result |
+| --- | --- |
+| Database and posters deleted, then restore | Everything the same, 1 second |
+| Backup of a restored database, restored again | Everything the same |
+| Backup file cut off in the middle | Refused, nothing changed |
+| Restore while the API runs | Refused, nothing changed |
+| Backup from before the last migration | Works, the migration ran after it |
+| Database off, or disk full, during a backup | No half backup stays, the old ones stay |
 
 ## Good to know
 

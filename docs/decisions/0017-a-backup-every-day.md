@@ -19,6 +19,10 @@ there is no backup, and then nobody knows who paid for which seat.
   as a check, and gets its name at the end.
 - **The newest 7 always stay**, no matter how old they are. Older ones go only after a
   new one worked.
+- **The restore is all or nothing**, and it saves the state of now first. A wrong
+  choice can be undone.
+- **The API must be stopped for a restore.** Otherwise a visitor could book in the middle
+  of it. The script checks this.
 - **The backups are in a normal folder** and not in a Docker volume.
   `docker compose down --volumes` deletes volumes, and a folder is easy to copy.
 
