@@ -53,7 +53,18 @@ test("no page scrolls sideways on a small phone", async ({
 }) => {
   const small = { width: 360, height: 740 };
   const visits = [
-    { page, paths: ["/", "/events", "/events/1", "/login", "/register", "/faq"] },
+    {
+      page,
+      paths: [
+        "/",
+        "/events",
+        "/events/1",
+        "/login",
+        "/register",
+        "/faq",
+        "/privacy",
+      ],
+    },
     {
       page: await openAs(customer),
       paths: ["/home", "/bookings", "/tickets", "/profile", "/events/1/seats"],

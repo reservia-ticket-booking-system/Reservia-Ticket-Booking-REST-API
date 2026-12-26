@@ -6,6 +6,13 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Privacy page
+
+- `/privacy` says which data we save, who sees it and how long it stays. Links are in the
+  footer, the menu of the help pages and the form for a new account.
+- The help address is now in one place, `reservia-frontend/src/lib/help-address.ts`. It is
+  still an example and needs a real address before the site goes live.
+
 ### Backup
 
 - The new service `backup` saves the database and the posters every day at 03:00 in the

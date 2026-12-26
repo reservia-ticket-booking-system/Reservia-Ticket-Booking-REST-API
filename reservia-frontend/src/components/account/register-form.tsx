@@ -1,6 +1,7 @@
 "use client";
 
 import { Mail, Smartphone, User } from "lucide-react";
+import Link from "next/link";
 import { FormError } from "@/components/forms/form-error";
 import { useFormAction } from "@/components/forms/use-form-action";
 import { Button } from "@/components/ui/button";
@@ -58,6 +59,15 @@ export function RegisterForm({ next }: { next: NextPage }) {
       <Button type="submit" size="large" loading={isPending}>
         Create account
       </Button>
+      <p className="text-center text-label text-ink-muted">
+        What we do with your data:{" "}
+        <Link
+          href="/privacy"
+          className="font-semibold text-ink underline underline-offset-4 hover:text-brand-ink"
+        >
+          Privacy
+        </Link>
+      </p>
       <NextPageLink href="/login" next={next}>
         Already have an account? Log in
       </NextPageLink>
