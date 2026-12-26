@@ -386,19 +386,21 @@ export class BookingsService {
         queryRunner.manager,
       );
 
+      await this.mailService.sendCancellationNotice(
+        {
+          to: booking.user.email,
+          name: booking.user.name,
+          bookingId: booking.id,
+          resourceName: booking.resource.name,
+          startsAt: booking.resource.startsAt,
+          amount: booking.totalAmount,
+          ticketNumbers: cancelledTickets.map((ticket) => ticket.ticketNumber),
+          refunded: refundedPayment !== null,
+          refundLater: refundStatus === PaymentStatus.RefundDue,
+        },
+        queryRunner.manager,
+      );
       await queryRunner.commitTransaction();
-
-      void this.mailService.sendCancellationNotice({
-        to: booking.user.email,
-        name: booking.user.name,
-        bookingId: booking.id,
-        resourceName: booking.resource.name,
-        startsAt: booking.resource.startsAt,
-        amount: booking.totalAmount,
-        ticketNumbers: cancelledTickets.map((ticket) => ticket.ticketNumber),
-        refunded: refundedPayment !== null,
-        refundLater: refundStatus === PaymentStatus.RefundDue,
-      });
 
       return `Booking cancelled with id ${id}`;
     } catch (error) {

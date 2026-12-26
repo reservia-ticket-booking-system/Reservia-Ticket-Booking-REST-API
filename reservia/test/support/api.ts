@@ -28,37 +28,28 @@ export class FakeMail {
   postponed: number[] = [];
   cancelRequests: number[] = [];
   cancelAnswers: { to: string; cancelled: boolean }[] = [];
-  hang = false;
-
-  private async wait(): Promise<void> {
-    if (this.hang) {
-      await new Promise(() => {});
-    }
-  }
 
   async sendWelcome(): Promise<void> {}
 
-  async sendBookingConfirmation(mail: { bookingId: number }): Promise<void> {
+  sendBookingConfirmation(mail: { bookingId: number }): Promise<void> {
     this.confirmed.push(mail.bookingId);
-    await this.wait();
-  }
-
-  async sendCancellationNotice(mail: { bookingId: number }): Promise<void> {
-    this.cancelled.push(mail.bookingId);
-    await this.wait();
-  }
-
-  sendEventCancelled(mail: {
-    bookingId: number;
-    refund: string;
-    reason: string;
-  }): Promise<void> {
-    this.eventCancelled.push(mail);
     return Promise.resolve();
   }
 
-  sendEventPostponed(mail: { bookingId: number }): Promise<void> {
-    this.postponed.push(mail.bookingId);
+  sendCancellationNotice(mail: { bookingId: number }): Promise<void> {
+    this.cancelled.push(mail.bookingId);
+    return Promise.resolve();
+  }
+
+  sendEventCancelled(
+    mails: { bookingId: number; refund: string; reason: string }[],
+  ): Promise<void> {
+    this.eventCancelled.push(...mails);
+    return Promise.resolve();
+  }
+
+  sendEventPostponed(mails: { bookingId: number }[]): Promise<void> {
+    this.postponed.push(...mails.map((mail) => mail.bookingId));
     return Promise.resolve();
   }
 
@@ -123,15 +114,16 @@ export class Api {
     readonly google: FakeGoogle,
   ) {}
 
-  static async start(): Promise<Api> {
+  static async start({ realMail = false } = {}): Promise<Api> {
     const mail = new FakeMail();
     const google = new FakeGoogle();
-    const module = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(MailService)
-      .useValue(mail)
+    const builder = Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(GoogleTokenVerifier)
-      .useValue(google)
-      .compile();
+      .useValue(google);
+    if (!realMail) {
+      builder.overrideProvider(MailService).useValue(mail);
+    }
+    const module = await builder.compile();
     const app = module.createNestApplication<NestExpressApplication>({
       logger: false,
     });

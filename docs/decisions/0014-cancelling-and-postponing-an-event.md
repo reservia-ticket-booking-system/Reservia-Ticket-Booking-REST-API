@@ -40,5 +40,6 @@ postponed event stay valid for the new date.
   way round. Without this a customer could book in the same moment as the cancel and
   keep a valid ticket.
 - Everybody gets a mail at once. A free Gmail account sends about 500 a day, so an
-  event with more bookings needs a mail service. Mails that fail are only in the log.
+  event with more bookings needs a mail service. Mails that fail are tried
+  again since ADR 0016.
 - Nobody can undo a cancel, not even the admin. The organizer makes a new event.

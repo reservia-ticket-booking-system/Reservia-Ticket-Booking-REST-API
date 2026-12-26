@@ -39,7 +39,7 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 8 | Walid | CD with a way back to the old version | ⏳ |
 | 9 | Pronoy | Google login on the website | ✅ done, [#76](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/76) |
 | 10 | Walid | Trial online with real mail, bKash and Google | ⏳ |
-| 11 | Walid | Chatbot backend, free | 🔄 PR open |
+| 11 | Walid | Chatbot backend, free | ✅ done, [#80](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/80) |
 | 12 | Pronoy | Chat window on the website | ⏳ |
 | 13 | Walid | Kubernetes on a local cluster | ✅ done, [#73](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/73) |
 | 14 | Walid | Monitoring: dashboard, logs, mail when something breaks | ✅ done, [#74](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/74) |
@@ -49,6 +49,7 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 17 | Walid | Cost estimate, security test results, README | ✅ done, [#78](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/78) |
 | 18 | Rafsan, Pronoy | Test on real phones | ⏳ |
 | 19 | Ema | Five small website tasks | ⏳ |
+| 20 | Walid | Mails that fail are sent again | 🔄 PR open |
 
 ## Daily log
 
@@ -95,6 +96,11 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 - Chatbot: Walid wants it free, so it uses the free plan of Google Gemini. The backend
   is ready and tested with a stand-in for Google. A real answer was not tried yet, it
   needs the key from Walid. The chat window is part 12.
+- #80 merged into `dev`: the chatbot. Walid tried it with the real key and it answers.
+- All 13 kinds of mail were tried with a stand-in for the mail server. They arrive, but
+  a mail was lost when the mail server was off for a moment, and an API that crashed
+  after cancelling an event told nobody. Now mails wait in the database until they are
+  sent, see ADR 0016.
 
 ### 2026-12-25
 
@@ -147,5 +153,5 @@ First thing tomorrow:
    [COST_ESTIMATE.md](COST_ESTIMATE.md).
 2. Domain name.
 3. Google OAuth Client ID and the bKash number for `.env`.
-4. AI chatbot: Google Gemini, free plan (Walid's choice: free). The key is still missing.
+4. AI chatbot: decided, Google Gemini with the free plan.
 5. Trello board and project report: what the faculty wants to see.

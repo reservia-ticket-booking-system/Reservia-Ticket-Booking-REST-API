@@ -1,15 +1,10 @@
-import {
-  Inject,
-  Injectable,
-  Logger,
-  OnApplicationShutdown,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { Transporter } from 'nodemailer';
+import type { EntityManager } from 'typeorm';
 import { localTime } from '../common/local-time.js';
-import { MAIL_TRANSPORT } from './mail.constants.js';
-
-const SHUTDOWN_WAIT_MS = 8000;
+import { MailQueue } from './mail-queue.service.js';
+import type { Mail } from './mail-queue.service.js';
+import { MailSender } from './mail-sender.service.js';
 
 export type BookingMail = {
   to: string;
@@ -31,29 +26,26 @@ type EventMail = {
 
 export type EventRefund = 'none' | 'free' | 'done' | 'later' | 'checking';
 
-@Injectable()
-export class MailService implements OnApplicationShutdown {
-  private readonly logger = new Logger('MailService');
-  private readonly sending = new Set<Promise<unknown>>();
+type EventCancelledMail = EventMail & {
+  bookingId: number;
+  amount: number;
+  refund: EventRefund;
+};
 
+type EventPostponedMail = EventMail & { bookingId: number; newStartsAt: Date };
+
+@Injectable()
+export class MailService {
   constructor(
-    @Inject(MAIL_TRANSPORT) private readonly transport: Transporter,
+    private readonly queue: MailQueue,
+    private readonly sender: MailSender,
     private readonly configService: ConfigService,
   ) {}
 
-  async onApplicationShutdown(): Promise<void> {
-    let timer: NodeJS.Timeout | undefined;
-    await Promise.race([
-      Promise.allSettled(this.sending),
-      new Promise((resolve) => {
-        timer = setTimeout(resolve, SHUTDOWN_WAIT_MS);
-      }),
-    ]);
-    clearTimeout(timer);
-    this.transport.close();
-  }
-
-  async sendBookingConfirmation(mail: BookingMail): Promise<void> {
+  async sendBookingConfirmation(
+    mail: BookingMail,
+    manager: EntityManager,
+  ): Promise<void> {
     const startsAt = this.time(mail.startsAt);
     const subject = `Reservia booking #${mail.bookingId} confirmed`;
     const text =
@@ -69,11 +61,12 @@ export class MailService implements OnApplicationShutdown {
       `<p>Ticket numbers:</p><ul>` +
       mail.ticketNumbers.map((number) => `<li>${number}</li>`).join('') +
       `</ul><p>Open My tickets on your phone at the entrance and show the code there.</p><p>Reservia</p>`;
-    await this.send(mail.to, subject, text, html);
+    await this.queue.add([{ to: mail.to, subject, text, html }], manager);
   }
 
   async sendCancellationNotice(
     mail: BookingMail & { refunded: boolean; refundLater?: boolean },
+    manager: EntityManager,
   ): Promise<void> {
     const startsAt = this.time(mail.startsAt);
     const subject = `Reservia booking #${mail.bookingId} cancelled`;
@@ -96,65 +89,66 @@ export class MailService implements OnApplicationShutdown {
       `<p>${refundLine}</p>` +
       (ticketLine ? `<p>${ticketLine}</p>` : '') +
       `<p>Reservia</p>`;
-    await this.send(mail.to, subject, text, html);
+    await this.queue.add([{ to: mail.to, subject, text, html }], manager);
   }
 
   async sendEventCancelled(
-    mail: EventMail & {
-      bookingId: number;
-      amount: number;
-      refund: EventRefund;
-    },
+    mails: EventCancelledMail[],
+    manager: EntityManager,
   ): Promise<void> {
-    const amount = this.money(mail.amount);
-    const refunds: Record<EventRefund, string> = {
-      none: 'No payment was taken for this booking. If you already sent money by bKash, send us the transaction ID from your booking and you get it back.',
-      free: 'This booking was free, so there is nothing to pay back.',
-      done: `A full refund of ${amount} has been issued.`,
-      later: `A full refund of ${amount} will be sent to your bKash number.`,
-      checking: `We are still checking your bKash payment of ${amount}. When the money came, you get all of it back.`,
-    };
-    await this.sendLines(mail.to, `${mail.resourceName} is cancelled`, [
-      `Hello ${mail.name},`,
-      `${mail.resourceName} (${this.time(mail.startsAt)}) is cancelled. Your booking #${mail.bookingId} is not valid any more.`,
-      `Reason: ${mail.reason}`,
-      refunds[mail.refund],
-      'Reservia',
-    ]);
+    await this.queue.add(
+      mails.map((mail) => this.eventCancelled(mail)),
+      manager,
+    );
   }
 
   async sendEventPostponed(
-    mail: EventMail & { bookingId: number; newStartsAt: Date },
+    mails: EventPostponedMail[],
+    manager: EntityManager,
   ): Promise<void> {
-    await this.sendLines(mail.to, `${mail.resourceName} has a new date`, [
-      `Hello ${mail.name},`,
-      `${mail.resourceName} moved from ${this.time(mail.startsAt)} to ${this.time(mail.newStartsAt)}.`,
-      `Reason: ${mail.reason}`,
-      `Your booking #${mail.bookingId} stays valid for the new date. If you cannot come, cancel it before the new start and you get a full refund.`,
-      'Reservia',
-    ]);
+    await this.queue.add(
+      mails.map((mail) =>
+        this.inLines(mail.to, `${mail.resourceName} has a new date`, [
+          `Hello ${mail.name},`,
+          `${mail.resourceName} moved from ${this.time(mail.startsAt)} to ${this.time(mail.newStartsAt)}.`,
+          `Reason: ${mail.reason}`,
+          `Your booking #${mail.bookingId} stays valid for the new date. If you cannot come, cancel it before the new start and you get a full refund.`,
+          'Reservia',
+        ]),
+      ),
+      manager,
+    );
   }
 
-  async sendCancelRequest(mail: {
-    resourceId: number;
-    resourceName: string;
-    startsAt: Date;
-    organizerName: string;
-    reason: string;
-  }): Promise<void> {
+  async sendCancelRequest(
+    mail: {
+      resourceId: number;
+      resourceName: string;
+      startsAt: Date;
+      organizerName: string;
+      reason: string;
+    },
+    manager: EntityManager,
+  ): Promise<void> {
     const to = this.configService.get<string>('PAYMENT_ALERT_EMAIL');
     if (!to) {
       return;
     }
-    await this.sendLines(to, `Cancel request for ${mail.resourceName}`, [
-      `${mail.organizerName} wants to cancel ${mail.resourceName} (event ${mail.resourceId}, ${this.time(mail.startsAt)}).`,
-      `Reason: ${mail.reason}`,
-      'Ticket sales are stopped. Cancel the event or reject the request in the admin panel.',
-    ]);
+    await this.sendLines(
+      to,
+      `Cancel request for ${mail.resourceName}`,
+      [
+        `${mail.organizerName} wants to cancel ${mail.resourceName} (event ${mail.resourceId}, ${this.time(mail.startsAt)}).`,
+        `Reason: ${mail.reason}`,
+        'Ticket sales are stopped. Cancel the event or reject the request in the admin panel.',
+      ],
+      manager,
+    );
   }
 
   async sendCancelAnswer(
     mail: EventMail & { cancelled: boolean },
+    manager: EntityManager,
   ): Promise<void> {
     await this.sendLines(
       mail.to,
@@ -169,23 +163,31 @@ export class MailService implements OnApplicationShutdown {
         `Reason: ${mail.reason}`,
         'Reservia',
       ],
+      manager,
     );
   }
 
-  async sendWelcome(to: string, name: string): Promise<void> {
+  async sendWelcome(
+    to: string,
+    name: string,
+    manager: EntityManager,
+  ): Promise<void> {
     const subject = 'Welcome to Reservia';
     const text = `Hello ${name},\n\nYour Reservia account is ready. You can now browse events, hold seats and book tickets.\n\nReservia`;
     const html = `<p>Hello ${this.escape(name)},</p><p>Your Reservia account is ready. You can now browse events, hold seats and book tickets.</p><p>Reservia</p>`;
-    await this.send(to, subject, text, html);
+    await this.queue.add([{ to, subject, text, html }], manager);
   }
 
-  async sendPaymentAlert(mail: {
-    bookingId: number;
-    amount: number | string;
-    transactionId: string;
-    senderNumber: string;
-    seatsHeld: boolean;
-  }): Promise<void> {
+  async sendPaymentAlert(
+    mail: {
+      bookingId: number;
+      amount: number | string;
+      transactionId: string;
+      senderNumber: string;
+      seatsHeld: boolean;
+    },
+    manager: EntityManager,
+  ): Promise<void> {
     const to = this.configService.get<string>('PAYMENT_ALERT_EMAIL');
     if (!to) {
       return;
@@ -200,22 +202,25 @@ export class MailService implements OnApplicationShutdown {
       seats,
       'Check your bKash account, then confirm or reject it in the admin panel.',
     ];
-    await this.send(
+    await this.sendLines(
       to,
       `Check the payment of booking #${mail.bookingId}`,
-      lines.join('\n'),
-      lines.map((line) => `<p>${this.escape(line)}</p>`).join(''),
+      lines,
+      manager,
     );
   }
 
-  async sendPaymentRejected(mail: {
-    to: string;
-    name: string;
-    bookingId: number;
-    amount: number | string;
-    reason: string;
-    refund: boolean;
-  }): Promise<void> {
+  async sendPaymentRejected(
+    mail: {
+      to: string;
+      name: string;
+      bookingId: number;
+      amount: number | string;
+      reason: string;
+      refund: boolean;
+    },
+    manager: EntityManager,
+  ): Promise<void> {
     const next = mail.refund
       ? `The booking is cancelled and ${this.money(mail.amount)} taka will be sent back to your bKash number.`
       : 'Check the transaction ID and send it again from your booking.';
@@ -226,11 +231,11 @@ export class MailService implements OnApplicationShutdown {
       next,
       'Reservia',
     ];
-    await this.send(
+    await this.sendLines(
       mail.to,
       `Payment of booking #${mail.bookingId} was not accepted`,
-      lines.join('\n\n'),
-      lines.map((line) => `<p>${this.escape(line)}</p>`).join(''),
+      lines,
+      manager,
     );
   }
 
@@ -249,10 +254,11 @@ export class MailService implements OnApplicationShutdown {
       `<p>Hello ${this.escape(mail.name)},</p>` +
       `<p>Your verification code is <b style="font-size:24px;letter-spacing:4px">${mail.code}</b></p>` +
       `<p>It works for ${mail.minutes} minutes. If you did not register at Reservia, ignore this mail.</p><p>Reservia</p>`;
-    const sent = await this.send(mail.to, subject, text, html, 'Email code');
-    if (!sent && this.configService.get<string>('NODE_ENV') === 'development') {
-      this.logger.warn(`Development only, code for ${mail.to}: ${mail.code}`);
-    }
+    await this.sender.sendNow(
+      { to: mail.to, subject, text, html },
+      'Email code',
+      `code for ${mail.to}: ${mail.code}`,
+    );
   }
 
   async sendLoginLocked(mail: {
@@ -270,12 +276,12 @@ export class MailService implements OnApplicationShutdown {
       'If it was not you, nobody got in. Make sure that your password is long and not used on another site.',
       'Reservia',
     ];
-    await this.send(
+    const letter = this.inLines(
       mail.to,
       'Too many wrong passwords on your Reservia account',
-      lines.join('\n\n'),
-      lines.map((line) => `<p>${this.escape(line)}</p>`).join(''),
+      lines,
     );
+    await this.sender.sendNow(letter, letter.subject);
   }
 
   async sendPasswordReset(mail: {
@@ -293,23 +299,47 @@ export class MailService implements OnApplicationShutdown {
       `<p>Hello ${this.escape(mail.name)},</p>` +
       `<p><a href="${this.escape(mail.link)}">Set a new password</a>. The link works once, for ${mail.minutes} minutes.</p>` +
       `<p>If you did not ask for this, ignore this mail.</p><p>Reservia</p>`;
-    const sent = await this.send(mail.to, subject, text, html);
-    if (!sent && this.configService.get<string>('NODE_ENV') === 'development') {
-      this.logger.warn(`Development only, reset link: ${mail.link}`);
-    }
+    await this.sender.sendNow(
+      { to: mail.to, subject, text, html },
+      subject,
+      `reset link: ${mail.link}`,
+    );
+  }
+
+  private eventCancelled(mail: EventCancelledMail): Mail {
+    const amount = this.money(mail.amount);
+    const refunds: Record<EventRefund, string> = {
+      none: 'No payment was taken for this booking. If you already sent money by bKash, send us the transaction ID from your booking and you get it back.',
+      free: 'This booking was free, so there is nothing to pay back.',
+      done: `A full refund of ${amount} has been issued.`,
+      later: `A full refund of ${amount} will be sent to your bKash number.`,
+      checking: `We are still checking your bKash payment of ${amount}. When the money came, you get all of it back.`,
+    };
+    return this.inLines(mail.to, `${mail.resourceName} is cancelled`, [
+      `Hello ${mail.name},`,
+      `${mail.resourceName} (${this.time(mail.startsAt)}) is cancelled. Your booking #${mail.bookingId} is not valid any more.`,
+      `Reason: ${mail.reason}`,
+      refunds[mail.refund],
+      'Reservia',
+    ]);
   }
 
   private async sendLines(
     to: string,
     subject: string,
     lines: string[],
+    manager: EntityManager,
   ): Promise<void> {
-    await this.send(
-      to,
-      subject,
-      lines.join('\n\n'),
-      lines.map((line) => `<p>${this.escape(line)}</p>`).join(''),
-    );
+    await this.queue.add([this.inLines(to, subject, lines)], manager);
+  }
+
+  private inLines(to: string, subject: string, lines: string[]): Mail {
+    return {
+      to: to,
+      subject: subject,
+      text: lines.join('\n\n'),
+      html: lines.map((line) => `<p>${this.escape(line)}</p>`).join(''),
+    };
   }
 
   private time(date: Date): string {
@@ -321,33 +351,6 @@ export class MailService implements OnApplicationShutdown {
 
   private money(amount: number | string): string {
     return Number(amount).toFixed(2);
-  }
-
-  private async send(
-    to: string,
-    subject: string,
-    text: string,
-    html: string,
-    label = subject,
-  ): Promise<boolean> {
-    if (!this.configService.get<string>('MAIL_HOST')) {
-      this.logger.warn(`MAIL_HOST is not set; "${label}" was not sent`);
-      return false;
-    }
-    const sending = this.transport.sendMail({ to, subject, text, html });
-    this.sending.add(sending);
-    try {
-      await sending;
-      this.logger.log(`"${label}" sent to ${to}`);
-      return true;
-    } catch (error) {
-      this.logger.error(
-        `Could not send "${label}" to ${to}: ${(error as Error).message}`,
-      );
-      return false;
-    } finally {
-      this.sending.delete(sending);
-    }
   }
 
   private escape(value: string): string {

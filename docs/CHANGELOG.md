@@ -6,6 +6,14 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Mails that fail are sent again
+
+- Mails wait in the new table `queued_mails` until the mail server takes them. A crash
+  or a mail server that is off for a while loses none. See ADR 0016.
+- **After pulling, run `npm run migration:run`** for development. Docker does it itself.
+- Codes and reset links are tried again for 45 seconds and are never stored.
+- New env variable: `MAIL_PER_SECOND` (5).
+
 ### Chatbot
 
 - `POST /chat` answers questions about events, the rules and the own bookings, in
