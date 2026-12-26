@@ -1,4 +1,4 @@
-import { makeEvent, unique } from "./support/api";
+import { callBackend, getToken, makeEvent, unique } from "./support/api";
 import { pickSeats, seat } from "./support/pages";
 import { expect, test } from "./support/test";
 import { organizer } from "./setup/settings.mjs";
@@ -96,6 +96,49 @@ test("an event that is off sale cannot be booked", async ({ openAs, customer }) 
 
   const buyer = await openAs(customer, `/events/${event.id}/seats`);
   await expect(buyer.getByRole("heading", { name: "Not on sale" })).toBeVisible();
+});
+
+test("a moved event stays at its new place and keeps a long text", async ({
+  openAs,
+}) => {
+  const name = unique("Second hall");
+  await callBackend("/locations", {
+    method: "POST",
+    token: await getToken(organizer),
+    body: { name, city: "Dhaka", address: "Mirpur 10, Dhaka" },
+  });
+  const event = await makeEvent();
+  const page = await openAs(organizer, `/organizer/events/${event.id}`);
+  const place = page.getByRole("combobox", { name: "Location" });
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  const text = page.getByRole("textbox", { name: "Description" });
+  const long = "A line of fifty letters, which is exactly as long.\n".repeat(58);
+  await place.selectOption({ label: `${name}, Dhaka` });
+  await text.fill(long + "a".repeat(3000 - long.length));
+  await save.click();
+  await expect(page.getByText("Saved", { exact: false }).first()).toBeVisible();
+  await expect(place.locator("option:checked")).toHaveText(`${name}, Dhaka`);
+
+  const newName = unique("Better name");
+  await page.getByRole("textbox", { name: "Event name" }).fill(newName);
+  await save.click();
+  await expect(page.getByRole("heading", { name: newName })).toBeVisible();
+  const saved = await callBackend<{ location: { name: string } }>(
+    `/resources/${event.id}`,
+  );
+  expect(saved.location.name).toBe(name);
+});
+
+test("the seat map keeps its place for the keyboard after a delete", async ({
+  openAs,
+}) => {
+  const event = await makeEvent();
+  const page = await openAs(organizer, `/organizer/events/${event.id}/seats`);
+  await seat(page, "B10").click();
+  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Yes, delete" }).click();
+  await expect(seat(page, "B10")).toHaveCount(0);
+  await expect(page.locator('[data-seat][tabindex="0"]')).toHaveCount(1);
 });
 
 test("a new location can be used for an event", async ({ openAs }) => {

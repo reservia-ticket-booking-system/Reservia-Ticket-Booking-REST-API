@@ -50,9 +50,10 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 18 | Rafsan, Pronoy | Test on real phones | ⏳ |
 | 19 | Ema | Five small website tasks | ⏳ |
 | 20 | Walid | Mails that fail are sent again | ✅ done, [#82](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/82) |
-| 21 | Walid | Backup every day, restore, mail when a backup is missing | 🔄 on `walid` |
-| 22 | Walid | Privacy page | 🔄 on `walid` |
-| 23 | Walid | Profile page in 3D | 🔄 on `walid` |
+| 21 | Walid | Backup every day, restore, mail when a backup is missing | ✅ done, [#84](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/84) |
+| 22 | Walid | Privacy page | ✅ done, [#84](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/84) |
+| 23 | Walid | Profile page in 3D | ✅ done, [#84](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/84) |
+| 24 | Pronoy | 3D on every page, slideshow, new end of the landing page, check of the whole project | 🔄 on `pronoy` |
 
 ## Daily log
 
