@@ -20,12 +20,10 @@ const ACTIONS: Record<string, AuditAction> = {
   DELETE: AuditAction.Delete,
 };
 
-// first path segment -> table name (when they differ)
 const TABLE_NAMES: Record<string, string> = {
   holds: 'seat_holds',
 };
 
-// login / register are not data changes worth auditing (and carry passwords)
 const SKIPPED_PATHS = ['auth'];
 
 @Injectable()
@@ -44,14 +42,14 @@ export class AuditInterceptor implements NestInterceptor {
       context.getHandler(),
       context.getClass(),
     ]);
-    const firstSegment =
-      request.originalUrl.split('?')[0].split('/').filter(Boolean)[0] ?? '';
+    const firstSegment = (
+      request.originalUrl.split('?')[0].split('/').filter(Boolean)[0] ?? ''
+    ).toLowerCase();
 
     if (!action || skip || SKIPPED_PATHS.includes(firstSegment)) {
       return next.handle();
     }
 
-    // written only after the route succeeded
     return next.handle().pipe(
       tap((result: unknown) => {
         const user = request.user as JwtPayload | undefined;
@@ -83,7 +81,6 @@ export class AuditInterceptor implements NestInterceptor {
     );
   }
 
-  // :id from the URL, otherwise the id of the created record
   private findEntityId(request: Request, result: unknown): string {
     const params = request.params as Record<string, string | undefined>;
     if (params.id) {

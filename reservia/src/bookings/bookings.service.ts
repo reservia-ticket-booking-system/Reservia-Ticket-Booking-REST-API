@@ -1,9 +1,7 @@
 
 import {
-  BadRequestException,
   ConflictException,
   ForbiddenException,
-  HttpException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -13,19 +11,21 @@ import {
   DataSource,
   FindOptionsWhere,
   In,
-  MoreThan,
   QueryRunner,
+  Raw,
   Repository,
 } from 'typeorm';
 import { Bookings } from './entities/bookings.entity.js';
 import { CreateBookingDto } from './dtos/create-booking.dto.js';
 import { BookingQueryDto } from './dtos/booking-query.dto.js';
 import { SeatHolds } from '../holds/entities/seat-holds.entity.js';
+import { OnlinePayments } from '../payments/entities/online-payments.entity.js';
 import { Payments } from '../payments/entities/payments.entity.js';
 import { Tickets } from '../tickets/entities/tickets.entity.js';
-import type { Resources } from '../resources/entities/resources.entity.js';
+import { Resources } from '../resources/entities/resources.entity.js';
 import { BookingStatus } from '../common/enums/booking-status.enum.js';
 import { HoldStatus } from '../common/enums/hold-status.enum.js';
+import { REAL_MONEY } from '../common/enums/payment-method.enum.js';
 import { PaymentStatus } from '../common/enums/payment-status.enum.js';
 import { TicketStatus } from '../common/enums/ticket-status.enum.js';
 import { AuditAction } from '../common/enums/audit-action.enum.js';
@@ -34,8 +34,35 @@ import { MailService } from '../mail/mail.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuditContext } from '../audit/audit-context.decorator.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
+import { inSeatOrder } from '../seats/seat-rows.js';
+import { secondsUntil } from '../common/seconds-until.js';
 
-export type BookingDetails = Bookings & { holds: SeatHolds[] };
+type BookingExtras = {
+  seatNumbers: string[];
+  expiresAt: Date | null;
+  remainingSeconds: number | null;
+  lastPayment: Pick<
+    Payments,
+    'id' | 'paymentMethod' | 'status' | 'note'
+  > | null;
+};
+export type ListedBooking = Bookings & BookingExtras;
+export type FullBooking = ListedBooking & { holds: SeatHolds[] };
+
+type ExtrasRow = {
+  id: number;
+  isKept: boolean;
+  seatNumbers: string[] | null;
+  holdsEndAt: Date | null;
+  lastPayment: BookingExtras['lastPayment'];
+};
+
+const seatsAreKept = (bookingId: string) =>
+  `COALESCE((
+     SELECT bool_and(h.status = 'active' AND h.expires_at > now())
+     FROM seat_holds h WHERE ${bookingId} = h.booking_id
+   ), false)`;
 
 @Injectable()
 export class BookingsService {
@@ -51,12 +78,28 @@ export class BookingsService {
   async createBooking(
     booking: CreateBookingDto,
     user: JwtPayload,
-  ): Promise<BookingDetails> {
+  ): Promise<FullBooking> {
+    let bookingId: number;
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
 
     try {
+      await queryRunner.manager
+        .createQueryBuilder(Resources, 'resource')
+        .withDeleted()
+        .where(
+          `resource.id IN (
+             SELECT s.resource_id FROM seat_holds h
+             JOIN seats s ON s.id = h.seat_id
+             WHERE h.id = ANY(:holdIds)
+           )`,
+          { holdIds: booking.holdIds },
+        )
+        .orderBy('resource.id', 'ASC')
+        .setLock('pessimistic_read')
+        .getMany();
+
       const holds = await queryRunner.manager
         .createQueryBuilder(SeatHolds, 'hold')
         .innerJoinAndSelect('hold.user', 'user')
@@ -78,6 +121,7 @@ export class BookingsService {
         if (hold.user.id !== user.id) {
           throw new ForbiddenException(
             `Hold with id ${hold.id} does not belong to you`,
+            { errorCode: ErrorCode.NotYours },
           );
         }
       }
@@ -86,6 +130,7 @@ export class BookingsService {
         if (hold.bookingId) {
           throw new ConflictException(
             `Hold with id ${hold.id} already belongs to booking ${hold.bookingId}`,
+            { errorCode: ErrorCode.HoldInBooking },
           );
         }
         if (
@@ -94,6 +139,7 @@ export class BookingsService {
         ) {
           throw new ConflictException(
             `Hold with id ${hold.id} is not active or has expired`,
+            { errorCode: ErrorCode.HoldEnded },
           );
         }
       }
@@ -101,6 +147,7 @@ export class BookingsService {
       if (holds.some((hold) => hold.seat.resource.id !== resource.id)) {
         throw new ConflictException(
           'All holds in one booking must be for the same resource',
+          { errorCode: ErrorCode.DifferentResources },
         );
       }
       if (
@@ -110,6 +157,7 @@ export class BookingsService {
       ) {
         throw new ConflictException(
           `Resource with id ${resource.id} is not open for booking`,
+          { errorCode: ErrorCode.ResourceNotOpen },
         );
       }
 
@@ -129,25 +177,23 @@ export class BookingsService {
       );
 
       await queryRunner.commitTransaction();
-      return await this.findBookingDetails(saved.id);
+      bookingId = saved.id;
     } catch (error) {
       if (queryRunner.isTransactionActive) {
         await queryRunner.rollbackTransaction();
       }
-      if (error instanceof HttpException) {
-        throw error;
-      }
-      throw new BadRequestException('Failed to create booking');
+      throw error;
     } finally {
       await queryRunner.release();
     }
+    return await this.findBookingDetails(bookingId);
   }
 
   async getMyBookings(
     query: BookingQueryDto,
     user: JwtPayload,
   ): Promise<{
-    data: Bookings[];
+    data: ListedBooking[];
     meta: { page: number; limit: number; total: number; totalPages: number };
   }> {
     const where: FindOptionsWhere<Bookings> = { user: { id: user.id } };
@@ -161,7 +207,7 @@ export class BookingsService {
     query: BookingQueryDto,
     user: JwtPayload,
   ): Promise<{
-    data: Bookings[];
+    data: ListedBooking[];
     meta: { page: number; limit: number; total: number; totalPages: number };
   }> {
     const resourceWhere: FindOptionsWhere<Resources> = {};
@@ -179,7 +225,7 @@ export class BookingsService {
     return await this.findPage(where, query);
   }
 
-  async getBookingById(id: number, user: JwtPayload): Promise<BookingDetails> {
+  async getBookingById(id: number, user: JwtPayload): Promise<FullBooking> {
     const booking = await this.findBookingDetails(id);
     const isOwner = booking.user.id === user.id;
     const isOrganizer = booking.resource.organizer.id === user.id;
@@ -188,7 +234,9 @@ export class BookingsService {
       !(user.role === Role.Customer && isOwner) &&
       !(user.role === Role.Organizer && isOrganizer)
     ) {
-      throw new ForbiddenException('You can only view your own bookings');
+      throw new ForbiddenException('You can only view your own bookings', {
+        errorCode: ErrorCode.NotYours,
+      });
     }
     return booking;
   }
@@ -212,16 +260,26 @@ export class BookingsService {
       if (booking.status === BookingStatus.Cancelled) {
         throw new ConflictException(
           `Booking with id ${id} is already cancelled`,
+          { errorCode: ErrorCode.BookingCancelled },
         );
       }
       if (booking.status === BookingStatus.Expired) {
         throw new ConflictException(
           `Booking with id ${id} has expired and cannot be cancelled`,
+          { errorCode: ErrorCode.BookingExpired },
+        );
+      }
+
+      if (booking.status === BookingStatus.Review) {
+        throw new ConflictException(
+          `The payment of booking ${id} is being checked; it cannot be cancelled now`,
+          { errorCode: ErrorCode.BookingInReview },
         );
       }
 
       const oldStatus = booking.status;
       let refundedPayment: Payments | null = null;
+      let refundStatus = PaymentStatus.Refunded;
       let cancelledTickets: Tickets[] = [];
 
       if (booking.status === BookingStatus.Pending) {
@@ -234,9 +292,16 @@ export class BookingsService {
         const hoursLeft =
           (new Date(booking.resource.startsAt).getTime() - Date.now()) /
           3_600_000;
-        if (hoursLeft < cutoffHours) {
+        const { postponedAt } = booking.resource;
+        const wasPostponed =
+          postponedAt !== null &&
+          new Date(booking.createdAt) < new Date(postponedAt);
+        if (hoursLeft < (wasPostponed ? 0 : cutoffHours)) {
           throw new ConflictException(
-            `A confirmed booking can only be cancelled until ${cutoffHours} hours before the start`,
+            wasPostponed
+              ? 'This booking could only be cancelled until the start'
+              : `A confirmed booking can only be cancelled until ${cutoffHours} hours before the start`,
+            { errorCode: ErrorCode.TooLateToCancel },
           );
         }
 
@@ -255,8 +320,12 @@ export class BookingsService {
           .setLock('pessimistic_write')
           .getOne();
         if (refundedPayment) {
+          refundStatus =
+            REAL_MONEY.includes(refundedPayment.paymentMethod)
+              ? PaymentStatus.RefundDue
+              : PaymentStatus.Refunded;
           await queryRunner.manager.update(Payments, refundedPayment.id, {
-            status: PaymentStatus.Refunded,
+            status: refundStatus,
           });
           await this.auditService.writeLog(
             {
@@ -266,7 +335,7 @@ export class BookingsService {
               entityId: refundedPayment.id,
               oldValues: { status: PaymentStatus.Completed },
               newValues: {
-                status: PaymentStatus.Refunded,
+                status: refundStatus,
                 amount: refundedPayment.amount,
               },
               context: context,
@@ -284,6 +353,7 @@ export class BookingsService {
         if (tickets.some((ticket) => ticket.status === TicketStatus.Used)) {
           throw new ConflictException(
             'This booking has a used ticket and cannot be cancelled',
+            { errorCode: ErrorCode.TicketUsed },
           );
         }
         cancelledTickets = tickets.filter(
@@ -317,28 +387,28 @@ export class BookingsService {
         queryRunner.manager,
       );
 
+      await this.mailService.sendCancellationNotice(
+        {
+          to: booking.user.email,
+          name: booking.user.name,
+          bookingId: booking.id,
+          resourceName: booking.resource.name,
+          startsAt: booking.resource.startsAt,
+          amount: booking.totalAmount,
+          ticketNumbers: cancelledTickets.map((ticket) => ticket.ticketNumber),
+          refunded: refundedPayment !== null,
+          refundLater: refundStatus === PaymentStatus.RefundDue,
+        },
+        queryRunner.manager,
+      );
       await queryRunner.commitTransaction();
-
-      await this.mailService.sendCancellationNotice({
-        to: booking.user.email,
-        name: booking.user.name,
-        bookingId: booking.id,
-        resourceName: booking.resource.name,
-        startsAt: booking.resource.startsAt,
-        amount: booking.totalAmount,
-        ticketNumbers: cancelledTickets.map((ticket) => ticket.ticketNumber),
-        refunded: refundedPayment !== null,
-      });
 
       return `Booking cancelled with id ${id}`;
     } catch (error) {
       if (queryRunner.isTransactionActive) {
         await queryRunner.rollbackTransaction();
       }
-      if (error instanceof HttpException) {
-        throw error;
-      }
-      throw new BadRequestException('Failed to cancel booking');
+      throw error;
     } finally {
       await queryRunner.release();
     }
@@ -355,14 +425,17 @@ export class BookingsService {
       if (booking.status !== BookingStatus.Pending) {
         throw new ConflictException(
           `Booking with id ${id} is ${booking.status}; only a pending booking can be deleted`,
+          { errorCode: ErrorCode.BookingNotDeletable },
         );
       }
-      const attempts = await queryRunner.manager.count(Payments, {
-        where: { booking: { id: id } },
-      });
-      if (attempts > 0) {
+      const ofBooking = { booking: { id: id } };
+      const wasTried =
+        (await queryRunner.manager.existsBy(Payments, ofBooking)) ||
+        (await queryRunner.manager.existsBy(OnlinePayments, ofBooking));
+      if (wasTried) {
         throw new ConflictException(
           'Booking has payment attempts; cancel it instead',
+          { errorCode: ErrorCode.BookingNotDeletable },
         );
       }
 
@@ -387,10 +460,7 @@ export class BookingsService {
       if (queryRunner.isTransactionActive) {
         await queryRunner.rollbackTransaction();
       }
-      if (error instanceof HttpException) {
-        throw error;
-      }
-      throw new BadRequestException('Failed to delete booking');
+      throw error;
     } finally {
       await queryRunner.release();
     }
@@ -400,32 +470,28 @@ export class BookingsService {
     where: FindOptionsWhere<Bookings>,
     query: BookingQueryDto,
   ): Promise<{
-    data: Bookings[];
+    data: ListedBooking[];
     meta: { page: number; limit: number; total: number; totalPages: number };
   }> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
-    if (query.status) {
-      where.status = query.status;
-    }
 
     const [data, total] = await this.bookingsRepo.findAndCount({
-      where: where,
-      relations: { user: true, resource: true },
+      where: query.status ? this.withStatus(where, query.status) : where,
+      relations: { user: true, resource: { location: true } },
       withDeleted: true,
       order: { id: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,
     });
-    await this.showExpired(data);
 
     return {
-      data: data,
+      data: await this.addExtras(data),
       meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };
   }
 
-  private async findBookingDetails(id: number): Promise<BookingDetails> {
+  private async findBookingDetails(id: number): Promise<FullBooking> {
     const booking = await this.bookingsRepo.findOne({
       where: { id: id },
       relations: {
@@ -444,33 +510,74 @@ export class BookingsService {
       relations: { seat: true },
       order: { id: 'ASC' },
     });
-    await this.showExpired([booking]);
-    return Object.assign(booking, { holds: holds });
+    const [withExtras] = await this.addExtras([booking]);
+    return Object.assign(withExtras, { holds: holds });
   }
 
-  private async showExpired(bookings: Bookings[]): Promise<void> {
-    const pendingIds = bookings
-      .filter((booking) => booking.status === BookingStatus.Pending)
-      .map((booking) => booking.id);
-    if (pendingIds.length === 0) {
-      return;
-    }
-    const validHolds = await this.dataSource.getRepository(SeatHolds).find({
-      where: {
-        bookingId: In(pendingIds),
-        status: HoldStatus.Active,
-        expiresAt: MoreThan(new Date()),
-      },
-    });
-    const stillValid = new Set(validHolds.map((hold) => hold.bookingId));
-    for (const booking of bookings) {
-      if (
-        booking.status === BookingStatus.Pending &&
-        !stillValid.has(booking.id)
-      ) {
+  private async addExtras(bookings: Bookings[]): Promise<ListedBooking[]> {
+    const rows: ExtrasRow[] = await this.dataSource.query(
+      `SELECT b.id AS "id",
+              ${seatsAreKept('b.id')} AS "isKept",
+              (
+                SELECT array_agg(s.seat_number ORDER BY ${inSeatOrder('s')})
+                FROM seat_holds h JOIN seats s ON s.id = h.seat_id
+                WHERE h.booking_id = b.id
+              ) AS "seatNumbers",
+              (
+                SELECT MIN(h.expires_at) FROM seat_holds h
+                WHERE h.booking_id = b.id AND h.status = 'active'
+              ) AS "holdsEndAt",
+              (
+                SELECT json_build_object(
+                  'id', p.id,
+                  'paymentMethod', p.payment_method,
+                  'status', p.status,
+                  'note', p.note
+                )
+                FROM payments p WHERE p.booking_id = b.id
+                ORDER BY p.id DESC LIMIT 1
+              ) AS "lastPayment"
+       FROM bookings b WHERE b.id = ANY($1::int[])`,
+      [bookings.map((booking) => booking.id)],
+    );
+    const extras = new Map(rows.map((row) => [row.id, row]));
+
+    return bookings.map((booking) => {
+      const row = extras.get(booking.id);
+      if (booking.status === BookingStatus.Pending && !row?.isKept) {
         booking.status = BookingStatus.Expired;
       }
+      const isWaiting =
+        booking.status === BookingStatus.Pending ||
+        booking.status === BookingStatus.Review;
+      const expiresAt = isWaiting ? (row?.holdsEndAt ?? null) : null;
+      return Object.assign(booking, {
+        seatNumbers: row?.seatNumbers ?? [],
+        expiresAt: expiresAt,
+        remainingSeconds: expiresAt ? secondsUntil(expiresAt) : null,
+        lastPayment: row?.lastPayment ?? null,
+      });
+    });
+  }
+
+  private withStatus(
+    where: FindOptionsWhere<Bookings>,
+    status: BookingStatus,
+  ): FindOptionsWhere<Bookings> | FindOptionsWhere<Bookings>[] {
+    if (status === BookingStatus.Pending) {
+      return { ...where, status: status, id: Raw(seatsAreKept) };
     }
+    if (status === BookingStatus.Expired) {
+      return [
+        { ...where, status: status },
+        {
+          ...where,
+          status: BookingStatus.Pending,
+          id: Raw((id) => `NOT ${seatsAreKept(id)}`),
+        },
+      ];
+    }
+    return { ...where, status: status };
   }
 
   private async lockBooking(
@@ -493,7 +600,9 @@ export class BookingsService {
 
   private checkOwner(booking: Bookings, user: JwtPayload): void {
     if (user.role !== Role.Admin && booking.user.id !== user.id) {
-      throw new ForbiddenException('You can only change your own bookings');
+      throw new ForbiddenException('You can only change your own bookings', {
+        errorCode: ErrorCode.NotYours,
+      });
     }
   }
 }

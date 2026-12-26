@@ -1,6 +1,6 @@
 # Reservia – Launch Brief
 
-Owner / Product Owner: M. Jahan Walid. Claude = senior developer and tech lead.
+Owner / Product Owner: M. Jahan Walid.
 
 ## Goal
 Turn the existing Reservia NestJS backend into a live, usable, industry-grade product within 7 days (deadline about 2026-12-24). The faculty will judge it by opening a live link and using the website. Longer term: a commercial product that earns money.
@@ -29,7 +29,7 @@ Dockerization; deployment; industry-grade backend; cost estimation; Trello; DevO
 7. Day 7: buffer, final deploy, demo accounts and a short guide for the faculty.
 
 ## Working rules
-- One feature per branch, PR into main, Product Owner merges. Keep main deployable.
+- One feature per branch from `dev`, PR into `dev`, Product Owner merges. `dev` goes into `main` on launch day. Keep both deployable.
 - Ask the Product Owner before: anything destructive, paid services, connecting external accounts, sensitive credentials, production deploys, major architecture changes. Decide routine, reversible things yourself and note them in the PR.
 - Never commit secrets. .env stays out of Git; keep .env.example current.
 - Before adopting a popular GitHub skill, tool or library, tell the Product Owner in one line why.

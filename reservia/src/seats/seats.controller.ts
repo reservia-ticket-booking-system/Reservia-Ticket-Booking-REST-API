@@ -3,6 +3,7 @@ import { SeatsService } from './seats.service.js';
 import { CreateSeatDto } from './dtos/create-seat.dto.js';
 import { ReplaceSeatDto } from './dtos/replace-seat.dto.js';
 import { UpdateSeatDto } from './dtos/update-seat.dto.js';
+import { UpdateSeatsDto } from './dtos/update-seats.dto.js';
 import { SeatQueryDto } from './dtos/seat-query.dto.js';
 import { Seats } from './entities/seats.entity.js';
 import { Public } from '../common/decorators/public.decorator.js';
@@ -10,11 +11,18 @@ import { Roles } from '../common/decorators/roles.decorator.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Role } from '../common/enums/role.enum.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
+import {
+  Returns,
+  ReturnsMessage,
+  ReturnsPage,
+} from '../common/decorators/returns.decorator.js';
+import { SeatDetails, SeatResponse } from './responses/seat.response.js';
 @Controller('seats')
 export class SeatsController {
   constructor(private readonly seatsService: SeatsService) {}
 
-  @Post('create-seat')
+  @Returns(SeatDetails)
+  @Post()
   @Roles(Role.Admin, Role.Organizer)
   async createSeat(
     @Body() seat: CreateSeatDto,
@@ -23,19 +31,32 @@ export class SeatsController {
     return await this.seatsService.createSeat(seat, user);
   }
 
+  @ReturnsPage(SeatResponse)
   @Public()
   @Get()
   async getAllSeats(@Query() query: SeatQueryDto) {
     return await this.seatsService.getAllSeats(query);
   }
 
+  @Returns(SeatDetails)
   @Public()
   @Get(':id')
   async getSeatById(@Param('id', ParseIntPipe) id: number): Promise<Seats> {
     return await this.seatsService.getSeatById(id);
   }
 
-  @Put('updateSeatFully/:id')
+  @ReturnsMessage()
+  @Patch()
+  @Roles(Role.Admin, Role.Organizer)
+  async updateSeats(
+    @Body() changes: UpdateSeatsDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<string> {
+    return await this.seatsService.updateSeats(changes, user);
+  }
+
+  @ReturnsMessage()
+  @Put(':id')
   @Roles(Role.Admin, Role.Organizer)
   async updateSeatFully(@Param('id', ParseIntPipe) id: number,@Body() seat: ReplaceSeatDto,
     @CurrentUser() user: JwtPayload,
@@ -43,7 +64,8 @@ export class SeatsController {
     return await this.seatsService.replaceSeat(id, seat, user);
   }
 
-  @Patch('updateSeatPartially/:id')
+  @ReturnsMessage()
+  @Patch(':id')
   @Roles(Role.Admin, Role.Organizer)
   async updateSeatPartially(@Param('id', ParseIntPipe) id: number,@Body() seat: UpdateSeatDto,
     @CurrentUser() user: JwtPayload,
@@ -51,6 +73,7 @@ export class SeatsController {
     return await this.seatsService.updateSeat(id, seat, user);
   }
 
+  @ReturnsMessage()
   @Delete(':id')
   @Roles(Role.Admin, Role.Organizer)
   async deleteSeat(@Param('id', ParseIntPipe) id: number,@CurrentUser() user: JwtPayload,): Promise<string> {

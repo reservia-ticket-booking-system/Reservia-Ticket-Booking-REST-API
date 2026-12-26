@@ -2,17 +2,17 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
-  HttpException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { randomInt, randomUUID } from 'crypto';
+import { randomUUID } from 'crypto';
 import {
   DataSource,
   FindOptionsWhere,
+  ILike,
   QueryFailedError,
   Repository,
 } from 'typeorm';
@@ -20,15 +20,15 @@ import { Payments } from './entities/payments.entity.js';
 import { CreatePaymentDto } from './dtos/create-payment.dto.js';
 import { PaymentQueryDto } from './dtos/payment-query.dto.js';
 import { Bookings } from '../bookings/entities/bookings.entity.js';
-import { Tickets } from '../tickets/entities/tickets.entity.js';
+import { TicketIssuer } from './ticket-issuer.service.js';
 import { SeatHolds } from '../holds/entities/seat-holds.entity.js';
 import { BookingStatus } from '../common/enums/booking-status.enum.js';
 import { HoldStatus } from '../common/enums/hold-status.enum.js';
 import { PaymentStatus } from '../common/enums/payment-status.enum.js';
-import { TicketStatus } from '../common/enums/ticket-status.enum.js';
 import { Role } from '../common/enums/role.enum.js';
 import { MailService } from '../mail/mail.service.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 @Injectable()
 export class PaymentsService {
@@ -38,8 +38,8 @@ export class PaymentsService {
     private readonly dataSource: DataSource,
     private readonly configService: ConfigService,
     private readonly mailService: MailService,
+    private readonly ticketIssuer: TicketIssuer,
   ) {}
-
 
   async createPayment(
     payment: CreatePaymentDto,
@@ -53,6 +53,7 @@ export class PaymentsService {
       );
     }
 
+    let paymentId: number;
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
@@ -73,11 +74,20 @@ export class PaymentsService {
       }
 
       if (booking.user.id !== user.id) {
-        throw new ForbiddenException('You can only pay for your own bookings');
+        throw new ForbiddenException('You can only pay for your own bookings', {
+          errorCode: ErrorCode.NotYours,
+        });
+      }
+      if (Number(booking.totalAmount) > 0 && !this.isMockAllowed()) {
+        throw new ForbiddenException(
+          'Mock payments are switched off, pay with bKash',
+          { errorCode: ErrorCode.MockPaymentOff },
+        );
       }
       if (booking.status !== BookingStatus.Pending) {
         throw new ConflictException(
           `Booking with id ${booking.id} is ${booking.status}; only a pending booking can be paid`,
+          { errorCode: ErrorCode.BookingNotPayable },
         );
       }
 
@@ -109,6 +119,7 @@ export class PaymentsService {
         await queryRunner.commitTransaction();
         throw new ConflictException(
           `A hold of booking ${booking.id} has expired; the booking is now expired and nothing was charged`,
+          { errorCode: ErrorCode.BookingExpired },
         );
       }
 
@@ -123,72 +134,53 @@ export class PaymentsService {
         });
         const savedFailed = await queryRunner.manager.save(failedPayment);
         await queryRunner.commitTransaction();
-        return await this.findPayment(savedFailed.id);
-      }
-
-      const newPayment = queryRunner.manager.create(Payments, {
-        booking: { id: booking.id },
-        amount: booking.totalAmount,
-        paymentMethod: payment.paymentMethod,
-        transactionId: `MOCK-${randomUUID()}`,
-        status: PaymentStatus.Completed,
-        paidAt: now,
-      });
-      const savedPayment = await queryRunner.manager.save(newPayment);
-
-      // 5. one ticket per seat, at the price fixed in the booking
-      const priceInCents = Math.round(
-        (Number(booking.totalAmount) * 100) / holds.length,
-      );
-      const tickets = holds.map((hold) =>
-        queryRunner.manager.create(Tickets, {
+        paymentId = savedFailed.id;
+      } else {
+        const newPayment = queryRunner.manager.create(Payments, {
           booking: { id: booking.id },
-          seat: { id: hold.seat.id },
-          ticketNumber: this.newTicketNumber(),
-          price: priceInCents / 100,
-          status: TicketStatus.Issued,
-        }),
-      );
-      await queryRunner.manager.save(tickets);
+          amount: booking.totalAmount,
+          paymentMethod: payment.paymentMethod,
+          transactionId: `MOCK-${randomUUID()}`,
+          status: PaymentStatus.Completed,
+          paidAt: now,
+        });
+        const savedPayment = await queryRunner.manager.save(newPayment);
 
-      if (
-        isDevelopment &&
-        String(this.configService.get('DEMO_FAIL_AFTER_TICKET_INSERT')) ===
-          'true'
-      ) {
-        throw new InternalServerErrorException(
-          'DEMO_FAIL_AFTER_TICKET_INSERT is on: the payment failed after the ticket insert and everything was rolled back',
+        const tickets = await this.ticketIssuer.issue(
+          queryRunner.manager,
+          booking,
+          holds,
         );
+
+        if (
+          isDevelopment &&
+          String(this.configService.get('DEMO_FAIL_AFTER_TICKET_INSERT')) ===
+            'true'
+        ) {
+          throw new InternalServerErrorException(
+            'DEMO_FAIL_AFTER_TICKET_INSERT is on: the payment failed after the ticket insert and everything was rolled back',
+          );
+        }
+
+        await this.mailService.sendBookingConfirmation(
+          {
+            to: booking.user.email,
+            name: booking.user.name,
+            bookingId: booking.id,
+            resourceName: booking.resource.name,
+            startsAt: booking.resource.startsAt,
+            amount: booking.totalAmount,
+            ticketNumbers: tickets.map((ticket) => ticket.ticketNumber),
+          },
+          queryRunner.manager,
+        );
+        await queryRunner.commitTransaction();
+
+        paymentId = savedPayment.id;
       }
-
-      await queryRunner.manager.update(Bookings, booking.id, {
-        status: BookingStatus.Confirmed,
-      });
-      await queryRunner.manager.update(
-        SeatHolds,
-        { bookingId: booking.id, status: HoldStatus.Active },
-        { status: HoldStatus.Completed },
-      );
-
-      await queryRunner.commitTransaction();
-
-      await this.mailService.sendBookingConfirmation({
-        to: booking.user.email,
-        name: booking.user.name,
-        bookingId: booking.id,
-        resourceName: booking.resource.name,
-        startsAt: booking.resource.startsAt,
-        amount: booking.totalAmount,
-        ticketNumbers: tickets.map((ticket) => ticket.ticketNumber),
-      });
-
-      return await this.findPayment(savedPayment.id);
     } catch (error) {
       if (queryRunner.isTransactionActive) {
         await queryRunner.rollbackTransaction();
-      }
-      if (error instanceof HttpException) {
-        throw error;
       }
       if (
         error instanceof QueryFailedError &&
@@ -196,12 +188,14 @@ export class PaymentsService {
       ) {
         throw new ConflictException(
           'A seat of this booking already has a valid ticket',
+          { errorCode: ErrorCode.SeatSold },
         );
       }
-      throw new BadRequestException('Failed to create payment');
+      throw error;
     } finally {
       await queryRunner.release();
     }
+    return await this.findPayment(paymentId);
   }
 
   async getAllPayments(query: PaymentQueryDto): Promise<{
@@ -211,14 +205,22 @@ export class PaymentsService {
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
 
-    const where: FindOptionsWhere<Payments> = {};
+    const base: FindOptionsWhere<Payments> = {};
     if (query.status) {
-      where.status = query.status;
+      base.status = query.status;
     }
+    const like = ILike(`%${query.search?.replace(/_/g, '\\_')}%`);
+    const where = query.search
+      ? [
+          { ...base, transactionId: like },
+          { ...base, senderNumber: like },
+        ]
+      : base;
 
     const [data, total] = await this.paymentsRepo.findAndCount({
       where: where,
-      relations: { booking: { user: true } },
+      relations: { booking: { user: true, resource: { location: true } } },
+      withDeleted: true,
       order: { id: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,
@@ -233,16 +235,30 @@ export class PaymentsService {
   async getPaymentById(id: number, user: JwtPayload): Promise<Payments> {
     const payment = await this.findPayment(id);
     if (user.role !== Role.Admin && payment.booking.user.id !== user.id) {
-      throw new ForbiddenException('You can only view your own payments');
+      throw new ForbiddenException('You can only view your own payments', {
+        errorCode: ErrorCode.NotYours,
+      });
     }
     return payment;
   }
 
-  private async findPayment(id: number): Promise<Payments> {
+  isMockAllowed(): boolean {
+    const setting = this.configService.get<boolean | string>('MOCK_PAYMENTS');
+    if (setting === undefined) {
+      return this.configService.get<string>('NODE_ENV') !== 'production';
+    }
+    return String(setting) === 'true';
+  }
+
+  async findPayment(id: number): Promise<Payments> {
     const payment = await this.paymentsRepo.findOne({
       where: { id: id },
       relations: {
-        booking: { user: true, resource: true, tickets: { seat: true } },
+        booking: {
+          user: true,
+          resource: { location: true },
+          tickets: { seat: true },
+        },
       },
       withDeleted: true,
     });
@@ -250,14 +266,5 @@ export class PaymentsService {
       throw new NotFoundException(`Payment with id ${id} not found`);
     }
     return payment;
-  }
-
-  private newTicketNumber(): string {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let code = '';
-    for (let i = 0; i < 8; i++) {
-      code += chars[randomInt(chars.length)];
-    }
-    return `RSV-${code.slice(0, 4)}-${code.slice(4)}`;
   }
 }

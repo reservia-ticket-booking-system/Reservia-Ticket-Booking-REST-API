@@ -3,6 +3,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
@@ -11,8 +12,15 @@ import {
 import type { Bookings } from '../../bookings/entities/bookings.entity.js';
 import { PaymentMethod } from '../../common/enums/payment-method.enum.js';
 import { PaymentStatus } from '../../common/enums/payment-status.enum.js';
+import { decimalAsNumber } from '../../common/decimal.transformer.js';
 
 @Entity('payments')
+@Index('idx_payments_booking_status', ['booking', 'status'])
+@Index('idx_payments_status_paid_at', ['status', 'paidAt'])
+@Index('uq_payments_transaction_id', ['transactionId'], {
+  unique: true,
+  where: `"status" <> 'rejected'`,
+})
 @Check('"amount" >= 0')
 export class Payments {
   @PrimaryGeneratedColumn()
@@ -32,6 +40,7 @@ export class Payments {
     type: 'decimal',
     precision: 10,
     scale: 2,
+    transformer: decimalAsNumber,
     nullable: false,
   })
   amount: number;
@@ -48,10 +57,25 @@ export class Payments {
     name: 'transaction_id',
     type: 'varchar',
     length: 100,
-    unique: true,
     nullable: true,
   })
   transactionId: string | null;
+
+  @Column({
+    name: 'sender_number',
+    type: 'varchar',
+    length: 20,
+    nullable: true,
+  })
+  senderNumber: string | null;
+
+  @Column({
+    name: 'note',
+    type: 'varchar',
+    length: 200,
+    nullable: true,
+  })
+  note: string | null;
 
   @Column({
     name: 'status',

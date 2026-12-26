@@ -1,6 +1,6 @@
 
 import { Type } from 'class-transformer';
-import { IsBoolean, IsEnum, IsInt, IsOptional, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsOptional, Min } from 'class-validator';
 import { PaymentMethod } from '../../common/enums/payment-method.enum.js';
 
 export class CreatePaymentDto {
@@ -9,7 +9,7 @@ export class CreatePaymentDto {
   @Type(() => Number)
   bookingId: number;
 
-  @IsEnum(PaymentMethod, {
+  @IsIn([PaymentMethod.Card, PaymentMethod.Cash, PaymentMethod.Mobile], {
     message: 'paymentMethod must be card, cash or mobile',
   })
   paymentMethod: PaymentMethod;

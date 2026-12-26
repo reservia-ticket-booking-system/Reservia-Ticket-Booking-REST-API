@@ -1,0 +1,8 @@
+apiVersion: 1
+
+providers:
+  - name: Reservia
+    folder: Reservia
+    type: file
+    options:
+      path: /etc/grafana/provisioning/dashboards

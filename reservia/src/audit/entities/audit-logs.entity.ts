@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
@@ -10,11 +11,13 @@ import type { Users } from '../../users/entities/users.entity.js';
 import { AuditAction } from '../../common/enums/audit-action.enum.js';
 
 @Entity('audit_logs')
+@Index('idx_audit_logs_entity', ['entityName', 'entityId'])
+@Index('idx_audit_logs_user_id', ['user'])
+@Index('idx_audit_logs_created_at', ['createdAt'])
 export class AuditLogs {
   @PrimaryGeneratedColumn()
   id: number;
 
-  // who made the change; empty for system actions
   @ManyToOne('Users', {
     nullable: true,
     onDelete: 'SET NULL',
@@ -32,7 +35,6 @@ export class AuditLogs {
   })
   action: AuditAction;
 
-  // table name, e.g. resources
   @Column({
     name: 'entity_name',
     type: 'varchar',
@@ -71,7 +73,6 @@ export class AuditLogs {
   })
   ipAddress: string | null;
 
-  // same value as the X-Request-Id header
   @Column({
     name: 'request_id',
     type: 'varchar',

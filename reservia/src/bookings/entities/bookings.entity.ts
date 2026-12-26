@@ -3,6 +3,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   OneToMany,
@@ -14,10 +15,14 @@ import type { Resources } from '../../resources/entities/resources.entity.js';
 import type { Tickets } from '../../tickets/entities/tickets.entity.js';
 import type { Payments } from '../../payments/entities/payments.entity.js';
 import { BookingStatus } from '../../common/enums/booking-status.enum.js';
+import { decimalAsNumber } from '../../common/decimal.transformer.js';
 
 
 
 @Entity('bookings')
+@Index('idx_bookings_user_id', ['user'])
+@Index('idx_bookings_resource_id', ['resource'])
+@Index('idx_bookings_status', ['status'])
 @Check('"total_amount" >= 0')
 export class Bookings {
   @PrimaryGeneratedColumn()
@@ -47,6 +52,7 @@ export class Bookings {
     type: 'decimal',
     precision: 10,
     scale: 2,
+    transformer: decimalAsNumber,
     nullable: false,
   })
   totalAmount: number;

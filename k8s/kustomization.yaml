@@ -1,0 +1,33 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: reservia
+
+resources:
+  - namespace.yaml
+  - network.yaml
+  - postgres.yaml
+  - redis.yaml
+  - migrate.yaml
+  - api.yaml
+  - website.yaml
+  - nginx.yaml
+
+secretGenerator:
+  - name: settings
+    envs: [.env]
+
+configMapGenerator:
+  - name: api
+    literals:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - DATABASE_MIGRATIONS_RUN=false
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - UPLOAD_DIR=uploads
+      - TRUST_PROXY=1
+      - IP_ALLOWLIST=10.244.0.0/16
+  - name: nginx
+    files: [default.conf=nginx.conf]

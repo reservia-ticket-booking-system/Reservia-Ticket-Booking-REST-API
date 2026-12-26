@@ -151,3 +151,12 @@ node_modules/
 dist/
 .env
 coverage/
+# macOS
+.DS_Store
+
+# Redis local dump
+dump.rdb
+
+# Uploaded posters
+reservia/uploads/
+/backups/

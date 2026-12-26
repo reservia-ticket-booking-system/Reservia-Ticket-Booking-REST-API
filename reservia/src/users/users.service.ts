@@ -13,6 +13,7 @@ import { Resources } from '../resources/entities/resources.entity.js';
 import { SeatHolds } from '../holds/entities/seat-holds.entity.js';
 import { Bookings } from '../bookings/entities/bookings.entity.js';
 import { Role } from '../common/enums/role.enum.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 @Injectable()
 export class UsersService implements OnModuleInit {
@@ -23,7 +24,9 @@ export class UsersService implements OnModuleInit {
   }
 
   async onModuleInit(): Promise<void> {
-    const email = this.configService.getOrThrow<string>('SEED_ADMIN_EMAIL');
+    const email = this.configService
+      .getOrThrow<string>('SEED_ADMIN_EMAIL')
+      .toLowerCase();
     const usr = await this.usersRepo.findOneBy({ email: email });
     if (usr) {
       return;
@@ -36,11 +39,12 @@ export class UsersService implements OnModuleInit {
         this.configService.getOrThrow<string>('SEED_ADMIN_PASSWORD'),
       ),
       role: Role.Admin,
+      emailVerifiedAt: new Date(),
     });
     await this.usersRepo.save(admin);
   }
 
-  private async hashPassword(password: string): Promise<string> {
+  async hashPassword(password: string): Promise<string> {
     const rounds = Number(this.configService.get('BCRYPT_SALT_ROUNDS') ?? 10);
     return await bcrypt.hash(password, rounds);
   }
@@ -48,7 +52,9 @@ export class UsersService implements OnModuleInit {
   private async checkEmailFree(email: string, ownId?: number): Promise<void> {
     const usr = await this.usersRepo.findOneBy({ email: email });
     if (usr && usr.id !== ownId) {
-      throw new ConflictException(`email ${email} is already registered`);
+      throw new ConflictException(`email ${email} is already registered`, {
+        errorCode: ErrorCode.EmailTaken,
+      });
     }
   }
 
@@ -56,17 +62,13 @@ export class UsersService implements OnModuleInit {
     await this.checkEmailFree(user.email);
 
     const { password, ...rest } = user;
-    let saved: Users;
-    try {
-      const userEntity = this.usersRepo.create({
+    const saved = await this.usersRepo.save(
+      this.usersRepo.create({
         ...rest,
         passwordHash: await this.hashPassword(password),
-      });
-      saved = await this.usersRepo.save(userEntity);
-    } catch {
-      throw new BadRequestException('Failed to create user');
-    }
-
+        emailVerifiedAt: new Date(),
+      }),
+    );
     return await this.getUserById(saved.id);
   }
 
@@ -118,6 +120,7 @@ export class UsersService implements OnModuleInit {
         email: true,
         role: true,
         isActive: true,
+        emailVerifiedAt: true,
         passwordHash: true,
       },
     });
@@ -137,10 +140,14 @@ export class UsersService implements OnModuleInit {
 
     if (id === currentUserId) {
       if (user.role && user.role !== usr.role) {
-        throw new ConflictException('You cannot change your own role');
+        throw new ConflictException('You cannot change your own role', {
+          errorCode: ErrorCode.OwnAccount,
+        });
       }
       if (user.isActive === false) {
-        throw new ConflictException('You cannot deactivate your own account');
+        throw new ConflictException('You cannot deactivate your own account', {
+          errorCode: ErrorCode.OwnAccount,
+        });
       }
     }
 
@@ -148,6 +155,7 @@ export class UsersService implements OnModuleInit {
     if (user.role && user.role !== usr.role && (await this.isUserInUse(id))) {
       throw new ConflictException(
         `User with id ${id} owns locations, resources, holds or bookings, so the role cannot be changed; set isActive to false instead`,
+        { errorCode: ErrorCode.UserInUse },
       );
     }
 
@@ -155,10 +163,13 @@ export class UsersService implements OnModuleInit {
     const updateData: Partial<Users> = { ...rest };
     if (password) {
       updateData.passwordHash = await this.hashPassword(password);
+      updateData.passwordChangedAt = new Date();
     }
 
     if (Object.keys(updateData).length === 0) {
-      throw new BadRequestException('Nothing to update');
+      throw new BadRequestException('Nothing to update', {
+        errorCode: ErrorCode.NothingToChange,
+      });
     }
 
     const res = (await this.usersRepo.update(id, updateData)).affected;
@@ -168,11 +179,29 @@ export class UsersService implements OnModuleInit {
     return await this.getUserById(id);
   }
 
+  async updateProfile(
+    id: number,
+    profile: { name?: string; phoneNumber?: string | null },
+  ): Promise<Users> {
+    if (profile.name === undefined && profile.phoneNumber === undefined) {
+      throw new BadRequestException('Nothing to update', {
+        errorCode: ErrorCode.NothingToChange,
+      });
+    }
+    await this.usersRepo.update(id, {
+      name: profile.name,
+      phoneNumber: profile.phoneNumber,
+    });
+    return await this.getUserById(id);
+  }
+
   async deleteUser(id: number, currentUserId: number): Promise<string> {
     await this.getUserById(id);
 
     if (id === currentUserId) {
-      throw new ConflictException('You cannot delete your own account');
+      throw new ConflictException('You cannot delete your own account', {
+        errorCode: ErrorCode.OwnAccount,
+      });
     }
 
 
@@ -180,6 +209,7 @@ export class UsersService implements OnModuleInit {
     {
       throw new ConflictException(
         `User with id ${id} owns locations, resources, holds or bookings, so it cannot be deleted; set isActive to false instead`,
+        { errorCode: ErrorCode.UserInUse },
       );
     }
 
@@ -192,7 +222,7 @@ export class UsersService implements OnModuleInit {
   }
 
   private async isUserInUse(id: number): Promise<boolean> {
-    const manager = this.usersRepo.manager; //TypeORM entity manager jeta diye multiple database op kora jay
+    const manager = this.usersRepo.manager;
     return (
       (await manager.exists(Locations, {
         where: { createdBy: { id: id } },

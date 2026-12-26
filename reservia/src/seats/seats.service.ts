@@ -1,16 +1,21 @@
-import {BadRequestException,ConflictException,ForbiddenException,HttpException,Injectable,NotFoundException} from '@nestjs/common';
+import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, FindOptionsWhere, Repository } from 'typeorm';
+import { DataSource, FindOptionsWhere, MoreThan, Repository } from 'typeorm';
 import { Seats } from './entities/seats.entity.js';
 import { Resources } from '../resources/entities/resources.entity.js';
 import { CreateSeatDto } from './dtos/create-seat.dto.js';
 import { ReplaceSeatDto } from './dtos/replace-seat.dto.js';
 import { UpdateSeatDto } from './dtos/update-seat.dto.js';
+import { UpdateSeatsDto } from './dtos/update-seats.dto.js';
 import { SeatQueryDto } from './dtos/seat-query.dto.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
 import { Role } from '../common/enums/role.enum.js';
+import { HoldStatus } from '../common/enums/hold-status.enum.js';
+import { SeatStatus } from '../common/enums/seat-status.enum.js';
 import { SeatHolds } from '../holds/entities/seat-holds.entity.js';
 import { Tickets } from '../tickets/entities/tickets.entity.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
+import { MAX_SEATS } from './seat-rows.js';
 
 @Injectable()
 export class SeatsService {
@@ -34,8 +39,11 @@ export class SeatsService {
       if (!resource) {
         throw new NotFoundException(`Resource with id ${seat.resourceId} not found`,);
       }
-      if (resource.capacity >= 260) {
-        throw new ConflictException('A resource can have at most 260 seats');
+      if (resource.capacity >= MAX_SEATS) {
+        throw new ConflictException(
+          `A resource can have at most ${MAX_SEATS} seats`,
+          { errorCode: ErrorCode.ResourceFull },
+        );
       }
 
       const seatNumber = `${seat.rowLetter}${seat.columnNumber}`;
@@ -44,7 +52,11 @@ export class SeatsService {
         seatNumber: seatNumber,
       });
       if (exists) {
-        throw new ConflictException(`Seat ${seatNumber} already exists in resource ${resource.id}`,);}
+        throw new ConflictException(
+          `Seat ${seatNumber} already exists in resource ${resource.id}`,
+          { errorCode: ErrorCode.SeatExists },
+        );
+      }
 
       const seatEntity = queryRunner.manager.create(Seats, {
         resource: resource,
@@ -63,11 +75,10 @@ export class SeatsService {
       return savedSeat;
     } 
     catch (error) {
-      await queryRunner.rollbackTransaction();
-      if (error instanceof HttpException) {
-        throw error;
+      if (queryRunner.isTransactionActive) {
+        await queryRunner.rollbackTransaction();
       }
-      throw new BadRequestException('Failed to create seat');
+      throw error;
     } finally {
       await queryRunner.release();
     }
@@ -119,15 +130,15 @@ export class SeatsService {
     await this.checkRenumber(oldSeat, seatNumber);
     await this.checkDuplicate(oldSeat.resource.id, seatNumber, id);
 
-    this.seatsRepo.merge(oldSeat, seat);
-    oldSeat.seatNumber = seatNumber;
-    await this.seatsRepo.save(oldSeat);
+    await this.saveSeat(id, seat, seatNumber);
     return `Seat updated with id ${id}`;
   }
 
   async updateSeat(id: number,seat: UpdateSeatDto,user: JwtPayload,): Promise<string> {
     if (Object.keys(seat).length === 0) {
-      throw new BadRequestException('Nothing to update');
+      throw new BadRequestException('Nothing to update', {
+        errorCode: ErrorCode.NothingToChange,
+      });
     }
     const oldSeat = await this.getOwnedSeat(id, user);
     const seatNumber = `${seat.rowLetter ?? oldSeat.rowLetter}${
@@ -136,10 +147,66 @@ export class SeatsService {
     await this.checkRenumber(oldSeat, seatNumber);
     await this.checkDuplicate(oldSeat.resource.id, seatNumber, id);
 
-    this.seatsRepo.merge(oldSeat, seat);
-    oldSeat.seatNumber = seatNumber;
-    await this.seatsRepo.save(oldSeat);
+    await this.saveSeat(id, seat, seatNumber);
     return `Seat updated with id ${id}`;
+  }
+
+  async updateSeats(
+    { resourceId, seatIds, ...changes }: UpdateSeatsDto,
+    user: JwtPayload,
+  ): Promise<string> {
+    if (changes.status === undefined && changes.isAccessible === undefined) {
+      throw new BadRequestException('Nothing to update', {
+        errorCode: ErrorCode.NothingToChange,
+      });
+    }
+    await this.checkResourceOwner(resourceId, user);
+
+    await this.dataSource.transaction(async (manager) => {
+      const seats = await manager
+        .createQueryBuilder(Seats, 'seat')
+        .where('seat.id = ANY(:seatIds)', { seatIds })
+        .andWhere('seat.resource_id = :resourceId', { resourceId })
+        .orderBy('seat.id', 'ASC')
+        .setLock('pessimistic_write')
+        .getMany();
+      if (seats.length !== seatIds.length) {
+        const found = new Set(seats.map((seat) => seat.id));
+        const missing = seatIds.find((id) => !found.has(id));
+        throw new NotFoundException(
+          `Seat with id ${missing} not found in resource ${resourceId}`,
+        );
+      }
+
+      if (changes.status === SeatStatus.Blocked) {
+        const newlyBlocked = seats
+          .filter((seat) => seat.status !== SeatStatus.Blocked)
+          .map((seat) => seat.id);
+        const held = await manager
+          .createQueryBuilder(SeatHolds, 'hold')
+          .innerJoinAndSelect('hold.seat', 'seat')
+          .where('seat.id = ANY(:newlyBlocked)', { newlyBlocked })
+          .andWhere('hold.status = :status', { status: HoldStatus.Active })
+          .andWhere('hold.expires_at > now()')
+          .orderBy('seat.id', 'ASC')
+          .getMany();
+        if (held.length > 0) {
+          const names = held.slice(0, 5).map((hold) => hold.seat.seatNumber);
+          throw new ConflictException(
+            `${held.length} of these seats are held by customers and cannot be blocked now: ${names.join(', ')}`,
+            { errorCode: ErrorCode.SeatHeld },
+          );
+        }
+      }
+
+      await manager
+        .createQueryBuilder()
+        .update(Seats)
+        .set(changes)
+        .where('id = ANY(:seatIds)', { seatIds })
+        .execute();
+    });
+    return `${seatIds.length} seats updated in resource ${resourceId}`;
   }
 
   async deleteSeat(id: number, user: JwtPayload): Promise<string> {
@@ -164,6 +231,7 @@ export class SeatsService {
       if (timesHeld > 0) {
         throw new ConflictException(
           `Seat ${seat.seatNumber} was held before and cannot be deleted; set its status to blocked instead`,
+          { errorCode: ErrorCode.SeatInUse },
         );
       }
       const timesSold = await queryRunner.manager.count(Tickets, {
@@ -172,14 +240,20 @@ export class SeatsService {
       if (timesSold > 0) {
         throw new ConflictException(
           `Seat ${seat.seatNumber} was sold before and cannot be deleted; set its status to blocked instead`,
+          { errorCode: ErrorCode.SeatInUse },
         );
       }
 
       if (resource.capacity <= 1) {
-        throw new ConflictException('A resource must keep at least one seat');
+        throw new ConflictException('A resource must keep at least one seat', {
+          errorCode: ErrorCode.LastSeat,
+        });
       }
 
-      await queryRunner.manager.delete(Seats, id);
+      const { affected } = await queryRunner.manager.delete(Seats, id);
+      if (!affected) {
+        throw new NotFoundException(`Seat with id ${id} not found`);
+      }
       await queryRunner.manager.update(Resources, resource.id, {
         capacity: resource.capacity - 1,
       });
@@ -187,11 +261,10 @@ export class SeatsService {
       await queryRunner.commitTransaction();
       return `Seat deleted with id ${id}`;
     } catch (error) {
-      await queryRunner.rollbackTransaction();
-      if (error instanceof HttpException) {
-        throw error;
+      if (queryRunner.isTransactionActive) {
+        await queryRunner.rollbackTransaction();
       }
-      throw new BadRequestException('Failed to delete seat');
+      throw error;
     } finally {
       await queryRunner.release();
     }
@@ -208,6 +281,7 @@ export class SeatsService {
     if (user.role !== Role.Admin && resource.organizer.id !== user.id) {
       throw new ForbiddenException(
         'You can only change seats of your own resources',
+        { errorCode: ErrorCode.NotYours },
       );
     }
   }
@@ -217,6 +291,40 @@ export class SeatsService {
     await this.checkResourceOwner(seat.resource.id, user);
     return seat;
   }
+
+  private async saveSeat(
+    id: number,
+    changes: Partial<Seats>,
+    seatNumber: string,
+  ): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      const seat = await manager.findOne(Seats, {
+        where: { id: id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!seat) {
+        throw new NotFoundException(`Seat with id ${id} not found`);
+      }
+      if (
+        changes.status === SeatStatus.Blocked &&
+        seat.status !== SeatStatus.Blocked
+      ) {
+        const isHeld = await manager.existsBy(SeatHolds, {
+          seat: { id: id },
+          status: HoldStatus.Active,
+          expiresAt: MoreThan(new Date()),
+        });
+        if (isHeld) {
+          throw new ConflictException(
+            `Seat ${seat.seatNumber} is held by a customer and cannot be blocked now`,
+            { errorCode: ErrorCode.SeatHeld },
+          );
+        }
+      }
+      await manager.save(manager.merge(Seats, seat, changes, { seatNumber }));
+    });
+  }
+
   private async checkRenumber(seat: Seats, seatNumber: string): Promise<void> {
     if (seat.seatNumber === seatNumber) {
       return;
@@ -230,6 +338,7 @@ export class SeatsService {
     if (timesHeld > 0 || timesSold > 0) {
       throw new ConflictException(
         `Seat ${seat.seatNumber} was held or sold before; its number cannot change`,
+        { errorCode: ErrorCode.SeatInUse },
       );
     }
   }
@@ -242,6 +351,7 @@ export class SeatsService {
     if (exists && exists.id !== id) {
       throw new ConflictException(
         `Seat ${seatNumber} already exists in resource ${resourceId}`,
+        { errorCode: ErrorCode.SeatExists },
       );
     }
   }

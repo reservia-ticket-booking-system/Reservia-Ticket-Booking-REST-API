@@ -1,66 +1,86 @@
-import {BadRequestException,Injectable,UnauthorizedException,} from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import {BadRequestException,ForbiddenException,Injectable,UnauthorizedException,} from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import { LoginAttemptsService } from './login-attempts.service.js';
+import { SessionsService } from './sessions.service.js';
+import type { LoginTokens } from './sessions.service.js';
+import { MailService } from '../mail/mail.service.js';
 import { UsersService } from '../users/users.service.js';
 import { Users } from '../users/entities/users.entity.js';
-import { Role } from '../common/enums/role.enum.js';
-import { RegisterDto } from './dtos/register.dto.js';
 import { LoginDto } from './dtos/login.dto.js';
+import { UpdateProfileDto } from './dtos/update-profile.dto.js';
 import { ChangePasswordDto } from './dtos/change-password.dto.js';
-import { MailService } from '../mail/mail.service.js';
-import { JwtPayload } from './jwt.strategy.js';
+import { EmailVerificationService } from './email-verification.service.js';
+import { GoogleLoginService } from './google-login.service.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 @Injectable()
 export class AuthService {
   constructor( private readonly usersService: UsersService,
-    private readonly jwtService: JwtService,
+    private readonly sessionsService: SessionsService,
+    private readonly loginAttempts: LoginAttemptsService,
     private readonly mailService: MailService,
+    private readonly emailVerificationService: EmailVerificationService,
+    private readonly googleLoginService: GoogleLoginService,
   ) {}
 
-  async register(user: RegisterDto): Promise<Users> {
-    const saved = await this.usersService.createUser({
-      name: user.name,
-      email: user.email,
-      password: user.password,
-      phoneNumber: user.phoneNumber,
-      role: Role.Customer,
-    });
-
-    void this.mailService.sendWelcome(saved.email, saved.name);
-    return saved;
+  async verifyEmail(
+    email: string,
+    code: string,
+  ): Promise<LoginTokens> {
+    return await this.sessionsService.open(
+      await this.emailVerificationService.verify(email, code),
+    );
   }
 
-  async login(loginDto: LoginDto): Promise<{ accessToken: string }> {
+  async loginWithGoogle(idToken: string): Promise<LoginTokens> {
+    return await this.sessionsService.open(
+      await this.googleLoginService.findOrCreateUser(idToken),
+    );
+  }
+
+  async login(loginDto: LoginDto, ip: string): Promise<LoginTokens> {
+    const attempt = await this.loginAttempts.start(loginDto.email, ip);
     const user = await this.usersService.getUserByEmailWithPassword(
       loginDto.email,
     );
-    if (!user) {
-      throw new UnauthorizedException('Invalid email or password');
+    const passMatch =
+      !!user?.passwordHash &&
+      (await bcrypt.compare(loginDto.password, user.passwordHash));
+    if (!user || !passMatch) {
+      if (user?.isActive && attempt.isLast) {
+        void this.mailService.sendLoginLocked({
+          to: user.email,
+          name: user.name,
+          minutes: this.loginAttempts.lockMinutes,
+        });
+      }
+      throw new UnauthorizedException('Invalid email or password', {
+        errorCode: ErrorCode.WrongLogin,
+      });
     }
-
-    const passMatch = await bcrypt.compare(
-      loginDto.password,
-      user.passwordHash,
-    );
-    if (!passMatch) {
-      throw new UnauthorizedException('Invalid email or pass');
-    }
+    await this.loginAttempts.succeed(loginDto.email, ip);
 
     if (!user.isActive) {
-      throw new UnauthorizedException('This account is deactivated');
+      throw new UnauthorizedException('This account is deactivated', {
+        errorCode: ErrorCode.AccountDisabled,
+      });
     }
 
-    const payloads: JwtPayload ={
-      id: user.id,
-      email: user.email,
-      role: user.role,
-    };
-    const accessToken = await this.jwtService.signAsync(payloads);
-    return { accessToken: accessToken };
+    if (!user.emailVerifiedAt) {
+      throw new ForbiddenException('Please verify your email first', {
+        errorCode: ErrorCode.EmailNotVerified,
+      });
+    }
+
+    return await this.sessionsService.open(user);
   }
 
   async getProfile(id: number): Promise<Users> {
     return await this.usersService.getUserById(id);
+  }
+
+  async updateProfile(id: number, profile: UpdateProfileDto): Promise<Users> {
+    return await this.usersService.updateProfile(id, profile);
   }
 
   async changePassword(id: number,passwords: ChangePasswordDto,):Promise<string>
@@ -68,7 +88,16 @@ export class AuthService {
     const usr = await this.usersService.getUserById(id);
     const user = await this.usersService.getUserByEmailWithPassword(usr.email);
     if (!user) {
-      throw new UnauthorizedException('This account no longer exists');
+      throw new UnauthorizedException('This account no longer exists', {
+        errorCode: ErrorCode.SessionEnded,
+      });
+    }
+
+    if (!user.passwordHash) {
+      throw new BadRequestException(
+        'This account uses Google login; set a password with forgot password',
+        { errorCode: ErrorCode.NoPasswordSet },
+      );
     }
 
     const passMatch = await bcrypt.compare(
@@ -76,11 +105,14 @@ export class AuthService {
       user.passwordHash,
     );
     if (!passMatch) {
-      throw new UnauthorizedException('Current password is incorrect');
+      throw new BadRequestException('Current password is incorrect', {
+        errorCode: ErrorCode.WrongPassword,
+      });
     }
     if (passwords.currentPassword === passwords.newPassword) {
       throw new BadRequestException(
         'newPassword must be different from currentPassword',
+        { errorCode: ErrorCode.SamePassword },
       );
     }
 

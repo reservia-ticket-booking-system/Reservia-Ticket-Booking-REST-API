@@ -1,0 +1,351 @@
+name: reservia
+
+x-common: &common
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+x-monitoring: &monitoring
+  <<: *common
+  profiles: [monitoring]
+
+x-api: &api
+  <<: *common
+  image: reservia-api
+  init: true
+  env_file: .env
+  environment:
+    NODE_ENV: production
+    PORT: "3000"
+    METRICS_PORT: "9100"
+    DATABASE_HOST: postgres
+    DATABASE_PORT: "5432"
+    DATABASE_MIGRATIONS_RUN: "false"
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    UPLOAD_DIR: uploads
+    FRONTEND_URL: ${SITE_URL:?Set SITE_URL in .env}
+    CORS_ORIGINS: ${SITE_URL}
+    TRUST_PROXY: "1"
+    IP_ALLOWLIST: 172.30.10.10
+    JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+    SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?Set SEED_ADMIN_PASSWORD in .env}
+
+services:
+  postgres:
+    <<: *common
+    image: postgres:16
+    user: postgres
+    shm_size: 128m
+    environment:
+      POSTGRES_USER: ${DATABASE_USERNAME:?Set DATABASE_USERNAME in .env}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+      POSTGRES_DB: ${DATABASE_NAME:?Set DATABASE_NAME in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks: [data]
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  redis:
+    <<: *common
+    image: redis:8-alpine
+    user: redis
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass $$REDISCLI_AUTH"]
+    volumes:
+      - redis-data:/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  migrate:
+    <<: *api
+    build: ./reservia
+    restart: "no"
+    command: ["node", "node_modules/typeorm/cli.js", "migration:run", "-d", "dist/database/data-source.js"]
+    networks: [data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *api
+    build: ./reservia
+    volumes:
+      - uploads:/app/uploads
+    networks: [data, app, monitoring]
+    stop_grace_period: 20s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+
+  backup:
+    <<: *common
+    image: postgres:16
+    init: true
+    stop_signal: SIGTERM
+    entrypoint: ["bash", "/backup.sh"]
+    command: ["daily"]
+    environment: &backup-settings
+      PGHOST: postgres
+      PGUSER: ${DATABASE_USERNAME}
+      PGPASSWORD: ${DATABASE_PASSWORD}
+      PGDATABASE: ${DATABASE_NAME}
+      TZ: ${APP_TIMEZONE:-Asia/Dhaka}
+      BACKUP_TIME: ${BACKUP_TIME:-03:00}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+    volumes:
+      - ./backup/backup.sh:/backup.sh:ro
+      - ${BACKUP_FOLDER:-./backups}:/backups
+      - uploads:/uploads:ro
+    networks: [data]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "bash", "/backup.sh", "check"]
+      interval: 1m
+      timeout: 10s
+      retries: 30
+      start_period: 2m
+
+  restore:
+    <<: *common
+    image: postgres:16
+    profiles: [restore]
+    restart: "no"
+    init: true
+    stop_signal: SIGTERM
+    cap_add: [SETUID, SETGID]
+    entrypoint: ["bash", "/backup.sh", "restore"]
+    environment: *backup-settings
+    volumes:
+      - ./backup/backup.sh:/backup.sh:ro
+      - ${BACKUP_FOLDER:-./backups}:/backups
+      - uploads:/uploads
+    networks: [data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  website:
+    <<: *common
+    image: reservia-website
+    build:
+      context: ./reservia-frontend
+      args:
+        API_URL: http://api:3000
+        SITE_URL: ${SITE_URL}
+    init: true
+    environment:
+      API_URL: http://api:3000
+      SITE_URL: ${SITE_URL}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    networks:
+      app:
+        ipv4_address: 172.30.10.10
+      edge:
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3001/about"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+
+  nginx:
+    <<: *common
+    image: nginx:stable-alpine
+    user: nginx
+    tmpfs: ["/run:uid=101,gid=101"]
+    ports:
+      - "${HTTP_PORT:-8080}:8080"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [edge]
+    depends_on:
+      website:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/nginx-health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  caddy:
+    <<: *common
+    image: caddy:2-alpine
+    profiles: [https]
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      edge:
+        ipv4_address: 172.30.20.10
+    depends_on:
+      nginx:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "443"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  prometheus:
+    <<: *monitoring
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    mem_limit: 256m
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    networks: [monitoring]
+
+  blackbox:
+    <<: *monitoring
+    image: prom/blackbox-exporter:v0.30.0
+    user: nobody
+    mem_limit: 64m
+    volumes:
+      - ./monitoring/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+    networks: [monitoring, edge]
+
+  loki:
+    <<: *monitoring
+    image: grafana/loki:3.7.11
+    mem_limit: 384m
+    volumes:
+      - ./monitoring/loki.yml:/etc/loki/local-config.yaml:ro
+      - loki-data:/loki
+    networks: [monitoring]
+
+  docker-api:
+    <<: *monitoring
+    image: tecnativa/docker-socket-proxy:v0.4.2
+    environment:
+      CONTAINERS: "1"
+      NETWORKS: "1"
+      POST: "0"
+      DISABLE_IPV6: "1"
+      LOG_LEVEL: warning
+    read_only: true
+    tmpfs: [/run, /tmp]
+    mem_limit: 64m
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [docker]
+
+  alloy:
+    <<: *monitoring
+    image: grafana/alloy:v1.23.0
+    user: alloy
+    command: [run, /etc/alloy/config.alloy, --storage.path=/var/lib/alloy/data, --disable-reporting]
+    mem_limit: 256m
+    volumes:
+      - ./monitoring/alloy.alloy:/etc/alloy/config.alloy:ro
+      - alloy-data:/var/lib/alloy/data
+    networks: [monitoring, docker]
+    depends_on: [docker-api, loki]
+
+  grafana:
+    <<: *monitoring
+    image: grafana/grafana:13.4.1
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        if [ -z "$$GF_SECURITY_ADMIN_PASSWORD" ]; then
+          echo "Set GRAFANA_PASSWORD in .env"
+          exit 1
+        fi
+        export GF_SMTP_FROM_ADDRESS="$$(echo "$$MAIL_FROM" | sed 's/.*<//; s/>.*//')"
+        exec /run.sh
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3002}:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-}
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: ${MAIL_HOST:-}:${MAIL_PORT:-}
+      GF_SMTP_USER: ${MAIL_USER:-}
+      GF_SMTP_PASSWORD: ${MAIL_PASSWORD:-}
+      GF_SMTP_FROM_NAME: Reservia
+      MAIL_FROM: ${MAIL_FROM:-no-reply@reservia.test}
+      ALERT_EMAIL: ${ALERT_EMAIL:-${SEED_ADMIN_EMAIL}}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_LOG_LEVEL: warn
+      GF_SERVER_ROOT_URL: http://localhost:${GRAFANA_PORT:-3002}
+    mem_limit: 512m
+    volumes:
+      - ./monitoring/grafana:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+    networks: [monitoring]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 60s
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.20.0/24
+  monitoring:
+  docker:
+    internal: true
+  app:
+    ipam:
+      config:
+        - subnet: 172.30.10.0/24
+  data:
+    internal: true
+
+volumes:
+  postgres-data:
+  redis-data:
+  uploads:
+  caddy-data:
+  caddy-config:
+  prometheus-data:
+  loki-data:
+  alloy-data:
+  grafana-data:

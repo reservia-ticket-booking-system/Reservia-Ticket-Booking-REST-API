@@ -1,9 +1,14 @@
-import {Check,Column,CreateDateColumn,DeleteDateColumn,Entity,JoinColumn,ManyToOne,OneToMany,PrimaryGeneratedColumn,UpdateDateColumn,} from 'typeorm';
+import {Check,Column,CreateDateColumn,DeleteDateColumn,Entity,Index,JoinColumn,ManyToOne,OneToMany,PrimaryGeneratedColumn,UpdateDateColumn,} from 'typeorm';
 import type { Locations } from '../../locations/entities/locations.entity.js';
 import type { Seats } from '../../seats/entities/seats.entity.js';
 import type { Users } from '../../users/entities/users.entity.js';
+import { decimalAsNumber } from '../../common/decimal.transformer.js';
 
 @Entity('resources')
+@Index('idx_resources_organizer_id', ['organizer'])
+@Index('idx_resources_location_id', ['location'])
+@Index('idx_resources_starts_at', ['startsAt'])
+@Index('idx_resources_type', ['type'])
 @Check('"ends_at" > "starts_at"')
 @Check('"capacity" > 0')
 @Check('"seats_per_row" > 0')
@@ -19,6 +24,22 @@ export class Resources {
     nullable: false,
   })
   name: string;
+
+  @Column({
+    name: 'description',
+    type: 'text',
+    nullable: true,
+    select: false,
+  })
+  description: string | null;
+
+  @Column({
+    name: 'poster_url',
+    type: 'varchar',
+    length: 200,
+    nullable: true,
+  })
+  posterUrl: string | null;
 
   @Column({
     name: 'type',
@@ -61,6 +82,7 @@ export class Resources {
     type: 'decimal',
     precision: 10,
     scale: 2,
+    transformer: decimalAsNumber,
     nullable: false,
   })
   pricePerTicket: number;
@@ -71,6 +93,43 @@ export class Resources {
     default: true,
   })
   isAvailable: boolean;
+
+  @Column({
+    name: 'postponed_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  postponedAt: Date | null;
+
+  @Column({
+    name: 'cancel_requested_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  cancelRequestedAt: Date | null;
+
+  @Column({
+    name: 'cancel_request_reason',
+    type: 'varchar',
+    length: 200,
+    nullable: true,
+  })
+  cancelRequestReason: string | null;
+
+  @Column({
+    name: 'cancelled_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  cancelledAt: Date | null;
+
+  @Column({
+    name: 'cancel_reason',
+    type: 'varchar',
+    length: 200,
+    nullable: true,
+  })
+  cancelReason: string | null;
 
   @CreateDateColumn({
     name: 'created_at',

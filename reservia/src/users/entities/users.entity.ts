@@ -1,7 +1,8 @@
 
-import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn,} from 'typeorm';
+import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn,} from 'typeorm';
 
 @Entity('users')
+@Index('idx_users_role', ['role'])
 export class Users {
   @PrimaryGeneratedColumn()
   id: number;
@@ -27,10 +28,35 @@ export class Users {
     name: 'password_hash',
     type: 'varchar',
     length: 255,
-    nullable: false,
+    nullable: true,
     select: false,
   })
-  passwordHash: string;
+  passwordHash: string | null;
+
+  @Column({
+    name: 'google_id',
+    type: 'varchar',
+    length: 64,
+    unique: true,
+    nullable: true,
+    select: false,
+  })
+  googleId: string | null;
+
+  @Column({
+    name: 'email_verified_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  emailVerifiedAt: Date | null;
+
+  @Column({
+    name: 'password_changed_at',
+    type: 'timestamptz',
+    nullable: true,
+    select: false,
+  })
+  passwordChangedAt: Date | null;
 
   @Column({
     name: 'phone_number',

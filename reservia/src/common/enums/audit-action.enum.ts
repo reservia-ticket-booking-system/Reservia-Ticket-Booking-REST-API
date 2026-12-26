@@ -3,6 +3,8 @@ export enum AuditAction {
   Update = 'UPDATE',
   Delete = 'DELETE',
   Cancel = 'CANCEL',
+  Confirm = 'CONFIRM',
+  Reject = 'REJECT',
   Refund = 'REFUND',
   CheckIn = 'CHECK_IN',
 }

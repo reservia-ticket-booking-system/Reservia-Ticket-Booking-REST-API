@@ -7,6 +7,8 @@ import { UpdateLocationDto } from './dtos/update-location.dto.js';
 import { LocationQueryDto } from './dtos/location-query.dto.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
 import { Role } from '../common/enums/role.enum.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
+import { exactText } from '../common/exact-text.js';
 
 @Injectable()
 export class LocationsService {
@@ -16,15 +18,12 @@ export class LocationsService {
 
   async createLocation(location: CreateLocationDto,user: JwtPayload): Promise<Locations> {
     await this.checkDuplicate(location.name, location.address);
-    try {
-      const locationEntity = this.locationsRepo.create({
+    return await this.locationsRepo.save(
+      this.locationsRepo.create({
         ...location,
         createdBy: { id: user.id },
-      });
-      return await this.locationsRepo.save(locationEntity);
-    } catch {
-      throw new BadRequestException('Failed to create location');
-    }
+      }),
+    );
   }
 
   async getAllLocations(query: LocationQueryDto,createdById?: number): Promise<{
@@ -36,7 +35,7 @@ export class LocationsService {
 
     const where: FindOptionsWhere<Locations> = {};
     if (query.city) {
-      where.city = ILike(query.city);
+      where.city = ILike(exactText(query.city));
     }
     if (createdById) {
       where.createdBy = { id: createdById };
@@ -76,7 +75,9 @@ export class LocationsService {
 
   async updateLocation(id: number,location: UpdateLocationDto,user: JwtPayload): Promise<string> {
     if (Object.keys(location).length === 0) {
-      throw new BadRequestException('Nothing to update');
+      throw new BadRequestException('Nothing to update', {
+        errorCode: ErrorCode.NothingToChange,
+      });
     }
     const oldLocation = await this.getOwnedLocation(id, user);
     await this.checkDuplicate(
@@ -95,6 +96,7 @@ export class LocationsService {
     if (location && location.resources.length > 0) {
       throw new ConflictException(
         `Location with id ${id} is used by ${location.resources.length} resource(s) and cannot be deleted`,
+        { errorCode: ErrorCode.LocationInUse },
       );
     }
 
@@ -112,7 +114,9 @@ export class LocationsService {
       throw new NotFoundException(`Location with id ${id} not found`);
     }
     if (user.role !== Role.Admin && location.createdBy.id !== user.id) {
-      throw new ForbiddenException('You can only change your own locations');
+      throw new ForbiddenException('You can only change your own locations', {
+        errorCode: ErrorCode.NotYours,
+      });
     }
     return location;
   }
@@ -122,6 +126,7 @@ export class LocationsService {
     if (exists && exists.id !== id) {
       throw new ConflictException(
         `Location '${name}' already exists at this address`,
+        { errorCode: ErrorCode.LocationExists },
       );
     }
   }

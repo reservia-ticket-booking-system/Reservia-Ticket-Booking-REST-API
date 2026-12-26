@@ -16,6 +16,7 @@ import { AuditLogs } from './entities/audit-logs.entity.js';
 import { AuditQueryDto } from './dtos/audit-query.dto.js';
 import type { AuditContext } from './audit-context.decorator.js';
 import { AuditAction } from '../common/enums/audit-action.enum.js';
+import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 export type AuditEntry = {
   userId: number | null;
@@ -27,14 +28,7 @@ export type AuditEntry = {
   context?: AuditContext;
 };
 
-// never stored in old_values / new_values
-const SECRET_KEYS = [
-  'password',
-  'passwordhash',
-  'password_hash',
-  'token',
-  'accesstoken',
-];
+const SECRET_KEY = /password|token|^code$/i;
 
 @Injectable()
 export class AuditService {
@@ -43,10 +37,16 @@ export class AuditService {
     private readonly auditRepo: Repository<AuditLogs>,
   ) {}
 
-  // pass the transaction's manager so the audit row commits or rolls back with the change
   async writeLog(entry: AuditEntry, manager?: EntityManager): Promise<void> {
+    await this.writeLogs([entry], manager);
+  }
+
+  async writeLogs(
+    entries: AuditEntry[],
+    manager?: EntityManager,
+  ): Promise<void> {
     const repo = manager ? manager.getRepository(AuditLogs) : this.auditRepo;
-    const log = repo.create({
+    const logs = entries.map((entry) => ({
       user: entry.userId ? { id: entry.userId } : null,
       action: entry.action,
       entityName: entry.entityName,
@@ -55,8 +55,8 @@ export class AuditService {
       newValues: this.removeSecrets(entry.newValues),
       ipAddress: entry.context?.ipAddress ?? null,
       requestId: entry.context?.requestId ?? null,
-    });
-    await repo.save(log);
+    }));
+    await repo.save(repo.create(logs), { chunk: 500 });
   }
 
   async getAllAuditLogs(query: AuditQueryDto): Promise<{
@@ -81,7 +81,9 @@ export class AuditService {
     }
     if (query.from && query.to) {
       if (new Date(query.from) > new Date(query.to)) {
-        throw new BadRequestException('from must be before to');
+        throw new BadRequestException('from must be before to', {
+          errorCode: ErrorCode.WrongDateRange,
+        });
       }
       where.createdAt = Between(new Date(query.from), new Date(query.to));
     } else if (query.from) {
@@ -123,7 +125,7 @@ export class AuditService {
     }
     const clean: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(values)) {
-      if (!SECRET_KEYS.includes(key.toLowerCase())) {
+      if (!SECRET_KEY.test(key)) {
         clean[key] = value;
       }
     }

@@ -1,0 +1,54 @@
+discovery.docker "containers" {
+  host = "tcp://docker-api:2375"
+
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.project=reservia"]
+  }
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+}
+
+loki.source.docker "containers" {
+  host       = "tcp://docker-api:2375"
+  targets    = discovery.relabel.containers.output
+  forward_to = [loki.process.levels.receiver]
+}
+
+loki.process "levels" {
+  forward_to = [loki.write.loki.receiver]
+
+  stage.match {
+    selector = "{service=\"api\"}"
+
+    stage.json {
+      expressions = { level = "", context = "", message = "", stack = "" }
+    }
+
+    stage.labels {
+      values = { level = "" }
+    }
+
+    stage.template {
+      source   = "line"
+      template = "{{ if .message }}{{ .context }}: {{ .message }}{{ if .stack }}\n{{ .stack }}{{ end }}{{ else }}{{ .Entry }}{{ end }}"
+    }
+
+    stage.output {
+      source = "line"
+    }
+  }
+}
+
+loki.write "loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

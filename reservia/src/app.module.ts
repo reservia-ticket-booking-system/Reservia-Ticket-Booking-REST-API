@@ -20,6 +20,16 @@ import { TicketsModule } from './tickets/tickets.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuditInterceptor } from './audit/audit.interceptor.js';
+import { MIGRATIONS_GLOB } from './database/typeorm.paths.js';
+import { RedisModule } from './redis/redis.module.js';
+import { SecurityModule } from './security/security.module.js';
+import { HealthModule } from './health/health.module.js';
+import { StatsModule } from './stats/stats.module.js';
+import { ChatModule } from './chat/chat.module.js';
+import { MetricsModule } from './metrics/metrics.module.js';
+import { MetricsMiddleware } from './metrics/metrics.middleware.js';
+import { AppThrottlerGuard } from './security/app-throttler.guard.js';
+import { IpBlockMiddleware } from './security/ip-block.middleware.js';
 
 @Module({
   imports: [
@@ -36,10 +46,18 @@ import { AuditInterceptor } from './audit/audit.interceptor.js';
         username: configService.getOrThrow<string>('DATABASE_USERNAME'),
         password: configService.getOrThrow<string>('DATABASE_PASSWORD'),
         database: configService.getOrThrow<string>('DATABASE_NAME'),
+        poolSize: Number(configService.get('DATABASE_POOL_SIZE') ?? 10),
+        connectTimeoutMS: 10_000,
         autoLoadEntities: true,
-        synchronize: true,
+        synchronize: false,
+        migrations: configService.get<boolean>('DATABASE_MIGRATIONS_RUN')
+          ? [MIGRATIONS_GLOB]
+          : [],
+        migrationsRun: configService.get<boolean>('DATABASE_MIGRATIONS_RUN'),
       }),
     }),
+    RedisModule,
+    SecurityModule,
     UsersModule,
     LocationsModule,
     ResourcesModule,
@@ -50,10 +68,18 @@ import { AuditInterceptor } from './audit/audit.interceptor.js';
     TicketsModule,
     PaymentsModule,
     AuditModule,
+    HealthModule,
+    StatsModule,
+    ChatModule,
+    MetricsModule,
   ],
   controllers: [AppController],
   providers: [
     AppService,
+    {
+      provide: APP_GUARD,
+      useClass: AppThrottlerGuard,
+    },
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
@@ -70,6 +96,13 @@ import { AuditInterceptor } from './audit/audit.interceptor.js';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(RequestIdMiddleware, RequestLoggerMiddleware).forRoutes('*');
+    consumer
+      .apply(
+        RequestIdMiddleware,
+        RequestLoggerMiddleware,
+        MetricsMiddleware,
+        IpBlockMiddleware,
+      )
+      .forRoutes('*');
   }
 }

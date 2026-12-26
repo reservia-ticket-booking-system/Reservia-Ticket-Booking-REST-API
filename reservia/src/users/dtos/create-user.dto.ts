@@ -1,3 +1,4 @@
+import { LowercaseEmail } from '../../common/decorators/lowercase-email.decorator.js';
 import {
   IsBoolean,
   IsEmail,
@@ -11,6 +12,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { Role } from '../../common/enums/role.enum.js';
+import { MayBeMissing } from '../../common/decorators/may-be-missing.decorator.js';
 
 export class CreateUserDto {
   @IsString()
@@ -19,6 +21,7 @@ export class CreateUserDto {
   @MaxLength(100)
   name: string;
 
+  @LowercaseEmail()
   @IsString()
   @IsNotEmpty()
   @IsEmail()
@@ -37,11 +40,11 @@ export class CreateUserDto {
   @IsMobilePhone('bn-BD')
   phoneNumber?: string;
 
-  @IsOptional()
+  @MayBeMissing()
   @IsEnum(Role, { message: 'role must be admin, organizer or customer' })
   role?: Role;
 
-  @IsOptional()
+  @MayBeMissing()
   @IsBoolean()
   isActive?: boolean;
 }

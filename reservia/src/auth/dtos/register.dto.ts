@@ -1,3 +1,4 @@
+import { LowercaseEmail } from '../../common/decorators/lowercase-email.decorator.js';
 import {IsEmail,IsMobilePhone,IsNotEmpty,IsOptional,IsString,Matches,MaxLength,MinLength,
 } from 'class-validator';
 
@@ -8,6 +9,7 @@ export class RegisterDto {
   @MaxLength(100)
   name: string;
 
+  @LowercaseEmail()
   @IsString()
   @IsNotEmpty()
   @IsEmail()

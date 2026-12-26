@@ -1,8 +1,10 @@
-import { Column,CreateDateColumn,Entity,OneToMany,ManyToOne,JoinColumn,PrimaryGeneratedColumn,
+import { Column,CreateDateColumn,Entity,Index,OneToMany,ManyToOne,JoinColumn,PrimaryGeneratedColumn,
   Unique,UpdateDateColumn,DeleteDateColumn,} from 'typeorm';
 import type { Resources } from '../../resources/entities/resources.entity.js';
 import type { Users } from '../../users/entities/users.entity.js';
+import { decimalAsNumber } from '../../common/decimal.transformer.js';
 @Entity('locations')
+@Index('idx_locations_created_by', ['createdBy'])
 @Unique(['name','address'])
 export class Locations {
   @PrimaryGeneratedColumn()
@@ -36,6 +38,7 @@ export class Locations {
     type: 'decimal',
     precision: 10,
     scale: 6,
+    transformer: decimalAsNumber,
     nullable: true,
   })
   latitude: number;
@@ -45,6 +48,7 @@ export class Locations {
     type: 'decimal',
     precision: 10,
     scale: 6,
+    transformer: decimalAsNumber,
     nullable: true,
   })
   longitude: number;
