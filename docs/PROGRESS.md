@@ -1,6 +1,6 @@
 # Progress
 
-Live link: _not deployed yet_.
+Live link: <https://reserviabd.com>
 
 Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 
@@ -32,13 +32,13 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 1 | Walid | Check-in opens only hours before the event | ✅ done, [#69](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/69) |
 | 2 | Walid | Docker: nginx, website, API, PostgreSQL and Redis with one command | ✅ done, [#69](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/69) |
 | 3 | Pronoy | CI with GitHub Actions on every PR | ✅ done, [#70](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/70) |
-| 4 | Walid | Branch protection for `main`, a light one for `dev` | ⏳ Walid sets it on GitHub |
+| 4 | Walid | Branch protection for `main`, a light one for `dev` | ✅ done, one rule for both |
 | 5 | Walid | Decisions: server, domain, budget, Google Client ID | ✅ done: Azure with student credit, `reserviabd.com` |
-| 6 | Walid | Server: HTTPS, firewall, a copy of the backups in another place | 🔄 code on `walid`, the server itself is next |
-| 7 | Walid | First release: `dev` into `main`, live link | ⏳ |
-| 8 | Walid | CD with a way back to the old version | 🔄 code on `walid`, switched on after the first release |
+| 6 | Walid | Server: HTTPS, firewall, a copy of the backups in another place | 🔄 server and HTTPS run, [#90](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/90). The copy of the backups is open |
+| 7 | Walid | First release: `dev` into `main`, live link | ✅ done, [#92](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/92) |
+| 8 | Walid | CD with a way back to the old version | 🔄 code merged, [#90](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/90), not switched on yet |
 | 9 | Pronoy | Google login on the website | ✅ done, [#76](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/76) |
-| 10 | Walid | Trial online with real mail, bKash and Google | ⏳ |
+| 10 | Walid | Trial online with real mail, bKash and Google | 🔄 started |
 | 11 | Walid | Chatbot backend, free | ✅ done, [#80](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/80) |
 | 12 | Pronoy | Chat window on the website | ✅ done, [#81](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/81) |
 | 13 | Walid | Kubernetes on a local cluster | ✅ done, [#73](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/73) |
@@ -56,6 +56,7 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 24 | Pronoy | 3D on every page, slideshow, new end of the landing page, check of the whole project | ✅ done, [#86](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/86) |
 | 25 | Walid | Online payment with SSLCommerz, tickets without waiting | ✅ done, [#87](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/87) |
 | 26 | Walid | Browser tests on GitHub pass again, real contact address | ✅ done, [#88](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/88) |
+| 27 | Walid | Organizers apply on the website, an admin decides | 🔄 on `walid` |
 
 ## Daily log
 
@@ -66,6 +67,11 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 - The domain `reserviabd.com` is bought, and the server will be on Azure.
 - HTTPS and the update of the server are written and tried on a test machine, see
   [SERVER.md](SERVER.md). The real server is next.
+- #90 merged into `dev` and #92 into `main`. The website is online at
+  <https://reserviabd.com> with a real certificate.
+- Online payment is still in test mode. The link goes only to the team and the teacher.
+- An organizer could not sign up without calling an admin. Now there is a form, see
+  ADR 0023.
 
 ### 2026-12-26
 

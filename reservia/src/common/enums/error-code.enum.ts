@@ -33,6 +33,10 @@ export enum ErrorCode {
   OwnAccount = 'OWN_ACCOUNT',
   UserInUse = 'USER_IN_USE',
 
+  OrganizerRequestOpen = 'ORGANIZER_REQUEST_OPEN',
+  OrganizerRequestAnswered = 'ORGANIZER_REQUEST_ANSWERED',
+  HasComingBookings = 'HAS_COMING_BOOKINGS',
+
   LocationExists = 'LOCATION_EXISTS',
   LocationInUse = 'LOCATION_IN_USE',
   LocationNotActive = 'LOCATION_NOT_ACTIVE',

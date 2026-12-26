@@ -1,6 +1,7 @@
 import {
   Banknote,
   ChartNoAxesColumn,
+  ClipboardList,
   FileText,
   House,
   LayoutGrid,
@@ -26,7 +27,7 @@ export type NavItem = {
 export const navbarItems: NavItem[] = [
   { href: "/events", label: "Explore", icon: Search },
   { href: "/tickets", label: "My tickets", icon: Ticket },
-  { href: "/organizer", label: "For organizers", icon: LayoutGrid },
+  { href: "/sell", label: "For organizers", icon: LayoutGrid },
 ];
 
 export const menuItems: Record<Role | "visitor", NavItem[]> = {
@@ -34,6 +35,7 @@ export const menuItems: Record<Role | "visitor", NavItem[]> = {
     { href: "/", label: "Home", icon: House, exact: true },
     { href: "/events", label: "Explore", icon: Search },
     { href: "/tickets", label: "My tickets", icon: Ticket },
+    { href: "/sell", label: "For organizers", icon: LayoutGrid },
     { href: "/faq", label: "Questions", icon: MessageSquare },
   ],
   customer: [
@@ -42,6 +44,7 @@ export const menuItems: Record<Role | "visitor", NavItem[]> = {
     { href: "/bookings", label: "My bookings", icon: Ticket },
     { href: "/tickets", label: "My tickets", icon: QrCode },
     { href: "/profile", label: "Profile", icon: User },
+    { href: "/sell", label: "For organizers", icon: LayoutGrid },
   ],
   organizer: [
     {
@@ -59,6 +62,11 @@ export const menuItems: Record<Role | "visitor", NavItem[]> = {
   admin: [
     { href: "/admin", label: "Dashboard", icon: ChartNoAxesColumn, exact: true },
     { href: "/admin/users", label: "Users", icon: Users },
+    {
+      href: "/admin/organizer-requests",
+      label: "Organizer requests",
+      icon: ClipboardList,
+    },
     { href: "/admin/events", label: "Events", icon: LayoutGrid },
     { href: "/admin/locations", label: "Locations", icon: Map },
     { href: "/admin/bookings", label: "Bookings", icon: Ticket },

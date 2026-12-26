@@ -28,6 +28,7 @@ import { StatsModule } from './stats/stats.module.js';
 import { ChatModule } from './chat/chat.module.js';
 import { MetricsModule } from './metrics/metrics.module.js';
 import { MetricsMiddleware } from './metrics/metrics.middleware.js';
+import { OrganizerRequestsModule } from './organizer-requests/organizer-requests.module.js';
 import { AppThrottlerGuard } from './security/app-throttler.guard.js';
 import { IpBlockMiddleware } from './security/ip-block.middleware.js';
 
@@ -72,6 +73,7 @@ import { IpBlockMiddleware } from './security/ip-block.middleware.js';
     StatsModule,
     ChatModule,
     MetricsModule,
+    OrganizerRequestsModule,
   ],
   controllers: [AppController],
   providers: [

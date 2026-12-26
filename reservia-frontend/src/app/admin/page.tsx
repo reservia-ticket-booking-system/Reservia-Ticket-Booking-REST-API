@@ -28,6 +28,7 @@ import { getAdminStats, getTopEvents } from "@/lib/admin-stats";
 import type { AdminStats } from "@/lib/api/types";
 import { readDays } from "@/lib/chart-days";
 import { formatMoney } from "@/lib/format";
+import { countWaitingOrganizers } from "@/lib/organizer-requests";
 import { countCancelRequests } from "@/lib/own-events";
 import { getWaitingPayments } from "@/lib/payments";
 import { requireRole } from "@/lib/session";
@@ -95,6 +96,30 @@ async function Requests() {
       }
     >
       The organizer asked to cancel. The sale is closed until you answer.
+    </Notice>
+  );
+}
+
+async function NewOrganizers() {
+  await requireRole("admin");
+  const count = await countWaitingOrganizers();
+  if (count === 0) return null;
+
+  return (
+    <Notice
+      tone="warning"
+      title={`${count} ${count === 1 ? "person wants" : "people want"} to sell tickets`}
+      action={
+        <Link
+          href="/admin/organizer-requests?status=pending"
+          className={buttonStyles("secondary")}
+        >
+          <ArrowRight size={20} aria-hidden />
+          Look at it
+        </Link>
+      }
+    >
+      Read the request and say yes or no.
     </Notice>
   );
 }
@@ -230,6 +255,11 @@ export default function AdminDashboard(props: DashboardProps) {
       <SafeArea title="We could not count the cancel requests">
         <Suspense>
           <Requests />
+        </Suspense>
+      </SafeArea>
+      <SafeArea title="We could not count the organizer requests">
+        <Suspense>
+          <NewOrganizers />
         </Suspense>
       </SafeArea>
       <SafeArea title="We could not load the numbers">

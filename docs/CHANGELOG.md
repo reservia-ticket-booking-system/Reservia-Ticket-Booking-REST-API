@@ -6,6 +6,17 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Become an organizer
+
+- “For organizers” opens the new page `/sell`. A customer fills in a short form there, all
+  admins get a mail, and one of them says yes or no under “Organizer requests”.
+- After a yes the same account is an organizer. After a no the customer reads the reason and
+  can apply again. Both get a mail.
+- New: `POST /organizer-requests`, `GET /organizer-requests/me`, `GET /organizer-requests`,
+  `PATCH /organizer-requests/:id/approve` and `/reject`, and the table `organizer_requests`.
+- The register page, the FAQ and the assistant say how to sell tickets. The privacy page
+  names the new data. The reasons are in ADR 0023.
+
 ### Ready for the server
 
 - HTTPS: Caddy gets and renews the certificate by itself. It starts only with

@@ -68,6 +68,15 @@ export function RegisterForm({ next }: { next: NextPage }) {
           Privacy
         </Link>
       </p>
+      <p className="text-center text-label text-ink-muted">
+        Want to sell tickets?{" "}
+        <Link
+          href="/sell"
+          className="font-semibold text-ink underline underline-offset-4 hover:text-brand-ink"
+        >
+          Apply as an organizer
+        </Link>
+      </p>
       <NextPageLink href="/login" next={next}>
         Already have an account? Log in
       </NextPageLink>

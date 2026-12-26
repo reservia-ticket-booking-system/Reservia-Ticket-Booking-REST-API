@@ -63,6 +63,7 @@ test("no page scrolls sideways on a small phone", async ({
         "/register",
         "/faq",
         "/privacy",
+        "/sell",
       ],
     },
     {
@@ -78,6 +79,7 @@ test("no page scrolls sideways on a small phone", async ({
       paths: [
         "/admin",
         "/admin/users",
+        "/admin/organizer-requests",
         "/admin/events",
         "/admin/events/1/seats",
         "/admin/locations",

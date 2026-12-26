@@ -23,6 +23,25 @@ export type UserRow = User & {
   createdAt: string;
 };
 
+export type RequestStatus = "pending" | "approved" | "rejected";
+
+export type OrganizerRequest = {
+  id: number;
+  organizationName: string;
+  phoneNumber: string;
+  eventType: EventType;
+  description: string;
+  status: RequestStatus;
+  rejectReason: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+};
+
+export type OrganizerRequestRow = OrganizerRequest & {
+  user: Omit<User, "role">;
+  decidedBy: { id: number; name: string } | null;
+};
+
 export type Place = {
   id: number;
   name: string;

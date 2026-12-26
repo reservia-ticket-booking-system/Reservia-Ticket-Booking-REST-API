@@ -47,6 +47,11 @@ const questions = [
     answer:
       "Tell the ticket number, for example RSV-7K2M-9QXA. The organizer can find your ticket with it.",
   },
+  {
+    ask: "How can I sell tickets for my event?",
+    answer:
+      "Open “For organizers”, make an account and send the form. We read it and answer by mail. After a yes, the same account can add places and events.",
+  },
 ];
 
 export default function FaqPage() {
