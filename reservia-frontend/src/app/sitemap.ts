@@ -4,6 +4,7 @@ const site = "https://reserviabd.com";
 const pages = [
   "/",
   "/events",
+  "/sell",
   "/about",
   "/faq",
   "/contact",

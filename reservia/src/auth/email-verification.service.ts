@@ -5,7 +5,6 @@ import {
   Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createHmac, randomInt, timingSafeEqual } from 'crypto';
 import { DataSource } from 'typeorm';
 import type { EntityManager } from 'typeorm';
 import { EmailVerifications } from './entities/email-verifications.entity.js';
@@ -15,9 +14,13 @@ import { UsersService } from '../users/users.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { Role } from '../common/enums/role.enum.js';
 import { ErrorCode } from '../common/enums/error-code.enum.js';
-
-const RESEND_WAIT_MS = 60_000;
-const MAX_WRONG_ATTEMPTS = 5;
+import {
+  CODE_RESEND_WAIT_MS,
+  hashEmailCode,
+  isSameHash,
+  MAX_WRONG_CODES,
+  newEmailCode,
+} from '../common/email-code.js';
 
 @Injectable()
 export class EmailVerificationService {
@@ -107,12 +110,12 @@ export class EmailVerificationService {
       if (
         !verification ||
         verification.expiresAt <= new Date() ||
-        verification.wrongAttempts >= MAX_WRONG_ATTEMPTS
+        verification.wrongAttempts >= MAX_WRONG_CODES
       ) {
         return null;
       }
-      const given = Buffer.from(this.hash(found.id, code));
-      if (!timingSafeEqual(given, Buffer.from(verification.codeHash))) {
+      const given = hashEmailCode(this.secret, found.id, code);
+      if (!isSameHash(given, verification.codeHash)) {
         await manager.increment(
           EmailVerifications,
           { id: verification.id },
@@ -147,7 +150,7 @@ export class EmailVerificationService {
       const last = await manager.findOne(EmailVerifications, {
         where: { user: { id: user.id } },
       });
-      if (last && Date.now() - last.createdAt.getTime() < RESEND_WAIT_MS) {
+      if (last && Date.now() - last.createdAt.getTime() < CODE_RESEND_WAIT_MS) {
         return null;
       }
       return { user: user, code: await this.newCode(manager, user.id) };
@@ -180,21 +183,15 @@ export class EmailVerificationService {
     manager: EntityManager,
     userId: number,
   ): Promise<string> {
-    const code = String(randomInt(1_000_000)).padStart(6, '0');
+    const code = newEmailCode();
     await manager.delete(EmailVerifications, { user: { id: userId } });
     await manager.save(
       manager.create(EmailVerifications, {
         user: { id: userId },
-        codeHash: this.hash(userId, code),
+        codeHash: hashEmailCode(this.secret, userId, code),
         expiresAt: new Date(Date.now() + this.minutes * 60_000),
       }),
     );
     return code;
-  }
-
-  private hash(userId: number, code: string): string {
-    return createHmac('sha256', this.secret)
-      .update(`${userId}:${code}`)
-      .digest('hex');
   }
 }

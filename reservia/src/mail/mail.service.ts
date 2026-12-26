@@ -32,6 +32,14 @@ type EventCancelledMail = EventMail & {
   refund: EventRefund;
 };
 
+type OrganizerRequestMail = {
+  admins: string[];
+  email: string;
+  organizationName: string;
+  phoneNumber: string;
+  description: string;
+};
+
 type EventPostponedMail = EventMail & { bookingId: number; newStartsAt: Date };
 
 @Injectable()
@@ -163,6 +171,57 @@ export class MailService {
         `Reason: ${mail.reason}`,
         'Reservia',
       ],
+      manager,
+    );
+  }
+
+  async sendOrganizerRequest(
+    mail: OrganizerRequestMail,
+    manager: EntityManager,
+  ): Promise<void> {
+    const lines = [
+      `${mail.organizationName} wants to sell tickets on Reservia.`,
+      `Email: ${mail.email}`,
+      `Phone: ${mail.phoneNumber}`,
+      `What they organize: ${mail.description}`,
+      `Approve or reject it here: ${this.website()}/admin/organizer-requests`,
+    ];
+    await this.queue.add(
+      mail.admins.map((to) =>
+        this.inLines(
+          to,
+          `${mail.organizationName} wants to be an organizer`,
+          lines,
+        ),
+      ),
+      manager,
+    );
+  }
+
+  async sendOrganizerAnswer(
+    mail: { to: string; organizationName: string } & (
+      { passwordLink: string; days: number } | { rejectReason: string }
+    ),
+    manager: EntityManager,
+  ): Promise<void> {
+    const [subject, ...answer] =
+      'rejectReason' in mail
+        ? [
+            'Your organizer request was not accepted',
+            'We could not accept your request to sell tickets.',
+            `Reason: ${mail.rejectReason}`,
+            `You can apply again: ${this.website()}/sell`,
+          ]
+        : [
+            'You can sell tickets on Reservia now',
+            'Your request is accepted. Choose a password, then log in and make your first event.',
+            `Choose your password: ${mail.passwordLink}`,
+            `The link works once, for ${mail.days} days. After that, use “Forgot password?” on the login page.`,
+          ];
+    await this.sendLines(
+      mail.to,
+      subject,
+      [`Hello ${mail.organizationName},`, ...answer, 'Reservia'],
       manager,
     );
   }
@@ -316,13 +375,10 @@ export class MailService {
     name: string;
     minutes: number;
   }): Promise<void> {
-    const base = this.configService
-      .get<string>('FRONTEND_URL', 'http://localhost:3001')
-      .replace(/\/+$/, '');
     const lines = [
       `Hello ${mail.name},`,
       `Someone typed a wrong password for your account many times. Login with a password is closed for ${mail.minutes} minutes.`,
-      `If it was you, wait or set a new password: ${base}/forgot-password`,
+      `If it was you, wait or set a new password: ${this.website()}/forgot-password`,
       'If it was not you, nobody got in. Make sure that your password is long and not used on another site.',
       'Reservia',
     ];
@@ -390,6 +446,12 @@ export class MailService {
       text: lines.join('\n\n'),
       html: lines.map((line) => `<p>${this.escape(line)}</p>`).join(''),
     };
+  }
+
+  private website(): string {
+    return this.configService
+      .get<string>('FRONTEND_URL', 'http://localhost:3001')
+      .replace(/\/+$/, '');
   }
 
   private time(date: Date): string {

@@ -169,6 +169,14 @@ const messages: Record<string, Message> = {
     title: "Somebody is picking seats right now",
     text: "Take it off sale, then try again in 15 minutes.",
   },
+  ORGANIZER_REQUEST_OPEN: {
+    title: "Your request is already with us",
+    text: "We answer by mail.",
+  },
+  ORGANIZER_REQUEST_ANSWERED: {
+    title: "This request is already answered",
+    text: "Load the page again to see the answer.",
+  },
   USER_IN_USE: {
     title: "This person has bookings or events",
     text: "The role has to stay. Switch the account off instead.",

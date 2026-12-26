@@ -22,6 +22,7 @@ const ACTIONS: Record<string, AuditAction> = {
 
 const TABLE_NAMES: Record<string, string> = {
   holds: 'seat_holds',
+  'organizer-requests': 'organizer_requests',
 };
 
 const SKIPPED_PATHS = ['auth'];

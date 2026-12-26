@@ -8,6 +8,7 @@ export const rules = {
   deletesAtOnce: 50,
   posterMegabytes: 5,
   descriptionLetters: 3000,
+  requestLetters: 1000,
   mostBlockMinutes: 525600,
   reasonLetters: 200,
   messagesAtOnce: 50,
