@@ -6,6 +6,15 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Chatbot
+
+- `POST /chat` answers questions about events, the rules and the own bookings, in
+  Bangla or English. It is free and off until `CHAT_API_KEY` is set. See ADR 0015.
+- It only reads. It cannot book, pay or cancel.
+- New env variables: `CHAT_API_KEY`, `CHAT_API_URL`, `CHAT_MODEL`, `CHAT_DAILY_LIMIT`,
+  `CHAT_DAILY_LIMIT_PER_PERSON`.
+- The chat window on the website comes in the next step.
+
 ### Security test, costs and README
 
 - The results of the security test are in [SECURITY_TESTS.md](SECURITY_TESTS.md).

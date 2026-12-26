@@ -33,20 +33,20 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 2 | Walid | Docker: nginx, website, API, PostgreSQL and Redis with one command | ✅ done, [#69](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/69) |
 | 3 | Pronoy | CI with GitHub Actions on every PR | ✅ done, [#70](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/70) |
 | 4 | Walid | Branch protection for `main`, a light one for `dev` | ⏳ Walid sets it on GitHub |
-| 5 | Walid | Decisions: server, domain, budget, Google Client ID, chatbot | ⏳ later, options are shown |
+| 5 | Walid | Decisions: server, domain, budget, Google Client ID | ⏳ later, options are shown |
 | 6 | Walid | Server: HTTPS, firewall, daily backup, tested restore | ⏳ |
 | 7 | Walid | First release: `dev` into `main`, live link | ⏳ |
 | 8 | Walid | CD with a way back to the old version | ⏳ |
 | 9 | Pronoy | Google login on the website | ✅ done, [#76](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/76) |
 | 10 | Walid | Trial online with real mail, bKash and Google | ⏳ |
-| 11 | Walid | Chatbot backend | ⏳ |
+| 11 | Walid | Chatbot backend, free | 🔄 PR open |
 | 12 | Pronoy | Chat window on the website | ⏳ |
 | 13 | Walid | Kubernetes on a local cluster | ✅ done, [#73](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/73) |
 | 14 | Walid | Monitoring: dashboard, logs, mail when something breaks | ✅ done, [#74](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/74) |
-| 15 | Pronoy | Camera scan in all browsers | ⏳ |
+| 15 | Pronoy | Camera scan in all browsers | ✅ done, [#79](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/79) |
 | 16 | Walid | Small backend gaps, time in mails | ✅ done, [#71](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/71) |
 | 16b | Walid | Cancelling and postponing an event | ✅ done, [#75](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/75), [#77](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/77) |
-| 17 | Walid | Cost estimate, security test results, README | 🔄 PR open |
+| 17 | Walid | Cost estimate, security test results, README | ✅ done, [#78](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/78) |
 | 18 | Rafsan, Pronoy | Test on real phones | ⏳ |
 | 19 | Ema | Five small website tasks | ⏳ |
 
@@ -90,6 +90,11 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 - The two browser tests for a login page without Google failed 3 times in 50 runs:
   they did not wait until the page was complete. Now they wait, and 50 runs passed.
 - The costs are in [COST_ESTIMATE.md](COST_ESTIMATE.md). The root has a README.
+- #78 and #79 merged into `dev`: security test, costs and README, and from Pronoy the
+  camera scan in every browser and the pages for locations and seats.
+- Chatbot: Walid wants it free, so it uses the free plan of Google Gemini. The backend
+  is ready and tested with a stand-in for Google. A real answer was not tried yet, it
+  needs the key from Walid. The chat window is part 12.
 
 ### 2026-12-25
 
@@ -142,5 +147,5 @@ First thing tomorrow:
    [COST_ESTIMATE.md](COST_ESTIMATE.md).
 2. Domain name.
 3. Google OAuth Client ID and the bKash number for `.env`.
-4. AI chatbot provider.
+4. AI chatbot: Google Gemini, free plan (Walid's choice: free). The key is still missing.
 5. Trello board and project report: what the faculty wants to see.

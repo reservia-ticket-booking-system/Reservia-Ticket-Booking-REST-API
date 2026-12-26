@@ -25,6 +25,7 @@ import { RedisModule } from './redis/redis.module.js';
 import { SecurityModule } from './security/security.module.js';
 import { HealthModule } from './health/health.module.js';
 import { StatsModule } from './stats/stats.module.js';
+import { ChatModule } from './chat/chat.module.js';
 import { MetricsModule } from './metrics/metrics.module.js';
 import { MetricsMiddleware } from './metrics/metrics.middleware.js';
 import { AppThrottlerGuard } from './security/app-throttler.guard.js';
@@ -69,6 +70,7 @@ import { IpBlockMiddleware } from './security/ip-block.middleware.js';
     AuditModule,
     HealthModule,
     StatsModule,
+    ChatModule,
     MetricsModule,
   ],
   controllers: [AppController],
