@@ -13,12 +13,12 @@ const questions = [
   {
     ask: "How do I pay?",
     answer:
-      "Send the exact amount with bKash to the number on the payment page. Then type the transaction ID and the number you paid from.",
+      "Choose “Pay online” when the payment page shows it, and pay by card, bKash, Nagad or bank. Or send the exact amount with bKash to the number on the page, then type the transaction ID and the number you paid from.",
   },
   {
     ask: "When do I get my ticket?",
     answer:
-      "We compare your transaction ID with our bKash messages. When it is right, your tickets are in “My tickets” and we send you a mail.",
+      "Right after an online payment. When you sent the money by hand, we compare your transaction ID with our bKash messages first. Your tickets are in “My tickets” and we send you a mail.",
   },
   {
     ask: "How many seats can I take?",

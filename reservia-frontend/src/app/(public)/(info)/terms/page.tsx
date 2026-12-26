@@ -17,7 +17,8 @@ export default function TermsPage() {
           free for everybody again.
         </li>
         <li>
-          A booking is confirmed only after we have checked the bKash payment.
+          A booking is confirmed only when the payment has come. We check bKash
+          payments made by hand ourselves, online payments are checked at once.
         </li>
         <li>
           A ticket is for one entry. The code on it changes every{" "}

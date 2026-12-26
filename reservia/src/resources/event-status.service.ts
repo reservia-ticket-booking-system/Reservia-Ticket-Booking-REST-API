@@ -22,7 +22,7 @@ import { AuditAction } from '../common/enums/audit-action.enum.js';
 import { BookingStatus } from '../common/enums/booking-status.enum.js';
 import { ErrorCode } from '../common/enums/error-code.enum.js';
 import { HoldStatus } from '../common/enums/hold-status.enum.js';
-import { PaymentMethod } from '../common/enums/payment-method.enum.js';
+import { REAL_MONEY } from '../common/enums/payment-method.enum.js';
 import { PaymentStatus } from '../common/enums/payment-status.enum.js';
 import { Role } from '../common/enums/role.enum.js';
 import { TicketStatus } from '../common/enums/ticket-status.enum.js';
@@ -320,32 +320,34 @@ export class EventStatusService {
       .orderBy('payment.id', 'ASC')
       .getMany();
     for (const payment of payments) {
-      const isBkash = payment.paymentMethod === PaymentMethod.Bkash;
+      const isRealMoney = REAL_MONEY.includes(payment.paymentMethod);
       const isFree = Number(payment.amount) === 0;
       refunds.set(
         payment.booking.id,
-        isFree ? 'free' : isBkash ? 'later' : 'done',
+        isFree ? 'free' : isRealMoney ? 'later' : 'done',
       );
       log(
         AuditAction.Refund,
         'payments',
         payment.id,
         payment.status,
-        isBkash ? PaymentStatus.RefundDue : PaymentStatus.Refunded,
+        isRealMoney ? PaymentStatus.RefundDue : PaymentStatus.Refunded,
       );
     }
-    for (const isBkash of [true, false]) {
+    for (const isRealMoney of [true, false]) {
       await manager
         .createQueryBuilder()
         .update(Payments)
         .set({
-          status: isBkash ? PaymentStatus.RefundDue : PaymentStatus.Refunded,
+          status: isRealMoney
+            ? PaymentStatus.RefundDue
+            : PaymentStatus.Refunded,
         })
         .where('id = ANY(:ids)', {
           ids: payments
             .filter(
               (payment) =>
-                (payment.paymentMethod === PaymentMethod.Bkash) === isBkash,
+                REAL_MONEY.includes(payment.paymentMethod) === isRealMoney,
             )
             .map((payment) => payment.id),
         })

@@ -131,7 +131,7 @@ async function EventContent({ params }: Pick<EventPageProps, "params">) {
       <Poster event={event} />
       <EventNews event={event}>
         {event.cancelledAt
-          ? "Did you book? Your money comes back to the bKash number you paid from. “My bookings” shows when it is sent."
+          ? "Did you book? Your money comes back the way you paid. “My bookings” shows when it is sent."
           : "Every ticket stays valid. Did you book before the change? You can cancel until the new start and get everything back."}
       </EventNews>
       <div className="grid gap-8 lg:grid-cols-[1fr_24rem] lg:items-start">

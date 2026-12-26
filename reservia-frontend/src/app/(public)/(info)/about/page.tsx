@@ -12,7 +12,8 @@ export default function AboutPage() {
       <PageTitle>About</PageTitle>
       <p className="text-ink-muted">
         Reservia sells seats for concerts, movies, buses and seminars in
-        Bangladesh. You see the real map, pick your own seat and pay with bKash.
+        Bangladesh. You see the real map, pick your own seat and pay with bKash
+        or online.
       </p>
       <p className="text-ink-muted">
         The map is live. When somebody takes a seat, you see it at once, so two

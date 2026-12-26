@@ -6,6 +6,19 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Online payment
+
+- Customers can pay online with SSLCommerz: card, bKash, Nagad or bank. The tickets come at
+  once, no admin has to confirm. Off until `SSLCOMMERZ_STORE_ID` and
+  `SSLCOMMERZ_STORE_PASSWORD` are set, and in test mode until `SSLCOMMERZ_URL` is changed.
+- New: `POST /payments/online`, `POST /payments/online/check`, `online` in
+  `GET /payments/methods`, the payment method `sslcommerz` and the table `online_payments`.
+  Run the migrations.
+- A payment that came too late, twice, or after cancelling waits under "Refund due", and the
+  customer gets a mail.
+- Texts about refunds say "the way you paid" and no longer only "bKash number".
+- How to set it up is in [backend/README.md](backend/README.md), the reasons are in ADR 0020.
+
 ### 3D on every page and a slideshow for customers
 
 - The home page of a customer shows the coming and the popular events as a 3D slideshow.

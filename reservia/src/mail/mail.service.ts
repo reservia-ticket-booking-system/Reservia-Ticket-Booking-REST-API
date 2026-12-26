@@ -72,7 +72,7 @@ export class MailService {
     const subject = `Reservia booking #${mail.bookingId} cancelled`;
     const refundLine = mail.refunded
       ? mail.refundLater
-        ? `A full refund of ${this.money(mail.amount)} will be sent to your bKash number.`
+        ? `A full refund of ${this.money(mail.amount)} will be sent back the way you paid.`
         : `A full refund of ${this.money(mail.amount)} has been issued.`
       : 'No payment was taken for this booking.';
     const ticketLine =
@@ -210,6 +210,56 @@ export class MailService {
     );
   }
 
+  async sendOnlinePaymentAlert(
+    mail: {
+      bookingId: number;
+      amount: number | string;
+      transactionId: string;
+      reason: string;
+    },
+    manager: EntityManager,
+  ): Promise<void> {
+    const to = this.configService.get<string>('PAYMENT_ALERT_EMAIL');
+    if (!to) {
+      return;
+    }
+    await this.sendLines(
+      to,
+      `Look at the online payment of booking #${mail.bookingId}`,
+      [
+        `Booking #${mail.bookingId}: ${this.money(mail.amount)} taka by SSLCommerz.`,
+        `Transaction ID: ${mail.transactionId}`,
+        mail.reason,
+        'Look at it in the SSLCommerz panel and in the admin panel.',
+      ],
+      manager,
+    );
+  }
+
+  async sendMoneyComesBack(
+    mail: {
+      to: string;
+      name: string;
+      bookingId: number;
+      amount: number | string;
+      reason: string;
+    },
+    manager: EntityManager,
+  ): Promise<void> {
+    await this.sendLines(
+      mail.to,
+      `Your money for booking #${mail.bookingId} comes back`,
+      [
+        `Hello ${mail.name},`,
+        `We got ${this.money(mail.amount)} taka for booking #${mail.bookingId}, but we cannot use this payment.`,
+        `Reason: ${mail.reason}`,
+        'You get the full amount back the way you paid.',
+        'Reservia',
+      ],
+      manager,
+    );
+  }
+
   async sendPaymentRejected(
     mail: {
       to: string;
@@ -222,7 +272,7 @@ export class MailService {
     manager: EntityManager,
   ): Promise<void> {
     const next = mail.refund
-      ? `The booking is cancelled and ${this.money(mail.amount)} taka will be sent back to your bKash number.`
+      ? `The booking is cancelled and ${this.money(mail.amount)} taka will be sent back the way you paid.`
       : 'Check the transaction ID and send it again from your booking.';
     const lines = [
       `Hello ${mail.name},`,
@@ -309,11 +359,11 @@ export class MailService {
   private eventCancelled(mail: EventCancelledMail): Mail {
     const amount = this.money(mail.amount);
     const refunds: Record<EventRefund, string> = {
-      none: 'No payment was taken for this booking. If you already sent money by bKash, send us the transaction ID from your booking and you get it back.',
+      none: 'No payment was taken for this booking. If you already paid online, the money comes back by itself. If you sent it by bKash, send us the transaction ID from your booking and you get it back.',
       free: 'This booking was free, so there is nothing to pay back.',
       done: `A full refund of ${amount} has been issued.`,
-      later: `A full refund of ${amount} will be sent to your bKash number.`,
-      checking: `We are still checking your bKash payment of ${amount}. When the money came, you get all of it back.`,
+      later: `A full refund of ${amount} will be sent back the way you paid.`,
+      checking: `We are still checking your payment of ${amount}. When the money came, you get all of it back.`,
     };
     return this.inLines(mail.to, `${mail.resourceName} is cancelled`, [
       `Hello ${mail.name},`,

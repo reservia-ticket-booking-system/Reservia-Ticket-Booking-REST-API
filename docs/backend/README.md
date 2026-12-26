@@ -249,6 +249,53 @@ every message with a `result`:
 **Copy only messages whose sender is `bKash`.** Anyone can send a normal SMS that
 looks the same. The text is not stored, because it also has the balance.
 
+## Online payment with SSLCommerz
+
+The customer pays on the page of SSLCommerz and gets the tickets at once. Switched off
+while `SSLCOMMERZ_STORE_ID` or `SSLCOMMERZ_STORE_PASSWORD` is empty.
+
+### Set it up
+
+1. Register a test shop at <https://developer.sslcommerz.com/registration/>. The store ID
+   and the store password come from there.
+2. Write them into `.env` as `SSLCOMMERZ_STORE_ID=` and `SSLCOMMERZ_STORE_PASSWORD=`. For
+   Docker it is the `.env` in the root, for development `reservia/.env`.
+3. Run `npm run migration:run` and start the API again.
+
+The store password never goes into Git, a chat or a screenshot. `FRONTEND_URL` must be the
+real address of the website, because SSLCommerz sends the customer back there.
+
+For real money use the store ID, the password and `https://securepay.sslcommerz.com` as
+`SSLCOMMERZ_URL`. **With the sandbox everybody gets tickets for test money**, so do not
+sell real events with it.
+
+### How it works
+
+1. `POST /payments/online` `{ "bookingId" }` answers `{ "url" }`. Send the customer there.
+   The first try gives the seats their full time again.
+2. SSLCommerz sends the customer to
+   `/api/payments/online/:transactionId/success`, `fail` or `cancel` on the website, and its
+   own message to `ipn`.
+3. The website calls `POST /payments/online/check` `{ "transactionId", "validationId" }`. The
+   backend asks SSLCommerz and answers `{ "bookingId", "isPaid" }`.
+4. When nobody comes back, the backend asks by itself for a day.
+
+| What came | Payment | Booking |
+| --- | --- | --- |
+| The right amount, seats still free | `completed` | `confirmed`, tickets are made |
+| Marked as risky, or another amount | `pending` | `review`, an admin decides |
+| Too late, somebody else has a seat | `refund_due` | `cancelled` |
+| Twice, or after cancelling | `refund_due` | stays as it is |
+
+Refund in the SSLCommerz panel first, then `PATCH /payments/:id/refunded`.
+
+| Code | Status | Meaning |
+| --- | --- | --- |
+| `ONLINE_PAYMENT_OFF` | 503 | No store ID or password is set |
+| `ONLINE_PAYMENT_NOT_STARTED` | 503 | SSLCommerz refused or did not answer, the reason is in the log |
+
+See ADR 0020.
+
 ## Chatbot
 
 Free, with the free plan of Google Gemini. Switched off while `CHAT_API_KEY` is empty.

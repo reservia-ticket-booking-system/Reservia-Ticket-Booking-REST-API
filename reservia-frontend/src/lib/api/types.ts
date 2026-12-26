@@ -119,7 +119,7 @@ export type PaymentStatus =
   | "refund_due"
   | "refunded";
 
-export type PaymentMethod = "card" | "cash" | "mobile" | "bkash";
+export type PaymentMethod = "card" | "cash" | "mobile" | "bkash" | "sslcommerz";
 
 export type Booking = {
   id: number;
@@ -212,6 +212,7 @@ export type PaymentMethods = {
     action: string;
     reviewHours: number;
   };
+  online: { enabled: boolean; isTest: boolean };
 };
 
 export type Location = Place & { isActive: boolean };

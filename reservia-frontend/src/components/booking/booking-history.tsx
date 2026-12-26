@@ -23,7 +23,10 @@ type Moment = {
 function paymentMoments(payment: Payment): Moment[] {
   const sent: Moment = {
     at: payment.createdAt,
-    title: payment.transactionId ? "Transaction ID sent" : "Payment made",
+    title:
+      payment.transactionId && payment.paymentMethod !== "sslcommerz"
+        ? "Transaction ID sent"
+        : "Payment made",
     note: payment.transactionId,
     icon: Send,
     color: "text-ink",

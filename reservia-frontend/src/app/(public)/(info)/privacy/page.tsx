@@ -31,6 +31,7 @@ const parts: { icon: LucideIcon; title: string; lines: string[] }[] = [
     lines: [
       "Our team, to check payments and to help you.",
       "The organizer of an event you booked sees your name, your contact details and your seats for that event.",
+      "SSLCommerz, when you pay online. It gets your name, email, phone number and what you booked. Your card number goes only to SSLCommerz, we never see it.",
       "Our mail provider, because it delivers our mails to you.",
       "Google, if you log in with Google. We get your name and email from there, never your Google password.",
       "We do not sell your data and we show no advertising.",
