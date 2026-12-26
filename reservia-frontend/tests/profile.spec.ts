@@ -1,10 +1,13 @@
 import type { Page } from "@playwright/test";
 import { logIn } from "./support/pages";
-import { allowSoftware3d, software3d } from "./support/software-3d";
-import { expect, test } from "./support/test";
+import { allowSoftware3d, patience, software3d } from "./support/software-3d";
+import { expect as baseExpect, test } from "./support/test";
 import { admin, organizer } from "./setup/settings.mjs";
 
-test.use({ launchOptions: software3d });
+test.use({ ...software3d, viewport: { width: 1024, height: 600 } });
+test.describe.configure({ timeout: patience.test });
+
+const expect = baseExpect.configure({ timeout: patience.expect });
 
 const pictures = (page: Page) => page.locator("main canvas");
 

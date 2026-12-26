@@ -1,7 +1,15 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
-import { allowSoftware3d, software3d } from "./support/software-3d";
+import {
+  expect as baseExpect,
+  test,
+  type Locator,
+  type Page,
+} from "@playwright/test";
+import { allowSoftware3d, patience, software3d } from "./support/software-3d";
 
-test.use({ launchOptions: software3d });
+test.use(software3d);
+test.describe.configure({ timeout: patience.test });
+
+const expect = baseExpect.configure({ timeout: patience.expect });
 
 const hallOf = (page: Page) =>
   page.getByRole("region", { name: "From the door to your seat" });

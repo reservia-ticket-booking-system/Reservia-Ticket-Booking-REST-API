@@ -1,8 +1,12 @@
 import type { Page } from "@playwright/test";
 
 export const software3d = {
-  args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"],
+  launchOptions: {
+    args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"],
+  },
 };
+
+export const patience = { test: 150_000, expect: 40_000 };
 
 export async function allowSoftware3d(page: Page) {
   await page.addInitScript(() => {
