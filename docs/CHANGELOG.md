@@ -6,6 +6,16 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Fixed after online payment
+
+- A device without a graphics card now really sees pictures and icons in place of 3D. Chrome
+  and Edge drew the 3D slowly with the processor, which also made the browser tests on
+  GitHub run out of time.
+- The contact and privacy pages show the real address `reservia.tickets@gmail.com`.
+- Two quick clicks on an arrow of the slideshow move two events, the second one was lost.
+- The browser tests that draw in 3D run one at a time after the others. The phone test of the
+  assistant uses its own event, the demo event fell out of the 40 events the assistant knows.
+
 ### Online payment
 
 - Customers can pay online with SSLCommerz: card, bKash, Nagad or bank. The tickets come at
@@ -75,8 +85,8 @@ Backend:
 
 - `/privacy` says which data we save, who sees it and how long it stays. Links are in the
   footer, the menu of the help pages and the form for a new account.
-- The help address is now in one place, `reservia-frontend/src/lib/help-address.ts`. It is
-  still an example and needs a real address before the site goes live.
+- The help address is now in one place, `reservia-frontend/src/lib/help-address.ts`. It
+  was still an example then.
 
 ### Backup
 

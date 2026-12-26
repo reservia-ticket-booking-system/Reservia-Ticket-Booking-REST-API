@@ -48,6 +48,19 @@ test("the arrows turn the events and the front one opens", async ({
   ).toBeVisible();
 });
 
+test("two quick clicks on an arrow move two events", async ({
+  page,
+  customer,
+}) => {
+  await logIn(page, customer, "/home");
+  await page.getByRole("button", { name: "Pause: Coming soon" }).click();
+  await page.getByRole("button", { name: "Next: Coming soon" }).dblclick();
+  await expect(showOf(page, "Coming soon").getByRole("status")).toContainText(
+    "3 of ",
+  );
+  await expect.poll(() => numberOf(page, "Coming soon")).toBe(3);
+});
+
 test("the coming events move by themselves until somebody stops them", async ({
   page,
   customer,

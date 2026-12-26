@@ -8,6 +8,8 @@ import {
 
 const browser = { channel: "msedge" };
 
+const drawsIn3d = /(landing|pictures|profile)\.spec/;
+
 function website(name: string, address: string, clientId: string) {
   return {
     name,
@@ -33,13 +35,19 @@ export default defineConfig({
   projects: [
     {
       name: "laptop",
-      testIgnore: /phone\.spec/,
+      testIgnore: [/phone\.spec/, drawsIn3d],
       use: { ...devices["Desktop Edge"], ...browser },
     },
     {
       name: "phone",
       testMatch: /phone\.spec/,
       use: { ...devices["Pixel 7"], ...browser },
+    },
+    {
+      name: "3d",
+      testMatch: drawsIn3d,
+      workers: 1,
+      use: { ...devices["Desktop Edge"], ...browser },
     },
   ],
   webServer: [

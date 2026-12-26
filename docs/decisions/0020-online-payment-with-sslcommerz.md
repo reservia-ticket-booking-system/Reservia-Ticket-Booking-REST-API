@@ -37,4 +37,5 @@ the payment. Walid wants tickets that do not wait for an admin.
 - Name, email and phone number of the customer go to SSLCommerz. The privacy page says so.
 - SSLCommerz can send its own message (IPN) only to a public address. On a laptop the
   return of the customer and the repeated question do the same work.
-- The code was tested with a stand-in, not with the real sandbox. That needs a store ID.
+- The automatic tests use a stand-in. The real sandbox was tried by hand, that needs a
+  store ID.

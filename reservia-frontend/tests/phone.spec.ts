@@ -105,6 +105,11 @@ test("the assistant fills the phone and makes room for a page", async ({
   page,
   customer,
 }) => {
+  const tomorrow = Date.now() + 24 * 60 * 60 * 1000;
+  const { name } = await makeEvent({
+    startsAt: new Date(tomorrow).toISOString(),
+    endsAt: new Date(tomorrow + 60 * 60 * 1000).toISOString(),
+  });
   await logIn(page, customer, "/home");
   await page.setViewportSize({ width: 360, height: 740 });
   const chat = page.getByRole("dialog", { name: "Reservia assistant" });
@@ -115,12 +120,10 @@ test("the assistant fills the phone and makes room for a page", async ({
 
   await chat
     .getByRole("textbox", { name: "Your question" })
-    .fill("Is Monsoon Beats Live good?");
+    .fill(`Is ${name} good?`);
   await chat.getByRole("button", { name: "Send" }).tap();
-  await chat.getByRole("link", { name: "Monsoon Beats Live" }).tap();
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Monsoon Beats Live" }),
-  ).toBeVisible();
+  await chat.getByRole("link", { name }).tap();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(chat).toBeHidden();
 });
 

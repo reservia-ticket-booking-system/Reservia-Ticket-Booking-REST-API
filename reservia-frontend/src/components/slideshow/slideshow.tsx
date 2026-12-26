@@ -23,7 +23,7 @@ type SlideshowProps = {
 };
 
 type Controls = {
-  step: (by: number) => void;
+  step: (by: number) => number;
   rest: () => void;
   wasDragged: () => boolean;
 };
@@ -53,6 +53,7 @@ export function Slideshow({
       const visit = new AbortController();
       const { signal } = visit;
       const place = { at: position.current };
+      let heading = Math.round(place.at);
       let isSeen = false;
       let isHeld = false;
 
@@ -96,6 +97,7 @@ export function Slideshow({
       }
 
       function go(target: number) {
+        heading = target;
         gsap.to(place, {
           at: target,
           duration: calm.matches ? 0 : 0.9,
@@ -113,6 +115,7 @@ export function Slideshow({
       const slideWidth = () => cards[0].offsetWidth * 0.64;
       function follow(this: Draggable) {
         place.at = pressedAt - this.x / slideWidth();
+        heading = Math.round(place.at);
         lay();
       }
       const [drag] = Draggable.create(handle, {
@@ -170,7 +173,10 @@ export function Slideshow({
       calm.addEventListener("change", rest, { signal });
 
       controls.current = {
-        step: (by) => go(Math.round(place.at) + by),
+        step: (by) => {
+          go(heading + by);
+          return wrap(heading, count);
+        },
         rest,
         wasDragged: () =>
           drag.isDragging || drag.timeSinceDrag() < justDragged,
@@ -189,8 +195,7 @@ export function Slideshow({
   );
 
   function move(by: number) {
-    controls.current?.step(by);
-    setAsked(wrap(current + by, count));
+    if (controls.current) setAsked(controls.current.step(by));
   }
 
   function pickSide({ clientX, currentTarget, target }: MouseEvent) {

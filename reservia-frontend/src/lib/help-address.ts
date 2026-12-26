@@ -1,1 +1,1 @@
-export const helpAddress = "help@reservia.test";
+export const helpAddress = "reservia.tickets@gmail.com";
