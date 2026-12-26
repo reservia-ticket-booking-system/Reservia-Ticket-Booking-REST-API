@@ -162,17 +162,19 @@ export class PaymentsService {
           );
         }
 
+        await this.mailService.sendBookingConfirmation(
+          {
+            to: booking.user.email,
+            name: booking.user.name,
+            bookingId: booking.id,
+            resourceName: booking.resource.name,
+            startsAt: booking.resource.startsAt,
+            amount: booking.totalAmount,
+            ticketNumbers: tickets.map((ticket) => ticket.ticketNumber),
+          },
+          queryRunner.manager,
+        );
         await queryRunner.commitTransaction();
-
-        void this.mailService.sendBookingConfirmation({
-          to: booking.user.email,
-          name: booking.user.name,
-          bookingId: booking.id,
-          resourceName: booking.resource.name,
-          startsAt: booking.resource.startsAt,
-          amount: booking.totalAmount,
-          ticketNumbers: tickets.map((ticket) => ticket.ticketNumber),
-        });
 
         paymentId = savedPayment.id;
       }

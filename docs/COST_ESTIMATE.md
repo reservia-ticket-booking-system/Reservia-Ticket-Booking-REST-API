@@ -59,6 +59,10 @@ ticket, and the message to the admin that money came in. 300 mails a day are eno
 for about 75 such customers a day. A normal Gmail account is not made for this, its
 limit is low and can change without notice.
 
+When an event with many bookings is cancelled, everybody gets a mail at once. What is
+over the daily limit waits, but only for 3 days. With 300 mails a day that is about 900
+people. For a bigger event take a paid month first.
+
 ## What each payment costs
 
 | Way | Cost | On 100 tickets of 800 BDT |

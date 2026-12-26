@@ -133,17 +133,20 @@ export class BkashService {
       await manager.update(Bookings, booking.id, {
         status: BookingStatus.Review,
       });
+      await this.mailService.sendPaymentAlert(
+        {
+          bookingId: booking.id,
+          amount: booking.totalAmount,
+          transactionId: details.transactionId,
+          senderNumber: details.senderNumber,
+          seatsHeld: holds !== null,
+        },
+        manager,
+      );
       return { paymentId: payment.id, seatsHeld: holds !== null };
     });
 
     const payment = await this.paymentsService.findPayment(paymentId);
-    void this.mailService.sendPaymentAlert({
-      bookingId: payment.booking.id,
-      amount: payment.amount,
-      transactionId: details.transactionId,
-      senderNumber: details.senderNumber,
-      seatsHeld: seatsHeld,
-    });
     return Object.assign(payment, { seatsHeld: seatsHeld });
   }
 
@@ -152,7 +155,7 @@ export class BkashService {
     user: JwtPayload,
     context: AuditContext,
   ): Promise<Payments> {
-    const { booking, tickets } = await this.run(async (manager) => {
+    await this.run(async (manager) => {
       const { payment, booking } = await this.lockPayment(manager, paymentId);
       this.checkStatus(payment, PaymentStatus.Pending);
       const holds = await this.takeSeats(manager, booking, false);
@@ -177,18 +180,19 @@ export class BkashService {
           status: PaymentStatus.Completed,
         },
       );
-      const issued = await this.ticketIssuer.issue(manager, booking, holds);
-      return { booking: booking, tickets: issued };
-    });
-
-    void this.mailService.sendBookingConfirmation({
-      to: booking.user.email,
-      name: booking.user.name,
-      bookingId: booking.id,
-      resourceName: booking.resource.name,
-      startsAt: booking.resource.startsAt,
-      amount: booking.totalAmount,
-      ticketNumbers: tickets.map((ticket) => ticket.ticketNumber),
+      const tickets = await this.ticketIssuer.issue(manager, booking, holds);
+      await this.mailService.sendBookingConfirmation(
+        {
+          to: booking.user.email,
+          name: booking.user.name,
+          bookingId: booking.id,
+          resourceName: booking.resource.name,
+          startsAt: booking.resource.startsAt,
+          amount: booking.totalAmount,
+          ticketNumbers: tickets.map((ticket) => ticket.ticketNumber),
+        },
+        manager,
+      );
     });
     return await this.paymentsService.findPayment(paymentId);
   }
@@ -200,7 +204,7 @@ export class BkashService {
     context: AuditContext,
   ): Promise<Payments> {
     const moneyReceived = details.moneyReceived === true;
-    const booking = await this.run(async (manager) => {
+    await this.run(async (manager) => {
       const { payment, booking } = await this.lockPayment(manager, paymentId);
       this.checkStatus(payment, PaymentStatus.Pending);
       await manager.update(Payments, payment.id, {
@@ -237,16 +241,17 @@ export class BkashService {
       await manager.update(Bookings, booking.id, {
         status: moneyReceived ? BookingStatus.Cancelled : BookingStatus.Pending,
       });
-      return booking;
-    });
-
-    void this.mailService.sendPaymentRejected({
-      to: booking.user.email,
-      name: booking.user.name,
-      bookingId: booking.id,
-      amount: booking.totalAmount,
-      reason: details.reason,
-      refund: moneyReceived,
+      await this.mailService.sendPaymentRejected(
+        {
+          to: booking.user.email,
+          name: booking.user.name,
+          bookingId: booking.id,
+          amount: booking.totalAmount,
+          reason: details.reason,
+          refund: moneyReceived,
+        },
+        manager,
+      );
     });
     return await this.paymentsService.findPayment(paymentId);
   }

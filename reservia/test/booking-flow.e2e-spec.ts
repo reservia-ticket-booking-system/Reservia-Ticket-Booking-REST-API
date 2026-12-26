@@ -261,21 +261,4 @@ describe('Booking flow', () => {
     );
     expect(cancel.status).toBe(409);
   });
-
-  it('answers a payment and a cancel without waiting for the mail', async () => {
-    const event = await api.event(organizer);
-    const bookingId = await api.book(bob, [event.seats[0]]);
-    api.mail.hang = true;
-    try {
-      expect((await api.pay(bob, bookingId)).status).toBe(201);
-      const cancel = await api.call(
-        'patch',
-        `/bookings/${bookingId}/cancel`,
-        bob,
-      );
-      expect(cancel.status).toBe(200);
-    } finally {
-      api.mail.hang = false;
-    }
-  });
 });

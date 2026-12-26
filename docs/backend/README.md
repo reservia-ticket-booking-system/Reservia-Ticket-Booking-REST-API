@@ -312,6 +312,34 @@ Every provider with an OpenAI-style `chat/completions` address works. Change
 
 See ADR 0015.
 
+## Mails
+
+| Mail | What happens when it cannot be sent |
+| --- | --- |
+| Ticket, cancelled, new date, payment, request, welcome | Waits in `queued_mails` and is tried again for 3 days |
+| Code, reset link, too many wrong passwords | Tried again for 45 seconds, then the person asks for a new one |
+
+- A mail is written into the table in the same step as the change it is about. So a
+  cancelled event always has its mails, and a change that fails has none.
+- The API looks into the table every 2 seconds and deletes a mail once it is sent.
+- **Mail server off, wrong login or limit reached:** everything waits. One mail is tried
+  after 30 seconds, then less often, at most every 10 minutes. When it goes through, the
+  rest follows.
+- **Only one address has a problem:** that mail is tried after 1, 5, 15, 30 and then
+  every 60 minutes. The others are not held up. An address that does not exist is given
+  up at once.
+- `MAIL_PER_SECOND` (5) keeps us below the limits of the mail provider. 5000 mails take
+  about 17 minutes.
+- In rare cases a mail comes twice: when the API crashes right after sending it.
+
+What is still waiting:
+
+```sql
+SELECT to_address, subject, attempts, next_try_at FROM queued_mails ORDER BY id;
+```
+
+See ADR 0016.
+
 ## Live seat map
 
 `GET /resources/:id/seat-map/live` is a stream (server-sent events), open for
@@ -534,6 +562,7 @@ Rules that keep it working:
 - `DATABASE_POOL_SIZE` is per API process. All processes together must stay below
   `max_connections` of PostgreSQL (100 by default).
 - The API stops cleanly on `SIGTERM`: live streams close, started mails go out.
+  Mails that are still waiting go out after the next start.
 
 ## Demo data
 

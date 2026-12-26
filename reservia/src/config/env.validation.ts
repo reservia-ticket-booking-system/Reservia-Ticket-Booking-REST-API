@@ -75,6 +75,7 @@ export const envValidationSchema = Joi.object({
   MAIL_USER: Joi.string().optional(),
   MAIL_PASSWORD: Joi.string().optional(),
   MAIL_FROM: Joi.string().optional(),
+  MAIL_PER_SECOND: Joi.number().integer().min(1).default(5),
 
   CORS_ORIGINS: Joi.string().allow('').default('http://localhost:3001'),
   TRUST_PROXY: Joi.number().integer().min(0).default(0),

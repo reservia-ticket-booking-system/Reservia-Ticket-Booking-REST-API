@@ -45,59 +45,57 @@ export class EventStatusService {
     context: AuditContext,
   ): Promise<string> {
     const { startsAt, endsAt, reason } = details;
-    const { event, bookings } = await this.dataSource.transaction(
-      async (manager) => {
-        const event = await this.lockEvent(manager, id, user);
-        this.checkNotStarted(event);
-        if (startsAt <= new Date(event.startsAt)) {
-          throw new BadRequestException(
-            'The new start must be later than the old one',
-            { errorCode: ErrorCode.StartNotLater },
-          );
-        }
-        this.resourcesService.checkDates(startsAt, endsAt);
-        const bookings = await this.lockLiveBookings(manager, id);
-
-        await manager
-          .createQueryBuilder()
-          .update(Tickets)
-          .set({ status: TicketStatus.Issued, usedAt: null })
-          .where('booking_id = ANY(:ids)', { ids: bookings.map((b) => b.id) })
-          .andWhere('status = :used', { used: TicketStatus.Used })
-          .execute();
-        await manager.update(Resources, id, {
-          startsAt: startsAt,
-          endsAt: endsAt,
-          postponedAt: new Date(),
-          ...NO_REQUEST,
-        });
-        await this.auditService.writeLog(
-          {
-            userId: user.id,
-            action: AuditAction.Update,
-            entityName: 'resources',
-            entityId: id,
-            oldValues: { startsAt: event.startsAt, endsAt: event.endsAt },
-            newValues: { startsAt, endsAt, reason },
-            context: context,
-          },
-          manager,
+    const bookings = await this.dataSource.transaction(async (manager) => {
+      const event = await this.lockEvent(manager, id, user);
+      this.checkNotStarted(event);
+      if (startsAt <= new Date(event.startsAt)) {
+        throw new BadRequestException(
+          'The new start must be later than the old one',
+          { errorCode: ErrorCode.StartNotLater },
         );
-        return { event, bookings };
-      },
-    );
+      }
+      this.resourcesService.checkDates(startsAt, endsAt);
+      const bookings = await this.lockLiveBookings(manager, id);
 
-    for (const booking of bookings) {
-      void this.mailService.sendEventPostponed({
-        to: booking.user.email,
-        name: booking.user.name,
-        bookingId: booking.id,
-        resourceName: event.name,
-        startsAt: event.startsAt,
-        newStartsAt: startsAt,
-        reason: reason,
+      await manager
+        .createQueryBuilder()
+        .update(Tickets)
+        .set({ status: TicketStatus.Issued, usedAt: null })
+        .where('booking_id = ANY(:ids)', { ids: bookings.map((b) => b.id) })
+        .andWhere('status = :used', { used: TicketStatus.Used })
+        .execute();
+      await manager.update(Resources, id, {
+        startsAt: startsAt,
+        endsAt: endsAt,
+        postponedAt: new Date(),
+        ...NO_REQUEST,
       });
-    }
+      await this.auditService.writeLog(
+        {
+          userId: user.id,
+          action: AuditAction.Update,
+          entityName: 'resources',
+          entityId: id,
+          oldValues: { startsAt: event.startsAt, endsAt: event.endsAt },
+          newValues: { startsAt, endsAt, reason },
+          context: context,
+        },
+        manager,
+      );
+      await this.mailService.sendEventPostponed(
+        bookings.map((booking) => ({
+          to: booking.user.email,
+          name: booking.user.name,
+          bookingId: booking.id,
+          resourceName: event.name,
+          startsAt: event.startsAt,
+          newStartsAt: startsAt,
+          reason: reason,
+        })),
+        manager,
+      );
+      return bookings;
+    });
     return `Resource postponed with id ${id}, ${bookings.length} booking(s) stay valid`;
   }
 
@@ -107,7 +105,7 @@ export class EventStatusService {
     user: JwtPayload,
     context: AuditContext,
   ): Promise<string> {
-    const event = await this.dataSource.transaction(async (manager) => {
+    await this.dataSource.transaction(async (manager) => {
       const event = await this.lockEvent(manager, id, user);
       this.checkNotStarted(event);
       if (event.cancelRequestedAt) {
@@ -136,15 +134,16 @@ export class EventStatusService {
         },
         manager,
       );
-      return event;
-    });
-
-    void this.mailService.sendCancelRequest({
-      resourceId: id,
-      resourceName: event.name,
-      startsAt: event.startsAt,
-      organizerName: event.organizer.name,
-      reason: reason,
+      await this.mailService.sendCancelRequest(
+        {
+          resourceId: id,
+          resourceName: event.name,
+          startsAt: event.startsAt,
+          organizerName: event.organizer.name,
+          reason: reason,
+        },
+        manager,
+      );
     });
     return `Cancel request sent for resource ${id}, ticket sales are stopped`;
   }
@@ -154,9 +153,7 @@ export class EventStatusService {
     user: JwtPayload,
     context: AuditContext,
   ): Promise<string> {
-    await this.closeRequest(id, user, context, {
-      cancelRequest: 'withdrawn',
-    });
+    await this.closeRequest(id, user, context);
     return `Cancel request withdrawn for resource ${id}`;
   }
 
@@ -166,18 +163,7 @@ export class EventStatusService {
     user: JwtPayload,
     context: AuditContext,
   ): Promise<string> {
-    const event = await this.closeRequest(id, user, context, {
-      cancelRequest: 'rejected',
-      reason: reason,
-    });
-    void this.mailService.sendCancelAnswer({
-      to: event.organizer.email,
-      name: event.organizer.name,
-      resourceName: event.name,
-      startsAt: event.startsAt,
-      reason: reason,
-      cancelled: false,
-    });
+    await this.closeRequest(id, user, context, reason);
     return `Cancel request rejected for resource ${id}`;
   }
 
@@ -187,7 +173,7 @@ export class EventStatusService {
     user: JwtPayload,
     context: AuditContext,
   ): Promise<string> {
-    const { event, bookings, refunds } = await this.dataSource.transaction(
+    const { bookings, refunds } = await this.dataSource.transaction(
       async (manager) => {
         const event = await this.lockEvent(manager, id, user);
         if (user.role !== Role.Admin) {
@@ -227,32 +213,36 @@ export class EventStatusService {
           },
           manager,
         );
-        return { event, bookings, refunds };
+        await this.mailService.sendEventCancelled(
+          bookings.map((booking) => ({
+            to: booking.user.email,
+            name: booking.user.name,
+            bookingId: booking.id,
+            resourceName: event.name,
+            startsAt: event.startsAt,
+            reason: reason,
+            amount: booking.totalAmount,
+            refund: refunds.get(booking.id) ?? 'none',
+          })),
+          manager,
+        );
+        if (event.organizer.id !== user.id) {
+          await this.mailService.sendCancelAnswer(
+            {
+              to: event.organizer.email,
+              name: event.organizer.name,
+              resourceName: event.name,
+              startsAt: event.startsAt,
+              reason: reason,
+              cancelled: true,
+            },
+            manager,
+          );
+        }
+        return { bookings, refunds };
       },
     );
 
-    for (const booking of bookings) {
-      void this.mailService.sendEventCancelled({
-        to: booking.user.email,
-        name: booking.user.name,
-        bookingId: booking.id,
-        resourceName: event.name,
-        startsAt: event.startsAt,
-        reason: reason,
-        amount: booking.totalAmount,
-        refund: refunds.get(booking.id) ?? 'none',
-      });
-    }
-    if (event.organizer.id !== user.id) {
-      void this.mailService.sendCancelAnswer({
-        to: event.organizer.email,
-        name: event.organizer.name,
-        resourceName: event.name,
-        startsAt: event.startsAt,
-        reason: reason,
-        cancelled: true,
-      });
-    }
     const count = (kind: EventRefund) =>
       [...refunds.values()].filter((refund) => refund === kind).length;
     return `Resource cancelled with id ${id}: ${bookings.length} booking(s), ${count('later')} refund(s) to send, ${count('checking')} payment(s) to check`;
@@ -376,9 +366,9 @@ export class EventStatusService {
     id: number,
     user: JwtPayload,
     context: AuditContext,
-    newValues: Record<string, unknown>,
-  ): Promise<Resources> {
-    return await this.dataSource.transaction(async (manager) => {
+    rejectReason?: string,
+  ): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
       const event = await this.lockEvent(manager, id, user);
       if (!event.cancelRequestedAt) {
         throw new ConflictException('There is no open cancel request', {
@@ -396,12 +386,26 @@ export class EventStatusService {
             cancelRequest: 'open',
             reason: event.cancelRequestReason,
           },
-          newValues: newValues,
+          newValues: rejectReason
+            ? { cancelRequest: 'rejected', reason: rejectReason }
+            : { cancelRequest: 'withdrawn' },
           context: context,
         },
         manager,
       );
-      return event;
+      if (rejectReason) {
+        await this.mailService.sendCancelAnswer(
+          {
+            to: event.organizer.email,
+            name: event.organizer.name,
+            resourceName: event.name,
+            startsAt: event.startsAt,
+            reason: rejectReason,
+            cancelled: false,
+          },
+          manager,
+        );
+      }
     });
   }
 

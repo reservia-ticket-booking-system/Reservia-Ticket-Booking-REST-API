@@ -123,6 +123,7 @@ export class EmailVerificationService {
       }
       await manager.update(Users, found.id, { emailVerifiedAt: new Date() });
       await manager.delete(EmailVerifications, verification.id);
+      await this.mailService.sendWelcome(found.email, found.name, manager);
       return found;
     });
     if (!user) {
@@ -131,7 +132,6 @@ export class EmailVerificationService {
       });
     }
 
-    void this.mailService.sendWelcome(user.email, user.name);
     return user;
   }
 

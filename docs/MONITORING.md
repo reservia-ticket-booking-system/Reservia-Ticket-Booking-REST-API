@@ -61,7 +61,7 @@ Together they used about 420 MB in the test.
 | Many errors | Over 5 % of the answers are errors for 2 minutes | "Warnings and errors" on the dashboard |
 | Redis is down | 5 minutes | `docker compose restart redis` |
 | API is slow | 1 of 20 requests over 1 second for 10 minutes | "Slowest routes" on the dashboard |
-| Mails are not sent | More than 2 failures in 15 minutes | `MAIL_*` in `.env`, then the mail provider |
+| Mails are not sent | More than 2 failures in 15 minutes | `MAIL_*` in `.env`, then the mail provider. Mails wait up to 3 days, codes do not |
 
 A mail comes when it breaks and another one when it works again. While it stays
 broken, there is a reminder every 4 hours.
