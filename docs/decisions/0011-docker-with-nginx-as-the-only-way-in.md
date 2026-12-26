@@ -37,4 +37,4 @@ API past the website (ADR 0009).
 - A new folder or file in the root of `reservia/` reaches the image only after it is
   added to `reservia/.dockerignore`, which lists what may go in.
 - Login over plain `http://` works only on `localhost`.
-- HTTPS and automatic backups come with the server.
+- HTTPS came later with Caddy in front of nginx (ADR 0021), the backup with ADR 0017.

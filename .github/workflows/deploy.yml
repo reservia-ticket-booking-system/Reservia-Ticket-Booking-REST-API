@@ -1,0 +1,45 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full number of the commit in main, empty for the newest
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy
+    if: >-
+      vars.DEPLOY_ON == 'true' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - name: Update the server
+        env:
+          SERVER: ${{ secrets.SERVER }}
+          SERVER_KEY: ${{ secrets.SERVER_KEY }}
+          SERVER_IDENTITY: ${{ secrets.SERVER_IDENTITY }}
+          COMMIT: ${{ inputs.commit || github.event.workflow_run.head_sha }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SERVER_KEY" > ~/.ssh/deploy
+          printf '%s\n' "$SERVER_IDENTITY" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 "$SERVER" "$COMMIT"

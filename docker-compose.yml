@@ -197,6 +197,33 @@ services:
       timeout: 5s
       retries: 3
 
+  caddy:
+    <<: *common
+    image: caddy:2-alpine
+    profiles: [https]
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      edge:
+        ipv4_address: 172.30.20.10
+    depends_on:
+      nginx:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "443"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
   prometheus:
     <<: *monitoring
     image: prom/prometheus:v3.17.0
@@ -299,6 +326,9 @@ services:
 
 networks:
   edge:
+    ipam:
+      config:
+        - subnet: 172.30.20.0/24
   monitoring:
   docker:
     internal: true
@@ -313,6 +343,8 @@ volumes:
   postgres-data:
   redis-data:
   uploads:
+  caddy-data:
+  caddy-config:
   prometheus-data:
   loki-data:
   alloy-data:

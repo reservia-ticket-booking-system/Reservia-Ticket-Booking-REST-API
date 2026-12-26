@@ -2,8 +2,9 @@
 
 What it costs to run Reservia. As of 26 December 2026. 1 USD is counted as 123 BDT.
 
-**Today: 0 BDT.** Nothing is bought yet. The project runs on our own PCs, and GitHub
-with its automatic checks is free for a public repository.
+**Paid so far: about 450 BDT** ($3.68) for the domain `reserviabd.com`, one year. The
+server is paid with $100 of free Azure credit for students, about $81 for three months.
+GitHub with its automatic checks is free for a public repository.
 
 The prices come from a web search, because the price pages could not be opened from
 the machine this was written on. Check them again before buying.

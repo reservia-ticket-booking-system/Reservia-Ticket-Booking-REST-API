@@ -131,6 +131,7 @@ jobs:
             sed -i "s/^$name=.*/$name=$(openssl rand -hex 32)/" .env.example
           done
           sed -i "s/^SEED_ADMIN_PASSWORD=.*/SEED_ADMIN_PASSWORD=Admin@1234/" .env.example
+          sed -i "s#^SITE_URL=.*#SITE_URL=https://localhost#; s/^SITE_DOMAIN=.*/SITE_DOMAIN=localhost/; s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=https/" .env.example
           mv .env.example .env
       - name: Build and start everything
         run: docker compose up -d --build
@@ -138,6 +139,7 @@ jobs:
         run: |
           for page in / /events /login; do
             curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors --output /dev/null "http://localhost:8080$page"
+            curl --insecure --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors --output /dev/null "https://localhost$page"
           done
       - name: Show the logs
         if: failure()
