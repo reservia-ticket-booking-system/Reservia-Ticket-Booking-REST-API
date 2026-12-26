@@ -1,57 +1,72 @@
-import { LogOut } from "lucide-react";
+import { IdCard, Lock, LogOut, MonitorSmartphone } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PasswordForm } from "@/components/account/password-form";
 import { ProfileForm } from "@/components/account/profile-form";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { ProfileCard } from "@/components/profile/profile-card";
+import { ProfileHero } from "@/components/profile/profile-hero";
 import { SafeArea } from "@/components/states/safe-area";
-import { Avatar } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { PageTitle } from "@/components/ui/page-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { logout, logoutEverywhere } from "@/lib/actions/auth";
 import { requireUser } from "@/lib/session";
-import { roleNames } from "@/lib/user";
 
 export const metadata: Metadata = { title: "Profile" };
 
-async function Details() {
-  const user = await requireUser();
+async function Hero() {
+  return <ProfileHero user={await requireUser()} />;
+}
 
-  return (
-    <Card className="flex flex-col gap-6">
-      <div className="flex items-center gap-4">
-        <Avatar name={user.name} size="large" />
-        <div className="flex min-w-0 flex-col items-start gap-1.5">
-          <h2 className="max-w-full text-card font-semibold break-words">
-            {user.name}
-          </h2>
-          <Badge tone="brand">{roleNames[user.role]}</Badge>
-        </div>
-      </div>
-      <ProfileForm user={user} />
-    </Card>
-  );
+async function Details() {
+  return <ProfileForm user={await requireUser()} />;
 }
 
 export default function ProfilePage() {
   return (
-    <div className="flex flex-col gap-6">
-      <PageTitle text="Your details, password and devices.">Profile</PageTitle>
+    <div className="flex flex-col gap-8 md:gap-10">
+      <SafeArea title="We could not load your name">
+        <Suspense
+          fallback={<Skeleton className="h-56 rounded-card sm:h-72 lg:h-110" />}
+        >
+          <Hero />
+        </Suspense>
+      </SafeArea>
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-        <SafeArea title="We could not load your details">
-          <Suspense fallback={<Skeleton className="h-120 rounded-card" />}>
-            <Details />
-          </Suspense>
-        </SafeArea>
-        <div className="flex flex-col gap-6">
-          <Card className="flex flex-col gap-5">
-            <h2 className="text-card font-semibold">Change password</h2>
-            <PasswordForm />
-          </Card>
-          <Card className="flex flex-col gap-5">
-            <h2 className="text-card font-semibold">Log out</h2>
+        <ProfileCard
+          number={1}
+          tone="brand"
+          title="Your details"
+          icon={IdCard}
+          picture="details"
+        >
+          <SafeArea title="We could not load your details">
+            <Suspense fallback={<Skeleton className="h-96 rounded-card" />}>
+              <Details />
+            </Suspense>
+          </SafeArea>
+        </ProfileCard>
+        <ProfileCard
+          number={2}
+          tone="warning"
+          title="Change password"
+          icon={Lock}
+          picture="lock"
+        >
+          <PasswordForm />
+        </ProfileCard>
+        <ProfileCard
+          number={3}
+          tone="success"
+          title="Log out"
+          icon={MonitorSmartphone}
+          picture="devices"
+          isWide
+        >
+          <div className="flex flex-col items-start gap-5">
+            <p className="text-ink-muted">
+              Did you log in on a phone or computer that is not yours? Log out
+              everywhere.
+            </p>
             <div className="flex flex-wrap gap-3">
               <form action={logout}>
                 <SubmitButton variant="secondary">
@@ -66,8 +81,8 @@ export default function ProfilePage() {
                 </SubmitButton>
               </form>
             </div>
-          </Card>
-        </div>
+          </div>
+        </ProfileCard>
       </div>
     </div>
   );
