@@ -24,12 +24,23 @@ only, so many computers together could keep guessing one account.
   a mail about the second one. We did not close the account after 5 from
   anywhere, because then anybody could lock out somebody else.
 
+## Change of 2026-12-28
+
+- **20 wrong passwords no longer close the account for everybody.** With many
+  computers anybody could keep the owner out. Now they close it for every IP that
+  already typed a wrong one. An IP without a wrong password gets one try.
+- The price: somebody with many IPs gets one more guess from each new one. The limits
+  per IP, the mail and the audit log stay.
+- **IPv6 counts per `/64` network**, because one person has a whole network of
+  addresses.
+- **Without Redis the server counts in its own memory**, with the same rules and at
+  most 10,000 counters. A restart forgets them.
+
 ## Consequences
 
 - The website and the API must share one site, for example `reservia.com` and
   `api.reservia.com`. With two different sites the cookie is not sent.
 - Everybody has to log in once more after this change.
-- The counters are in Redis. When Redis is down, wrong passwords are not
-  counted, the same as the other limits (ADR 0004).
+- The counters are in Redis. The other limits stop when Redis is down (ADR 0004).
 - Users who are logged in stay logged in while the account is locked. Google
   login and a password reset work too.

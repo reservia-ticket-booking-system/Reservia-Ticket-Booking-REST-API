@@ -63,7 +63,7 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 31 | Walid | The same easy day picker everywhere: Explore, customer home and the audit log | 🔄 on `walid` |
 | 32 | Walid | Clear names for the price filter, and a hint to check the end when an event moves | 🔄 on `walid` |
 | 33 | Walid | Seat numbers and the aisle of a bus on the seat map (audit RSV-UX-001) | 🔄 on `walid` |
-| 34 | Walid | Login limit and own key for tickets (audit RSV-AUTH-001, RSV-AUTH-002, RSV-TKT-001) | ⏳ |
+| 34 | Walid | Login limit and own key for tickets (audit RSV-AUTH-001, RSV-AUTH-002, RSV-TKT-001) | 🔄 on `walid` |
 | 35 | Walid | Description and main address for search engines (audit RSV-SEO-001, RSV-SEO-002) | ⏳ |
 
 ## Daily log

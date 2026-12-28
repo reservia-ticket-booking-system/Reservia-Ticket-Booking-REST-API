@@ -17,6 +17,7 @@ export const envValidationSchema = Joi.object({
   DATABASE_POOL_SIZE: Joi.number().integer().min(1).default(10),
 
   JWT_SECRET: Joi.string().min(32).required(),
+  TICKET_CODE_SECRET: Joi.string().min(32).allow('').optional(),
   JWT_EXPIRES_IN: Joi.string().default('15m'),
   SESSION_DAYS: Joi.number().integer().min(1).default(7),
   ADMIN_SESSION_DAYS: Joi.number().integer().min(1).default(1),

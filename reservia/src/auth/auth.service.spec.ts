@@ -5,6 +5,7 @@ import { SessionsService } from './sessions.service.js';
 import { UsersService } from '../users/users.service.js';
 import { EmailVerificationService } from './email-verification.service.js';
 import { GoogleLoginService } from './google-login.service.js';
+import { AuditService } from '../audit/audit.service.js';
 import { AuthService } from './auth.service.js';
 
 describe('AuthService', () => {
@@ -20,6 +21,7 @@ describe('AuthService', () => {
         { provide: MailService, useValue: {} },
         { provide: EmailVerificationService, useValue: {} },
         { provide: GoogleLoginService, useValue: {} },
+        { provide: AuditService, useValue: {} },
       ],
     }).compile();
 

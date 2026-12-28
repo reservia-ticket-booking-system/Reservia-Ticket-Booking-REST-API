@@ -16,6 +16,7 @@ import { SessionsService } from './sessions.service.js';
 import { LoginAttemptsService } from './login-attempts.service.js';
 import { PasswordResets } from './entities/password-resets.entity.js';
 import { UsersModule } from '../users/users.module.js';
+import { AuditModule } from '../audit/audit.module.js';
 import { MailModule } from '../mail/mail.module.js';
 
 @Module({
@@ -23,6 +24,7 @@ import { MailModule } from '../mail/mail.module.js';
     TypeOrmModule.forFeature([PasswordResets, EmailVerifications, Sessions]),
     UsersModule,
     MailModule,
+    AuditModule,
     PassportModule,
     JwtModule.registerAsync({
       inject: [ConfigService],

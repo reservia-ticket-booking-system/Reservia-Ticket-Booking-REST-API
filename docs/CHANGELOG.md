@@ -6,6 +6,16 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Nobody can lock you out of your account
+
+- Many wrong passwords from other people no longer stop the owner from logging in. Only
+  the addresses that typed a wrong password have to wait.
+- Wrong passwords are counted when Redis is down too, and IPv6 users cannot get around the
+  limit with new addresses.
+- The audit log shows when somebody tried too many passwords for an account.
+- Tickets can have their own key, `TICKET_CODE_SECRET`. Without it everything works as
+  before.
+
 ### Seats and days that are easy to pick
 
 - Every seat on the map shows its number. A seat of a small hall or a bus shows the full

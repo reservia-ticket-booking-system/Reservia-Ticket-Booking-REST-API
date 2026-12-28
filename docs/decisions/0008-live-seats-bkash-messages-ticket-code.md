@@ -40,4 +40,5 @@ it.
   real messages from Walid's phone.
 - Two people with the same open ticket on two phones can both show a code, but only
   the first one gets in.
-- Changing `JWT_SECRET` also changes the keys of all tickets.
+- Since 2026-12-28 tickets have their own `TICKET_CODE_SECRET`, so a new `JWT_SECRET`
+  does not touch them. When it is empty, `JWT_SECRET` is used as before.

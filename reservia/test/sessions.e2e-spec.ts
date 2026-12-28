@@ -243,18 +243,32 @@ describe('Wrong passwords', () => {
     }
   });
 
-  it('closes the account after 20 wrong tries from many addresses', async () => {
+  it('lets the owner in while many addresses guess the password', async () => {
     const person = await api.customer();
-    const guesses = await Promise.all(
-      Array.from({ length: 30 }, () =>
-        login(person.email, 'Wrong@123', newIp()),
-      ),
-    );
-    const count = (status: number) =>
-      guesses.filter((res) => res.status === status).length;
-    expect([count(401), count(429)]).toEqual([20, 10]);
+    const guessers = Array.from({ length: 20 }, newIp);
+    const guess = async () => {
+      const answers = await Promise.all(
+        guessers.map((ip) => login(person.email, 'Wrong@123', ip)),
+      );
+      return answers.map(({ status }) => status);
+    };
+    expect(await guess()).toEqual(Array(20).fill(401));
+    expect(await guess()).toEqual(Array(20).fill(429));
     expect(api.mail.locked).toEqual([person.email]);
-    expect((await login(person.email, PASSWORD, newIp())).status).toBe(429);
+    const logs = await api.call(
+      'get',
+      `/audit-logs?entityName=users&entityId=${person.id}`,
+      await api.admin(),
+    );
+    expect(logs.body.data[0]).toMatchObject({
+      action: 'UPDATE',
+      newValues: { login: 'Too many wrong tries' },
+    });
+
+    const home = newIp();
+    expect((await login(person.email, PASSWORD, home)).status).toBe(200);
+    expect((await login(person.email, 'Wrong@123', home)).status).toBe(401);
+    expect((await login(person.email, PASSWORD, home)).status).toBe(429);
     const me = await api.call('get', '/auth/me', person);
     expect(me.status).toBe(200);
 
@@ -270,6 +284,16 @@ describe('Wrong passwords', () => {
     expect((await login(person.email, 'Changed@123', newIp())).status).toBe(
       200,
     );
+  });
+
+  it('counts a whole IPv6 network as one address', async () => {
+    const person = await api.customer();
+    const answers: number[] = [];
+    for (let i = 1; i <= 6; i++) {
+      const ip = `2001:db8:a:7::${i}`;
+      answers.push((await login(person.email, 'Wrong@123', ip)).status);
+    }
+    expect(answers).toEqual([401, 401, 401, 401, 401, 429]);
   });
 
   it('treats an unknown email the same way and sends no mail', async () => {

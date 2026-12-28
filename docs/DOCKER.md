@@ -30,8 +30,8 @@ Linux.
 
 1. Copy `.env.example` in the root to `.env`. This file is not the one in
    `reservia/`, and it never goes into Git.
-2. Make a value for each of `DATABASE_PASSWORD`, `REDIS_PASSWORD` and `JWT_SECRET`.
-   Run this three times:
+2. Make a value for each of `DATABASE_PASSWORD`, `REDIS_PASSWORD`, `JWT_SECRET` and
+   `TICKET_CODE_SECRET`. Run this four times:
 
    ```bash
    docker run --rm node:24-alpine node -p "require('crypto').randomBytes(32).toString('hex')"
@@ -135,7 +135,7 @@ data and is not in Git: never send it to anybody.
 breaks, the backups on it are gone too.
 
 Keep a copy of `.env` too, in a safe place. With another `JWT_SECRET` everybody is
-logged out and the codes on open tickets change.
+logged out. With another `TICKET_CODE_SECRET` customers must open their ticket once more.
 
 ## Restore
 
