@@ -6,6 +6,25 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Seat map without a login
+
+- Everybody can look at the live seat map of an event. The login comes only when somebody
+  taps a seat, and after it they are back on the same map.
+
+### Picking a day and a time, and fixes after an audit
+
+- The forms for a new event and for a new date have their own picker: first the day in a
+  calendar, then hour, minute and AM or PM. Days that are over cannot be picked. The form
+  says how long the event takes and asks again when it takes a day or more.
+- The page of an event and of a booking show the day of the end when it is another day.
+- On a phone the button “Book seats” is always on the screen, and the assistant does not
+  cover it.
+- The search also finds the organizer, and it does not matter how the apostrophe is typed.
+- A city that is written in two ways is only once in the filter.
+- A password can have up to 72 characters instead of 20.
+- The scan page and the FAQ say that the name is checked when somebody comes in with the
+  ticket number only.
+
 ### Become an organizer
 
 - “For organizers” opens the new page `/sell` with a short form. It needs no login: a code

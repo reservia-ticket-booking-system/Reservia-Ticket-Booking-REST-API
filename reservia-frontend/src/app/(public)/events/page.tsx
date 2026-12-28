@@ -18,7 +18,7 @@ import {
   readFilters,
   type EventFilters,
 } from "@/lib/event-filters";
-import { findEvents, getPlaces } from "@/lib/events";
+import { findEvents, getCities } from "@/lib/events";
 
 export const metadata: Metadata = {
   title: "Explore events",
@@ -29,8 +29,7 @@ async function Filters({
   searchParams,
 }: Pick<PageProps<"/events">, "searchParams">) {
   const filters = readFilters(await searchParams);
-  const places = await getPlaces();
-  const cities = [...new Set(places.map((place) => place.city))].sort();
+  const cities = await getCities();
 
   return (
     <>

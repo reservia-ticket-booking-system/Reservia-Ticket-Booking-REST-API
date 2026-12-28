@@ -27,7 +27,10 @@ const pages = {
   ],
 };
 
-const everyPage = [...Object.values(pages).flat(), "/profile"];
+const openToGuests = "/events/1/seats";
+const everyPage = [...Object.values(pages).flat(), "/profile"].filter(
+  (path) => path !== openToGuests,
+);
 const privateData = /@reservia\.test|017\d{8}|RSV-[0-9A-F]{4}-[0-9A-F]{4}/;
 
 function fakeToken(role: string) {
@@ -47,6 +50,9 @@ test("a visitor has to log in for every closed page", async ({ request }) => {
     expect(answer.status(), path).toBe(307);
     expect(answer.headers().location, path).toContain("/login?next=");
   }
+  const map = await request.get(openToGuests, { maxRedirects: 0 });
+  expect(map.status()).toBe(200);
+  expect(await map.text()).not.toMatch(privateData);
 });
 
 test("nobody can open the pages of another role", async ({ openAs, customer }) => {

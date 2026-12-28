@@ -5,6 +5,7 @@ import {
   takeFreeTickets,
 } from "./support/api";
 import {
+  fillLogin,
   fillPayment,
   newTransactionId,
   payFor,
@@ -129,6 +130,39 @@ test("an own seat stays held when live news comes with the answer", async ({
   });
   await expect(seat(page, "A5")).toHaveAccessibleName(/Held by you/);
   await expect(page.getByRole("button", { name: "Give seat A5 back" })).toBeVisible();
+});
+
+test("a visitor sees the live map and comes back to it after the login", async ({
+  page,
+  openAs,
+  customer,
+}) => {
+  const event = await makeEvent();
+  const path = `/events/${event.id}/seats`;
+  await page.goto(`/events/${event.id}`);
+  await page.getByRole("link", { name: "Book seats" }).click();
+  await expect(page).toHaveURL(path);
+  await expect(page.getByText("Live", { exact: true })).toBeVisible();
+
+  const other = await openAs(await makeCustomer(), path);
+  await pickSeats(other, "A5");
+  await expect(seat(page, "A5")).toHaveAccessibleName(/Unavailable/);
+
+  await seat(page, "A6").click();
+  const dialog = page.getByRole("dialog", { name: "Seat A6 is free" });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(seat(page, "A6")).toBeFocused();
+  await expect(seat(page, "A6")).toHaveAccessibleName(/Available/);
+
+  await seat(page, "A6").click();
+  await dialog.getByRole("link", { name: "Log in" }).click();
+  await fillLogin(page, customer);
+  await expect(page).toHaveURL(path);
+  await expect(dialog).toBeHidden();
+  await pickSeats(page, "A6");
+  await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled();
 });
 
 test("a seat that is given back is not shown as lost", async ({

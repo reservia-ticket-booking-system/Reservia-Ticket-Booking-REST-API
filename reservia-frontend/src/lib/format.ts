@@ -79,6 +79,14 @@ export function formatTime(iso: string) {
   return timeFormat.format(new Date(iso));
 }
 
+export function formatTimes(startsAt: string, endsAt: string) {
+  const isOneDay = formatDayAndYear(startsAt) === formatDayAndYear(endsAt);
+  const end = isOneDay
+    ? formatTime(endsAt)
+    : `${formatDate(endsAt)}, ${formatTime(endsAt)}`;
+  return `${formatTime(startsAt)} to ${end}`;
+}
+
 export function formatMoment(iso: string) {
   const date = new Date(iso);
   return `${dayFormat.format(date)} · ${timeFormat.format(date)}`;

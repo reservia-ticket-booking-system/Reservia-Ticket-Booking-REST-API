@@ -18,7 +18,7 @@ import { RefreshingTimer } from "@/components/ui/refreshing-timer";
 import type { BookingDetails } from "@/lib/api/types";
 import { isInTimeToCancel, mayHavePaid, wasMoved } from "@/lib/booking-rules";
 import { getBooking } from "@/lib/bookings";
-import { formatLongDate, formatMoney, formatTime } from "@/lib/format";
+import { formatLongDate, formatMoney, formatTimes } from "@/lib/format";
 import { rules } from "@/lib/rules";
 import { requireRole } from "@/lib/session";
 import { hasPassed } from "@/lib/times";
@@ -40,7 +40,7 @@ function Facts({ booking }: { booking: BookingDetails }) {
     { name: "Date", value: formatLongDate(resource.startsAt) },
     {
       name: "Time",
-      value: `${formatTime(resource.startsAt)} to ${formatTime(resource.endsAt)}`,
+      value: formatTimes(resource.startsAt, resource.endsAt),
     },
     {
       name: "Place",

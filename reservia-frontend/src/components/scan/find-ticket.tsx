@@ -83,6 +83,12 @@ export function FindTicket({ eventId, onAnswer }: FindTicketProps) {
             <TicketBadge status={ticket.status} />
           </div>
           {ticket.status === "issued" && (
+            <p className="w-full text-label text-ink-muted">
+              Check the name on an ID card first. Everybody who saw a photo of
+              the ticket knows this number.
+            </p>
+          )}
+          {ticket.status === "issued" && (
             <Button
               loading={isWaiting}
               onClick={() => {

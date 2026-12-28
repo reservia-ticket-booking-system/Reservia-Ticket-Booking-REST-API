@@ -453,7 +453,8 @@ See ADR 0008 for all three.
 - `GET /resources/my` (organizer) and `GET /resources/all` (admin) show everything.
   Both also take `isAvailable=true|false` and `time=upcoming|past`, and give
   `ticketsSold` for every event.
-- `search` looks in the name of the event, the name of the place and the city.
+- `search` looks in the name of the event, the name of the place, the city and the name of
+  the organizer. Apostrophes do not matter: `coxs` finds “Cox's”.
 - All three take `minPrice`, `maxPrice` and `sort`: `soonest` (default), `newest`,
   `price_low`, `price_high`, `popular` (most tickets sold).
 - Every event has `availableSeats` (not blocked, not sold and not held by anybody

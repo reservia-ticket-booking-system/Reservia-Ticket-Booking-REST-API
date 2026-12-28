@@ -190,8 +190,8 @@ export class ResourcesService {
     }
     if (query.search) {
       list.andWhere(
-        '(resource.name ILIKE :search OR location.name ILIKE :search OR location.city ILIKE :search)',
-        { search: `%${query.search}%` },
+        `translate(concat_ws(' | ', resource.name, location.name, location.city, organizer.name), '''‘’', '') ILIKE :search`,
+        { search: `%${exactText(query.search.replace(/['‘’]/g, ''))}%` },
       );
     }
     if (query.from) {

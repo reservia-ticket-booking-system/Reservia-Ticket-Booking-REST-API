@@ -1,10 +1,12 @@
 import type { Role } from "./api/types";
 
-const areas: { path: RegExp; role: Role | "any" }[] = [
+type Area = { path: RegExp; role: Role | "any"; hasGuests?: boolean };
+
+const areas: Area[] = [
   { path: /^\/admin(\/|$)/, role: "admin" },
   { path: /^\/organizer(\/|$)/, role: "organizer" },
   { path: /^\/(home|bookings|tickets)(\/|$)/, role: "customer" },
-  { path: /^\/events\/\d+\/seats\/?$/, role: "customer" },
+  { path: /^\/events\/\d+\/seats\/?$/, role: "customer", hasGuests: true },
   { path: /^\/profile\/?$/, role: "any" },
 ];
 
@@ -14,8 +16,16 @@ export const homeOf: Record<Role, string> = {
   admin: "/admin",
 };
 
+function areaOf(pathname: string) {
+  return areas.find((area) => area.path.test(pathname));
+}
+
 export function neededRole(pathname: string) {
-  return areas.find((area) => area.path.test(pathname))?.role ?? null;
+  return areaOf(pathname)?.role ?? null;
+}
+
+export function isOpenToGuests(pathname: string) {
+  return areaOf(pathname)?.hasGuests ?? false;
 }
 
 export function mayOpen(role: Role, pathname: string) {

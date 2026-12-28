@@ -3,7 +3,6 @@
 import {
   Armchair,
   Banknote,
-  CalendarDays,
   CircleCheck,
   LayoutGrid,
   Lock,
@@ -28,6 +27,7 @@ import type { EventDetails, EventType, Place } from "@/lib/api/types";
 import type { Problem } from "@/lib/form-state";
 import { toInputTime } from "@/lib/format";
 import { rules } from "@/lib/rules";
+import { EventTimes } from "./event-times";
 import { HallPreview } from "./hall-preview";
 import { PosterField } from "./poster-field";
 import { TypePicker } from "./type-picker";
@@ -174,32 +174,15 @@ export function EventForm({
                 Add or change locations
               </Link>
             )}
-            <div className="grid gap-5 sm:grid-cols-2">
-              <TextField
-                label="Starts"
-                name="startsAt"
-                type="datetime-local"
-                icon={CalendarDays}
-                required
-                disabled={isLocked}
-                defaultValue={
-                  values?.startsAt ?? (event && toInputTime(event.startsAt))
-                }
-                error={fields?.startsAt}
-              />
-              <TextField
-                label="Ends"
-                name="endsAt"
-                type="datetime-local"
-                icon={CalendarDays}
-                required
-                disabled={isLocked}
-                defaultValue={
-                  values?.endsAt ?? (event && toInputTime(event.endsAt))
-                }
-                error={fields?.endsAt}
-              />
-            </div>
+            <EventTimes
+              saved={{
+                startsAt:
+                  values?.startsAt ?? (event && toInputTime(event.startsAt)),
+                endsAt: values?.endsAt ?? (event && toInputTime(event.endsAt)),
+              }}
+              errors={fields}
+              disabled={isLocked}
+            />
           </Card>
 
           <Card className="flex flex-col gap-5">
