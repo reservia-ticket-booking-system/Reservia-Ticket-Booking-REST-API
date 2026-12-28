@@ -23,6 +23,7 @@ import { findEvents, getCities } from "@/lib/events";
 export const metadata: Metadata = {
   title: "Explore events",
   description: "Concerts, movies, buses and seminars with seats you can pick.",
+  alternates: { canonical: "/events" },
 };
 
 async function Filters({

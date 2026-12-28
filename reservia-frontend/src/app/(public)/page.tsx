@@ -1,4 +1,5 @@
 import { Search } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { EventShelf } from "@/components/events/event-shelf";
 import { TypeLinks } from "@/components/events/type-links";
@@ -20,6 +21,8 @@ import {
   type Tone,
 } from "@/components/ui/tone";
 import { rules } from "@/lib/rules";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const colours: { tone: Tone; title: string; text: string }[] = [
   { tone: "success", title: "Green is done", text: "Paid, confirmed, welcome." },

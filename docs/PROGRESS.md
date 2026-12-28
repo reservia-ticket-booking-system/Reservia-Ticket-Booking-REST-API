@@ -64,7 +64,7 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 32 | Walid | Clear names for the price filter, and a hint to check the end when an event moves | 🔄 on `walid` |
 | 33 | Walid | Seat numbers and the aisle of a bus on the seat map (audit RSV-UX-001) | 🔄 on `walid` |
 | 34 | Walid | Login limit and own key for tickets (audit RSV-AUTH-001, RSV-AUTH-002, RSV-TKT-001) | 🔄 on `walid` |
-| 35 | Walid | Description and main address for search engines (audit RSV-SEO-001, RSV-SEO-002) | ⏳ |
+| 35 | Walid | Description and main address for search engines (audit RSV-SEO-001, RSV-SEO-002) | 🔄 on `walid` |
 
 ## Daily log
 
@@ -74,6 +74,8 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
   tickets and payments of other people stay closed, and one seat cannot be sold twice.
 - A bus had the wrong time because it was typed wrong. The form now has a picker that makes
   this hard.
+- Parts 30 to 35: booking lock, day picker, seat numbers, login limit, ticket key, search
+  texts.
 
 ### 2026-12-27
 

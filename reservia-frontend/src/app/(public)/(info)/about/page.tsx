@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "About",
   description:
     "Reservia sells seats for concerts, movies, buses and seminars in Bangladesh.",
+  alternates: { canonical: "/about" },
 };
 
 const steps = [

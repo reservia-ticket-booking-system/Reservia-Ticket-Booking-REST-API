@@ -6,6 +6,13 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Every public page has its own text in Google
+
+- Every public page has its own description. Before, many pages showed the one of the home
+  page.
+- Every public page names its main address, so a filtered list or a login link with extra
+  parts does not count as another page.
+
 ### Nobody can lock you out of your account
 
 - Many wrong passwords from other people no longer stop the owner from logging in. Only

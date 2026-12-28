@@ -8,7 +8,12 @@ import { Notice } from "@/components/ui/notice";
 import { nextPageIn, pageAfterLogin } from "@/lib/access";
 import { getCurrentUser } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Log in" };
+export const metadata: Metadata = {
+  title: "Log in",
+  description:
+    "Log in to Reservia to see your bookings and tickets, with your email or with Google.",
+  alternates: { canonical: "/login" },
+};
 
 const reasons = {
   ended: { tone: "warning", title: "Your login ended", text: "Log in again to go on." },

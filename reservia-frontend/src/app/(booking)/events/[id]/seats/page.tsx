@@ -21,7 +21,18 @@ import { hasPassed } from "@/lib/times";
 
 type SeatsPageProps = PageProps<"/events/[id]/seats">;
 
-export const metadata: Metadata = { title: "Choose your seats" };
+export async function generateMetadata({
+  params,
+}: SeatsPageProps): Promise<Metadata> {
+  const event = await getEvent((await params).id);
+  if (!event) return { title: "Page not found" };
+
+  return {
+    title: `Seats for ${event.name}`,
+    description: `See the free seats for ${event.name} and pick your own.`,
+    alternates: { canonical: `/events/${event.id}` },
+  };
+}
 
 async function Seats({ params }: SeatsPageProps) {
   const { id } = await params;
