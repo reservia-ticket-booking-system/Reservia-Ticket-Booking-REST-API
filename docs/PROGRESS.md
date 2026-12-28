@@ -58,6 +58,7 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 26 | Walid | Browser tests on GitHub pass again, real contact address | ✅ done, [#88](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/88) |
 | 27 | Walid | Organizers apply without a login, an admin decides | ✅ done, [#93](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/93) |
 | 28 | Walid | Picker for day and time, fixes after the audit | 🔄 on `walid` |
+| 29 | Walid | Seat map without a login | 🔄 on `walid` |
 
 ## Daily log
 

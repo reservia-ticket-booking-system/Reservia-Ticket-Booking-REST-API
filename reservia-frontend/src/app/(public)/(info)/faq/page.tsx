@@ -9,7 +9,7 @@ const questions = [
   {
     ask: "Do I need an account?",
     answer:
-      "Not to look at events. You need one to pick seats, because your tickets are saved in it.",
+      "Not to look at events and their free seats. You need one to pick seats, because your tickets are saved in it.",
   },
   {
     ask: "How long is my seat kept?",

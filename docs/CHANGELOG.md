@@ -6,6 +6,11 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Seat map without a login
+
+- Everybody can look at the live seat map of an event. The login comes only when somebody
+  taps a seat, and after it they are back on the same map.
+
 ### Picking a day and a time, and fixes after an audit
 
 - The forms for a new event and for a new date have their own picker: first the day in a

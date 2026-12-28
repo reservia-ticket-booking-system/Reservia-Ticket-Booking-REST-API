@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { homeOf, neededRole } from "@/lib/access";
+import { homeOf, isOpenToGuests, neededRole } from "@/lib/access";
 import { ApiError, callApi } from "@/lib/api/client";
 import {
   accessCookie,
@@ -48,6 +48,7 @@ function guard(request: NextRequest) {
 
   const session = readSession(request.cookies.get(accessCookie)?.value);
   if (!session) {
+    if (isOpenToGuests(pathname)) return null;
     const login = new URL("/login", request.url);
     login.searchParams.set("next", pathname + search);
     return NextResponse.redirect(login);

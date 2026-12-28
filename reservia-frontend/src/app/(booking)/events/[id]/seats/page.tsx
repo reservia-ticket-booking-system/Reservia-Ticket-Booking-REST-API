@@ -8,10 +8,16 @@ import { BookingSkeleton } from "@/components/states/booking-skeleton";
 import { StateTile } from "@/components/states/state-tile";
 import { BackLink } from "@/components/ui/back-link";
 import { buttonStyles } from "@/components/ui/button-styles";
+import { callApi } from "@/lib/api/client";
 import type { Hold, SeatMap } from "@/lib/api/types";
 import { getEvent } from "@/lib/events";
 import { formatDateTime } from "@/lib/format";
-import { callAsUser, requireRole } from "@/lib/session";
+import {
+  callAsUser,
+  getSession,
+  requireRole,
+  visitorIp,
+} from "@/lib/session";
 import { hasPassed } from "@/lib/times";
 
 type SeatsPageProps = PageProps<"/events/[id]/seats">;
@@ -20,7 +26,8 @@ export const metadata: Metadata = { title: "Choose your seats" };
 
 async function Seats({ params }: SeatsPageProps) {
   const { id } = await params;
-  await requireRole("customer");
+  const isGuest = !(await getSession());
+  if (!isGuest) await requireRole("customer");
   const event = await getEvent(id);
   if (!event) notFound();
 
@@ -46,10 +53,16 @@ async function Seats({ params }: SeatsPageProps) {
     );
   }
 
-  const [{ data: map }, { data: holds }] = await Promise.all([
-    callAsUser<SeatMap>(`/resources/${event.id}/seat-map`),
-    callAsUser<Hold[]>("/holds/active"),
-  ]);
+  const mapPath = `/resources/${event.id}/seat-map`;
+  const [{ data: map }, { data: holds }] = isGuest
+    ? [
+        await callApi<SeatMap>(mapPath, { visitorIp: await visitorIp() }),
+        { data: [] },
+      ]
+    : await Promise.all([
+        callAsUser<SeatMap>(mapPath),
+        callAsUser<Hold[]>("/holds/active"),
+      ]);
 
   return (
     <>
@@ -60,6 +73,7 @@ async function Seats({ params }: SeatsPageProps) {
         front={eventTypes[event.type].front}
         price={map.resource.pricePerTicket}
         seats={map.seats}
+        isGuest={isGuest}
         holds={holds.filter((hold) => hold.seat.resource.id === event.id)}
       />
     </>

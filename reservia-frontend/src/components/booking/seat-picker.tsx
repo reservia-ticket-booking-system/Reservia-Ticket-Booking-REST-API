@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, LogIn } from "lucide-react";
 import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
-import { startTransition, useState, useTransition } from "react";
+import { startTransition, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
@@ -35,6 +35,7 @@ import {
 import { BookingSteps } from "./booking-steps";
 import { ChosenSeats } from "./chosen-seats";
 import { LastMinute } from "./last-minute";
+import { LoginToPick, loginLink } from "./login-to-pick";
 import { SeatMap } from "./seat-map";
 import { useLiveSeats, type LiveSeat } from "./use-live-seats";
 
@@ -56,6 +57,7 @@ type SeatPickerProps = {
   price: number;
   seats: MapSeat[];
   holds: Hold[];
+  isGuest: boolean;
 };
 
 export function SeatPicker({
@@ -65,6 +67,7 @@ export function SeatPicker({
   price,
   seats,
   holds,
+  isGuest,
 }: SeatPickerProps) {
   const router = useRouter();
   const [loaded, setLoaded] = useState(seats);
@@ -72,6 +75,8 @@ export function SeatPicker({
   const [held, setHeld] = useState(() => holds.map(toHeldSeat));
   const [problem, setProblem] = useState<Problem | null>(null);
   const [isLeaving, startLeaving] = useTransition();
+  const [wanted, setWanted] = useState({ seatNumber: "", isOpen: false });
+  const wantedButton = useRef<HTMLElement>(null);
 
   if (loaded !== seats) {
     setLoaded(seats);
@@ -138,6 +143,11 @@ export function SeatPicker({
   }
 
   function pick({ id, seatNumber }: { id: number; seatNumber: string }) {
+    if (isGuest) {
+      wantedButton.current = document.querySelector(`[data-seat="${id}"]`);
+      setWanted({ seatNumber, isOpen: true });
+      return;
+    }
     const mine = held.find((seat) => seat.seatId === id);
     if (mine?.bookingId) {
       setProblem(problemFor("HOLD_IN_BOOKING"));
@@ -168,7 +178,12 @@ export function SeatPicker({
     });
   }
 
-  const goOnButton = (
+  const goOnButton = isGuest ? (
+    <Link href={loginLink(eventId)} className={buttonStyles("primary", "large")}>
+      <LogIn size={20} aria-hidden />
+      Log in to book
+    </Link>
+  ) : (
     <Button
       size="large"
       loading={isLeaving}
@@ -212,6 +227,14 @@ export function SeatPicker({
       >
         Choose your seats
       </PageTitle>
+      {isGuest && (
+        <LoginToPick
+          eventId={eventId}
+          {...wanted}
+          onClose={() => setWanted({ ...wanted, isOpen: false })}
+          returnTo={wantedButton}
+        />
+      )}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
         <Card>
           <SeatMap rows={rows} front={front} onPick={pick} />

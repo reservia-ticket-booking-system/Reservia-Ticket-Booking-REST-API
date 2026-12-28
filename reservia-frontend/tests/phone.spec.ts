@@ -59,6 +59,7 @@ test("no page scrolls sideways on a small phone", async ({
         "/",
         "/events",
         "/events/1",
+        "/events/1/seats",
         "/login",
         "/register",
         "/faq",
