@@ -51,10 +51,47 @@ function saleOf(event: EventDetails): Sale {
   };
 }
 
+function SeatsLink({
+  event,
+  sale,
+  className,
+}: {
+  event: EventDetails;
+  sale: Sale;
+  className: string;
+}) {
+  return (
+    <Link
+      href={`/events/${event.id}/seats`}
+      prefetch={false}
+      className={`${buttonStyles(sale.tone === "danger" ? "secondary" : "primary", "large")} ${className}`}
+    >
+      <Armchair size={20} aria-hidden />
+      {sale.button}
+    </Link>
+  );
+}
+
+export function BookingBar({ event }: { event: EventDetails }) {
+  const sale = saleOf(event);
+  if (sale.tone === "neutral") return null;
+
+  return (
+    <div className="sticky bottom-0 z-20 -mx-4 flex items-center justify-between gap-4 border-t border-line bg-surface px-4 py-3 md:-mx-16 md:px-16 lg:hidden">
+      <p>
+        <span className="block text-label text-ink-muted">One seat</span>
+        <span className="font-display text-xl font-bold">
+          {event.pricePerTicket > 0 ? formatMoney(event.pricePerTicket) : "Free"}
+        </span>
+      </p>
+      <SeatsLink event={event} sale={sale} className="max-w-72 flex-1" />
+    </div>
+  );
+}
+
 export function BookingCard({ event }: { event: EventDetails }) {
   const sale = saleOf(event);
   const isClosed = sale.tone === "neutral";
-  const isSoldOut = sale.tone === "danger";
   const freeShare = Math.round((event.availableSeats / event.capacity) * 100);
 
   return (
@@ -83,14 +120,7 @@ export function BookingCard({ event }: { event: EventDetails }) {
           {sale.button}
         </p>
       ) : (
-        <Link
-          href={`/events/${event.id}/seats`}
-          prefetch={false}
-          className={buttonStyles(isSoldOut ? "secondary" : "primary", "large")}
-        >
-          <Armchair size={20} aria-hidden />
-          {sale.button}
-        </Link>
+        <SeatsLink event={event} sale={sale} className="max-lg:hidden" />
       )}
       <p className="text-label text-ink-muted">{sale.text}</p>
     </Card>

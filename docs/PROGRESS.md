@@ -56,9 +56,17 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 24 | Pronoy | 3D on every page, slideshow, new end of the landing page, check of the whole project | ✅ done, [#86](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/86) |
 | 25 | Walid | Online payment with SSLCommerz, tickets without waiting | ✅ done, [#87](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/87) |
 | 26 | Walid | Browser tests on GitHub pass again, real contact address | ✅ done, [#88](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/88) |
-| 27 | Walid | Organizers apply on the website, an admin decides | 🔄 on `walid` |
+| 27 | Walid | Organizers apply without a login, an admin decides | ✅ done, [#93](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/93) |
+| 28 | Walid | Picker for day and time, fixes after the audit | 🔄 on `walid` |
 
 ## Daily log
+
+### 2026-12-28
+
+- An audit of the live website named 16 points. Each one was checked in the code. Bookings,
+  tickets and payments of other people stay closed, and one seat cannot be sold twice.
+- A bus had the wrong time because it was typed wrong. The form now has a picker that makes
+  this hard.
 
 ### 2026-12-27
 
@@ -72,6 +80,7 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 - Online payment is still in test mode. The link goes only to the team and the teacher.
 - An organizer could not sign up without calling an admin. Now there is a form, see
   ADR 0023.
+- #93 merged into `dev` and #94 into `main`: the form for organizers is online.
 
 ### 2026-12-26
 

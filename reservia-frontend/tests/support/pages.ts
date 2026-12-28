@@ -26,6 +26,30 @@ export async function pickSeats(page: Page, ...names: string[]) {
   }
 }
 
+export async function pickTime(
+  page: Page,
+  label: string,
+  day: string,
+  [hour, minute, half]: [string, string, "AM" | "PM"],
+) {
+  await page.getByLabel(label, { exact: true }).click();
+  const picker = page.getByRole("dialog", { name: label });
+  const button = picker.locator(`[data-day="${day}"]`);
+  const month = picker.getByRole("button", { name: "Next month" });
+  await expect(month).toBeVisible();
+  while ((await button.count()) === 0) await month.click();
+  await button.click();
+  const press = (group: string, name: string | RegExp) =>
+    picker
+      .getByRole("group", { name: group })
+      .getByRole("button", { name, exact: true })
+      .click();
+  await press("Hour", hour);
+  await press("Minute", minute);
+  await press("AM or PM", new RegExp(`^${half}`));
+  return picker;
+}
+
 export function newTransactionId() {
   return unique("T").replace(/\W/g, "").toUpperCase();
 }

@@ -97,8 +97,22 @@ describe('Password reset', () => {
     expect(row.token_hash).not.toBe(token);
   });
 
+  it('takes a long password', async () => {
+    const person = await api.customer();
+    const password = `Long@1${'a'.repeat(66)}`;
+    expect((await reset(await askForToken(person), password)).status).toBe(200);
+    const res = await api.call('post', '/auth/login', undefined, {
+      email: person.email,
+      password,
+    });
+    expect(res.status).toBeLessThan(300);
+  });
+
   it('refuses a weak password and a broken token', async () => {
     expect((await reset('a'.repeat(64), 'weak')).status).toBe(400);
     expect((await reset('broken')).status).toBe(400);
+    expect(
+      (await reset('a'.repeat(64), `Long@1${'a'.repeat(67)}`)).status,
+    ).toBe(400);
   });
 });

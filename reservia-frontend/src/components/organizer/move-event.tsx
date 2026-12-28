@@ -1,10 +1,12 @@
 "use client";
 
-import { ArrowRight, CalendarClock, CalendarDays, Pencil } from "lucide-react";
+import { ArrowRight, CalendarClock, Pencil } from "lucide-react";
 import { useState, type RefObject } from "react";
 import { FormError } from "@/components/forms/form-error";
 import { useFormAction } from "@/components/forms/use-form-action";
 import { DateLeaf } from "@/components/motion/date-leaf";
+import { DateTimeField } from "@/components/time/date-time-field";
+import { LengthNote } from "@/components/time/length-note";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/text-field";
@@ -40,7 +42,6 @@ function MoveForm({ event, onMoved }: MoveFormProps) {
     later(event.startsAt, 7 * day),
   );
   const [endsAt, setEndsAt] = useState(() => later(event.endsAt, 7 * day));
-  const [shown, setShown] = useState(startsAt);
   const { state, formAction, formRef, isPending } = useFormAction(
     async (_state, form) => {
       const answer = await postponeEvent(event.id, form);
@@ -51,10 +52,8 @@ function MoveForm({ event, onMoved }: MoveFormProps) {
 
   function pickStart(value: string) {
     setStartsAt(value);
-    if (!value) return;
     const time =
       Date.parse(fromInputTime(value)) - new Date(event.startsAt).getTime();
-    setShown(value);
     setEndsAt(later(event.endsAt, time));
   }
 
@@ -71,7 +70,7 @@ function MoveForm({ event, onMoved }: MoveFormProps) {
           aria-hidden
           className="size-5 shrink-0 text-ink-muted sm:size-7"
         />
-        <DateLeaf iso={fromInputTime(shown)} />
+        <DateLeaf iso={fromInputTime(startsAt)} />
       </div>
       <div
         role="group"
@@ -91,27 +90,26 @@ function MoveForm({ event, onMoved }: MoveFormProps) {
         ))}
       </div>
       <div className="grid gap-4">
-        <TextField
+        <DateTimeField
           label="New start"
           name="startsAt"
-          type="datetime-local"
-          icon={CalendarDays}
-          required
-          min={toInputTime(event.startsAt)}
           value={startsAt}
-          onChange={(change) => pickStart(change.target.value)}
+          onChange={pickStart}
+          after={{
+            time: toInputTime(event.startsAt),
+            problem: "The new start must be later than the old one.",
+          }}
           error={state.fields?.startsAt}
         />
-        <TextField
+        <DateTimeField
           label="New end"
           name="endsAt"
-          type="datetime-local"
-          icon={CalendarDays}
-          required
           value={endsAt}
-          onChange={(change) => setEndsAt(change.target.value)}
+          onChange={setEndsAt}
+          after={{ time: startsAt, problem: "The end must be after the start." }}
           error={state.fields?.endsAt}
         />
+        <LengthNote start={startsAt} end={endsAt} />
       </div>
       <TextField
         label="Reason, everybody who booked reads this"

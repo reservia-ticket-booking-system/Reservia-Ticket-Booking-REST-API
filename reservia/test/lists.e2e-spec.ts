@@ -157,6 +157,14 @@ describe('Event list', () => {
     expect(await find(`search=${word}%20arena`)).toEqual([byPlace]);
     expect(await find(`search=${word}pur`)).toEqual([byCity]);
     expect(await find(`search=${word}&type=concert`)).toEqual([]);
+    const bazar = await place(`${word}'s Bazar`, 'Barishal');
+    for (const text of [`${word}s bazar`, `${word}'s`, `${word}’s Bazar`]) {
+      expect(await find(`search=${encodeURIComponent(text)}`)).toEqual([bazar]);
+    }
+    const byOrganizer = await find('search=test%20organizer&city=barishal');
+    expect(byOrganizer).toContain(bazar);
+    expect(await find(`search=${word}%25`)).toEqual([]);
+    await api.call('delete', `/resources/${bazar}`, organizer);
     for (const id of [byPlace, byCity]) {
       await api.call('delete', `/resources/${id}`, organizer);
     }

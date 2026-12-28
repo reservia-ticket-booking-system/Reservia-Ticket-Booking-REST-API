@@ -85,7 +85,7 @@ used on a laptop or sent in a chat.
 | `SITE_DOMAIN` | `reserviabd.com` |
 | `HTTP_PORT` | `127.0.0.1:8080`, so that nobody gets past HTTPS |
 | `COMPOSE_PROFILES` | `https`, or `https,monitoring` with the dashboard |
-| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | The first admin, 8 to 20 characters, no `$` or `#` |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | The first admin, 8 to 72 characters, no `$` or `#` |
 | `MAIL_*` | A real mail account, port 587 |
 | `BKASH_NUMBER`, `PAYMENT_ALERT_EMAIL` | Where money and messages go |
 | `SSLCOMMERZ_*` | The store. With the sandbox address everybody gets tickets for test money |

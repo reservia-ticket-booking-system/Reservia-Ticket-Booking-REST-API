@@ -129,6 +129,39 @@ test("the assistant fills the phone and makes room for a page", async ({
   await expect(chat).toBeHidden();
 });
 
+test("the button to book is always on the screen", async ({ page }) => {
+  const event = await makeEvent({ pricePerTicket: 750 });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto(`/events/${event.id}`);
+  const book = page.getByRole("link", { name: "Book seats" });
+  await expect(book).toBeInViewport({ ratio: 1 });
+  const chat = page.getByRole("button", { name: "Ask the assistant" });
+  await expect(chat).toBeVisible();
+  const bottomOf = async () => {
+    const box = await chat.boundingBox();
+    return box ? box.y + box.height : Infinity;
+  };
+  const top = (await book.boundingBox())?.y ?? 0;
+  await expect.poll(bottomOf).toBeLessThanOrEqual(top);
+});
+
+test("the time picker fits on a small phone", async ({ openAs }) => {
+  const page = await openAs(organizer);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/organizer/events/new");
+  await page.getByLabel("Starts", { exact: true }).tap();
+  const picker = page.getByRole("dialog", { name: "Starts" });
+  const fits = async () => {
+    const box = await picker.boundingBox();
+    return box !== null && box.x >= 0 && box.x + box.width <= 360 && box.height;
+  };
+  await expect.poll(fits).toBeLessThanOrEqual(640);
+  await picker.getByRole("button", { name: "Next month" }).tap();
+  await picker.locator("[data-day]").first().tap();
+  await expect(picker.getByRole("group", { name: "Hour" })).toBeVisible();
+  await expect.poll(fits).toBeLessThanOrEqual(640);
+});
+
 test("the dialog for a new date fits on a small phone", async ({ openAs }) => {
   const event = await makeEvent();
   const page = await openAs(organizer);

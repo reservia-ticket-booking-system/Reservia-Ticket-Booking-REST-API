@@ -78,18 +78,14 @@ test("a moved event keeps its tickets and can be cancelled late", async ({
   await host.goto(`/organizer/events/${event.id}`);
   await host.getByRole("button", { name: "Move the date" }).click();
   const dialog = host.getByRole("dialog");
-  const day = await dialog.getByLabel("New start").inputValue();
-  await dialog.getByLabel("New start").fill("2020-01-01T10:00");
+  const newStart = dialog.locator('input[name="startsAt"]');
+  const inAWeek = await newStart.inputValue();
   await dialog
     .getByRole("textbox", { name: /Reason/ })
     .fill("The hall is flooded.");
-  await dialog.getByRole("button", { name: "Move the event" }).click();
-  await expect(
-    dialog.getByText("The new start must be later than the old one."),
-  ).toBeVisible();
-
+  await expect(dialog.getByText("Takes 1 hour")).toBeVisible();
   await dialog.getByRole("button", { name: "1 day" }).click();
-  await expect(dialog.getByLabel("New start")).not.toHaveValue(day);
+  await expect(newStart).not.toHaveValue(inAWeek);
   await dialog.getByRole("button", { name: "Move the event" }).click();
   await expect(dialog).toBeHidden();
   await expect(host.getByText("The new date is saved.")).toBeVisible();

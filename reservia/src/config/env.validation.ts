@@ -72,7 +72,7 @@ export const envValidationSchema = Joi.object({
     .email({ tlds: { allow: false } })
     .required(),
   SEED_ADMIN_PASSWORD: Joi.string()
-    .pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\da-zA-Z]).{8,20}$/)
+    .pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\da-zA-Z]).{8,72}$/)
     .required(),
 
   MAIL_HOST: Joi.string().optional(),

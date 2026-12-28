@@ -45,7 +45,7 @@ const questions = [
   {
     ask: "What if my phone is dead at the gate?",
     answer:
-      "Tell the ticket number, for example RSV-7K2M-9QXA. The organizer can find your ticket with it.",
+      "Tell the ticket number, for example RSV-7K2M-9QXA. The organizer finds your ticket with it and checks your name, so bring an ID card.",
   },
   {
     ask: "How can I sell tickets for my event?",

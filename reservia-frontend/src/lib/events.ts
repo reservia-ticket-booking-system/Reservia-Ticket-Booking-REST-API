@@ -38,5 +38,11 @@ export async function getPlaces() {
 }
 
 export async function getCities() {
-  return [...new Set((await getPlaces()).map(({ city }) => city))].sort();
+  const names = (await getPlaces()).map(({ city }) => city.trim()).sort();
+  const cities = new Map<string, string>();
+  for (const name of names) {
+    const key = name.toLowerCase();
+    if (!cities.has(key)) cities.set(key, name);
+  }
+  return [...cities.values()].sort();
 }

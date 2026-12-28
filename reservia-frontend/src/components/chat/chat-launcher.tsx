@@ -24,7 +24,8 @@ export function ChatLauncher({ isCustomer }: { isCustomer: boolean }) {
   const isShown = hasChat(pathname);
   const isOpen =
     isShown && opened !== null && (!opened.isFull || opened.on === pathname);
-  const hasTabs = neededRole(pathname) !== null;
+  const hasBar =
+    neededRole(pathname) !== null || /^\/events\/\d+\/?$/.test(pathname);
 
   async function open() {
     const panel = await loadPanel().catch(() => null);
@@ -49,7 +50,7 @@ export function ChatLauncher({ isCustomer }: { isCustomer: boolean }) {
             aria-expanded={isOpen}
             onClick={open}
             onPointerEnter={() => void loadPanel().catch(() => null)}
-            className={`fixed right-4 z-30 cursor-pointer rounded-card drop-shadow-lg lg:right-6 lg:bottom-6 ${hasTabs ? "bottom-24" : "bottom-4"} ${isOpen ? "invisible" : ""} ${styles.opener}`}
+            className={`fixed right-4 z-30 cursor-pointer rounded-card drop-shadow-lg lg:right-6 lg:bottom-6 ${hasBar ? "bottom-24" : "bottom-4"} ${isOpen ? "invisible" : ""} ${styles.opener}`}
           >
             <ChatMark />
           </button>

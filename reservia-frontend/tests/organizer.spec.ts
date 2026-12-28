@@ -1,11 +1,11 @@
 import { callBackend, getToken, makeEvent, unique } from "./support/api";
-import { pickSeats, seat } from "./support/pages";
+import { pickSeats, pickTime, seat } from "./support/pages";
 import { expect, test } from "./support/test";
 import { organizer } from "./setup/settings.mjs";
 
-function inDays(days: number, time: string) {
-  const day = new Date(Date.now() + days * 86_400_000);
-  return `${day.toISOString().slice(0, 10)}T${time}`;
+function inDays(days: number) {
+  const inDhaka = Date.now() + 6 * 3_600_000 + days * 86_400_000;
+  return new Date(inDhaka).toISOString().slice(0, 10);
 }
 
 test("a new event is on the website at once and can be booked", async ({
@@ -17,15 +17,24 @@ test("a new event is on the website at once and can be booked", async ({
   await page.getByRole("radio", { name: "Movie" }).check({ force: true });
   await page.getByRole("textbox", { name: "Event name" }).fill(name);
   await page.getByRole("combobox", { name: "Location" }).selectOption({ index: 1 });
-  await page.getByLabel("Starts").fill(inDays(5, "18:00"));
-  await page.getByLabel("Ends").fill(inDays(5, "17:00"));
   await page.getByRole("textbox", { name: "Seats", exact: true }).fill("30");
   await page.getByRole("textbox", { name: "Seats in a row" }).fill("10");
   await page.getByRole("textbox", { name: "Price in taka" }).fill("350");
   await page.getByRole("button", { name: "Open the sale" }).click();
-  await expect(page.getByText("The end must be after the start.")).toBeVisible();
+  await expect(page.getByText("Pick a date and a time.")).toHaveCount(2);
 
-  await page.getByLabel("Ends").fill(inDays(5, "21:00"));
+  const done = page.getByRole("button", { name: "Done" });
+  await pickTime(page, "Starts", inDays(5), ["10", "30", "PM"]);
+  await done.click();
+  await expect(page.getByText(/, 10:30 PM$/)).toBeVisible();
+  const ends = await pickTime(page, "Ends", inDays(5), ["9", "00", "PM"]);
+  await expect(ends.getByText("The end must be after the start.")).toBeVisible();
+  await expect(done).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await pickTime(page, "Ends", inDays(6), ["8", "00", "AM"]);
+  await done.click();
+  await expect(page.getByText("Takes 9 hours 30 minutes")).toBeVisible();
+  await expect(page.getByText("It ends on the next day.")).toBeVisible();
   await page.getByRole("button", { name: "Open the sale" }).click();
   await page.waitForURL(/\/organizer\/events\/\d+\/seats/);
   await expect(page.getByText(`${name} · 30 seats`)).toBeVisible();
@@ -36,9 +45,42 @@ test("a new event is on the website at once and can be booked", async ({
   );
   await visitor.getByRole("link", { name }).click();
   await expect(visitor.getByText("30 of 30 seats are free")).toBeVisible();
+  await expect(
+    visitor.getByText(/^10:30 PM to \w{3}, \d+ \w+, 8:00 AM$/),
+  ).toBeVisible();
   const eventId = new URL(visitor.url()).pathname.split("/").pop();
   await visitor.goto(`/events/${eventId}/seats`);
   await pickSeats(visitor, "C10");
+});
+
+test("days that are over cannot be picked and the keyboard works", async ({
+  openAs,
+}) => {
+  const page = await openAs(organizer, "/organizer/events/new");
+  await page.getByLabel("Starts", { exact: true }).press("Enter");
+  const picker = page.getByRole("dialog", { name: "Starts" });
+  const today = picker.locator(`[data-day="${inDays(0)}"]`);
+  await expect(today).toBeFocused();
+  await expect(picker.getByRole("button", { name: "Month before" })).toBeDisabled();
+  if (!inDays(0).endsWith("-01")) {
+    await expect(picker.locator(`[data-day="${inDays(-1)}"]`)).toBeDisabled();
+  }
+
+  await page.keyboard.press("ArrowLeft");
+  await expect(today).toBeFocused();
+  for (let step = 0; step < 5; step += 1) await page.keyboard.press("ArrowDown");
+  await expect(picker.locator(`[data-day="${inDays(35)}"]`)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await picker.getByRole("button", { name: "7", exact: true }).click();
+  await picker.getByRole("textbox", { name: "Other minute" }).fill("48");
+  await expect(picker.getByRole("button", { name: "Done" })).toBeDisabled();
+  await picker.getByRole("button", { name: /^AM/ }).click();
+  await expect(picker.getByText(/day morning$/)).toBeVisible();
+  await picker.getByRole("button", { name: "Done" }).click();
+  await expect(page.locator('input[name="startsAt"]')).toHaveValue(
+    `${inDays(35)}T07:48`,
+  );
+  await expect(page.getByLabel("Starts", { exact: true })).toBeFocused();
 });
 
 test("a blocked seat is closed for customers", async ({ openAs, customer }) => {
