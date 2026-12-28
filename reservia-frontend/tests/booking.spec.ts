@@ -4,6 +4,7 @@ import {
   makeEvent,
   takeFreeTickets,
 } from "./support/api";
+import { endHoldsOf } from "./support/database";
 import {
   fillLogin,
   fillPayment,
@@ -271,6 +272,25 @@ test("a used transaction ID is refused", async ({ openAs, customer }) => {
   await fillPayment(page, transactionId);
   await page.getByRole("button", { name: "I have paid" }).click();
   await expect(page.getByText("This transaction ID is already used.")).toBeVisible();
+});
+
+test("a payment for seats that are gone says so", async ({
+  openAs,
+  customer,
+}) => {
+  const event = await makeEvent();
+  const page = await openAs(customer, `/events/${event.id}/seats`);
+  await pickSeats(page, "A5");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await fillPayment(page, newTransactionId());
+  await endHoldsOf(event.id);
+  const other = await openAs(await makeCustomer(), `/events/${event.id}/seats`);
+  await pickSeats(other, "A5");
+  await page.getByRole("button", { name: "I have paid" }).click();
+  await expect(
+    page.getByRole("heading", { name: "We could not keep your seats" }),
+  ).toBeVisible();
+  await expect(page.getByText(/sends the money back/)).toBeVisible();
 });
 
 test("a rejected payment shows the reason and can be sent again", async ({

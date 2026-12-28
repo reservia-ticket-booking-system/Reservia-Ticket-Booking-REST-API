@@ -76,11 +76,13 @@ export async function sendPayment(
   });
   if (!isValid) return { fields, values };
 
+  let address = `/bookings/${Number(bookingId)}/result`;
   try {
-    await callAsUser("/payments/bkash", {
-      method: "POST",
-      body: { bookingId, ...values },
-    });
+    const { data } = await callAsUser<{ seatsHeld: boolean }>(
+      "/payments/bkash",
+      { method: "POST", body: { bookingId, ...values } },
+    );
+    if (!data.seatsHeld) address += "?seats=gone";
   } catch (error) {
     if (isApiError(error, "TRANSACTION_ID_USED")) {
       return {
@@ -92,7 +94,7 @@ export async function sendPayment(
       return failedForm(error, values);
     }
   }
-  redirect(`/bookings/${bookingId}/result`);
+  redirect(address);
 }
 
 export async function payOnline(bookingId: number): Promise<FormState> {

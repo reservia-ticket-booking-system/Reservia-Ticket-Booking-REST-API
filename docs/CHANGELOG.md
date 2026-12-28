@@ -6,6 +6,16 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### A booking that nobody paid does not lock the event
+
+- When the time of an unpaid booking is over, the organizer can change the date, the place
+  and the price of the event again. Before, one such booking locked them for ever.
+- Somebody who sends a bKash payment after the seats are gone reads that at once, and that
+  the money comes back. The transaction ID is still saved, so that the admin finds the
+  payment.
+- `HTTP_PORT` without an address opens the website only for the computer itself. Everybody
+  else goes through HTTPS.
+
 ### Seat map without a login
 
 - Everybody can look at the live seat map of an event. The login comes only when somebody

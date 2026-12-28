@@ -7,6 +7,8 @@ export const siteWithGoogle = "http://localhost:3106";
 export const assistant = "http://127.0.0.1:3107";
 export const gateway = "http://127.0.0.1:3108";
 
+export const database = "reservia_website_test";
+
 export const googleClientId = "tests.apps.googleusercontent.com";
 
 export const bkashNumber = "01700000000";

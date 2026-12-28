@@ -12,6 +12,7 @@ import {
   api,
   assistant,
   bkashNumber,
+  database,
   gateway,
   googleClientId,
   mailPort,
@@ -20,7 +21,6 @@ import {
 } from "./settings.mjs";
 
 const home = resolve(import.meta.dirname, "../../../reservia");
-const database = "reservia_website_test";
 const keyPrefix = "reservia-website-test:";
 
 for (const needed of [".env", "node_modules", "dist/main.js"]) {

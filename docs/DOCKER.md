@@ -57,6 +57,10 @@ and shows up only with `docker compose ps -a`, as `Exited (0)`.
 If port 8080 is taken, change `HTTP_PORT` and the port in `SITE_URL`, then start
 again with `--build`.
 
+`127.0.0.1` in `HTTP_PORT` means that only this computer can open the website. To try it
+from a phone in the same Wi-Fi, set `HTTP_PORT=8080` and the address of the computer in
+`SITE_URL`. Never do that on a server, there everybody goes through HTTPS.
+
 ### Demo data
 
 Only for trying things out, the passwords are public:
