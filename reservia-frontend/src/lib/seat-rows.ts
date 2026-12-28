@@ -1,4 +1,4 @@
-import type { MapSeat } from "./api/types";
+import type { EventType, MapSeat } from "./api/types";
 
 export type ShownSeat = MapSeat & { mark?: "busy" | "refused" };
 
@@ -46,6 +46,8 @@ export function rowName(index: number): string {
   return index < 26 ? last : rowName(Math.floor(index / 26) - 1) + last;
 }
 
-export function aisleAfter(columns: number) {
-  return columns >= 8 ? Math.ceil(columns / 2) : columns;
+export function aisleAfter(columns: number, type?: EventType) {
+  if (type === "bus" && columns >= 3 && columns <= 5) return 2;
+  const isWide = columns >= (type === "bus" ? 6 : 8);
+  return isWide ? Math.ceil(columns / 2) : columns;
 }

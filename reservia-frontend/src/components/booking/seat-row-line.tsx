@@ -8,6 +8,7 @@ type SeatRowLineProps = {
   tabStop: number | null;
   mine: string;
   canPickBlocked: boolean;
+  label?: "seatNumber" | "columnNumber";
 };
 
 function seatName(seat: ShownSeat, mine: string) {
@@ -31,6 +32,7 @@ export const SeatRowLine = memo(function SeatRowLine({
   tabStop,
   mine,
   canPickBlocked,
+  label,
 }: SeatRowLineProps) {
   return (
     <div
@@ -67,6 +69,7 @@ export const SeatRowLine = memo(function SeatRowLine({
           <SeatLook
             availability={seat.availability}
             isAccessible={seat.isAccessible}
+            label={label && seat[label]}
             className={`size-full in-data-[view=3d]:shadow-[0_0.35em_0_rgb(0_0_0/0.35)] ${markStyle(seat)}`}
           />
         </button>

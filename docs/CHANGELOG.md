@@ -6,6 +6,15 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Seats and days that are easy to pick
+
+- Every seat on the map shows its number. A seat of a small hall or a bus shows the full
+  name, like "A3". A bus has an aisle in the middle.
+- On a phone the chosen seats, the price and "Continue" stay at the bottom of the screen.
+- Explore, the customer home and the audit log use the same calendar as the event form.
+- The price filter says "Price from" and "Price up to".
+- When the start of an event moves, a hint asks to check the end too.
+
 ### A booking that nobody paid does not lock the event
 
 - When the time of an unpaid booking is over, the organizer can change the date, the place

@@ -261,6 +261,22 @@ test("a lost connection keeps what was typed for the payment", async ({
   ).toBeVisible();
 });
 
+test("seats show their numbers and a bus has an aisle", async ({ page }) => {
+  const [bus, hall] = await Promise.all([
+    makeEvent({ type: "bus", capacity: 8, seatsPerRow: 4 }),
+    makeEvent({ capacity: 20, seatsPerRow: 10 }),
+  ]);
+  await page.goto(`/events/${bus.id}/seats`);
+  await expect(seat(page, "A3")).toHaveText("A3");
+  const left = async (name: string) =>
+    (await seat(page, name).boundingBox())?.x ?? 0;
+  const step = (await left("A2")) - (await left("A1"));
+  expect((await left("A3")) - (await left("A2"))).toBeGreaterThan(step * 1.5);
+
+  await page.goto(`/events/${hall.id}/seats`);
+  await expect(seat(page, "B7")).toHaveText("7");
+});
+
 test("a used transaction ID is refused", async ({ openAs, customer }) => {
   const event = await makeEvent();
   const path = `/events/${event.id}/seats`;

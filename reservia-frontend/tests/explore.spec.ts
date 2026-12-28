@@ -25,6 +25,39 @@ test("a filtered list keeps its filters when the link is shared", async ({
   await friend.close();
 });
 
+test("days are picked in the calendar and can be taken away", async ({ page }) => {
+  await page.goto("/events");
+  await page.getByLabel("From", { exact: true }).click();
+  const first = page.getByRole("dialog", { name: "From" });
+  await expect(
+    first.getByRole("button", { name: "Month before" }),
+  ).toBeDisabled();
+  await first.getByRole("button", { name: "Next month" }).click();
+  await first.getByRole("button", { name: "Next month" }).click();
+  await first.locator('[data-day$="-15"]').click();
+  await expect(first).toBeHidden();
+
+  await page.getByLabel("To", { exact: true }).click();
+  const last = page.getByRole("dialog", { name: "To" });
+  await expect(last.locator('[data-day$="-14"]')).toBeDisabled();
+  await last.locator('[data-day$="-20"]').click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page).toHaveURL(/from=\d{4}-\d\d-15.*to=\d{4}-\d\d-20/);
+
+  await page.getByLabel("From", { exact: true }).click();
+  await first.getByRole("button", { name: "Any day" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page).not.toHaveURL(/from=/);
+});
+
+test("the price fields say which way they work", async ({ page }) => {
+  await page.goto("/events");
+  await page.getByLabel("Price from, ৳").fill("900");
+  await page.getByLabel("Price up to, ৳").fill("100");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByText(/“Price from” is higher/)).toBeVisible();
+});
+
 test("an event page shows place, price and free seats", async ({ page }) => {
   const event = await makeEvent({ pricePerTicket: 750, capacity: 12 });
   await page.goto(`/events/${event.id}`);

@@ -1,9 +1,16 @@
 "use client";
 
 import { Box, Minus, Plus } from "lucide-react";
-import { useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import {
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
+import type { EventType } from "@/lib/api/types";
 import {
   aisleAfter,
   countColumns,
@@ -15,6 +22,11 @@ import { SeatRowLine } from "./seat-row-line";
 
 const easyToTap = 32;
 const biggestSeat = 56;
+const fewColumns = 6;
+
+function labelSize(share: number) {
+  return `max(0px, min(var(--seat) * ${share}, (var(--seat) - 1.25rem) * 9))`;
+}
 
 function tiltedMap(height: string) {
   return {
@@ -27,6 +39,7 @@ function tiltedMap(height: string) {
 type SeatMapProps = {
   rows: SeatRow[];
   front: string;
+  type?: EventType;
   starts3d?: boolean;
   mine?: string;
   canPickBlocked?: boolean;
@@ -36,6 +49,7 @@ type SeatMapProps = {
 export function SeatMap({
   rows,
   front,
+  type,
   starts3d = false,
   mine = "Held by you",
   canPickBlocked = false,
@@ -47,9 +61,15 @@ export function SeatMap({
   const [lastSeat, setLastSeat] = useState<number | null>(null);
 
   const columns = countColumns(rows);
-  const aisle = aisleAfter(columns);
+  const aisle = aisleAfter(columns, type);
   const lines = columns + (aisle < columns ? 1 : 0);
   const seatSize = `calc(min(3rem, (100cqw - 3rem) / ${lines}) * ${zoom})`;
+  const sizes = {
+    "--seat": seatSize,
+    "--label": labelSize(0.38),
+    "--small-label": labelSize(0.28),
+  } as CSSProperties;
+  const seatLabel = columns > fewColumns ? "columnNumber" : "seatNumber";
   const seats = rows.flatMap((row) => row.seats);
   const tabStop =
     seats.find(({ id }) => id === lastSeat)?.id ??
@@ -147,7 +167,8 @@ export function SeatMap({
           onClick={pick}
           onKeyDown={move}
           style={{
-            gridTemplateColumns: `1.5rem repeat(${lines}, ${seatSize}) 1.5rem`,
+            ...sizes,
+            gridTemplateColumns: `1.5rem repeat(${lines}, var(--seat)) 1.5rem`,
             ...(is3d && tiltedMap(`${seatSize} * ${rows.length}`)),
           }}
           className="mx-auto grid w-fit py-1 transition-transform duration-600 motion-safe:animate-map-in"
@@ -168,6 +189,7 @@ export function SeatMap({
               aisleAfter={aisle}
               mine={mine}
               canPickBlocked={canPickBlocked}
+              label={type && seatLabel}
               tabStop={
                 row.seats.some((seat) => seat.id === tabStop) ? tabStop : null
               }
@@ -176,9 +198,11 @@ export function SeatMap({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <p className="w-full text-label text-ink-muted lg:sr-only">
-          Zoom in to pick a seat
-        </p>
+        {columns > fewColumns && (
+          <p className="w-full text-label text-ink-muted lg:sr-only">
+            Zoom in to pick a seat
+          </p>
+        )}
         <Button
           variant="secondary"
           aria-pressed={is3d}

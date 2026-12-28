@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SeatPicker } from "@/components/booking/seat-picker";
-import { eventTypes } from "@/components/events/event-types";
 import { BookingSkeleton } from "@/components/states/booking-skeleton";
 import { StateTile } from "@/components/states/state-tile";
 import { BackLink } from "@/components/ui/back-link";
@@ -70,7 +69,7 @@ async function Seats({ params }: SeatsPageProps) {
       <SeatPicker
         eventId={event.id}
         subtitle={`${event.name} · ${formatDateTime(event.startsAt)}`}
-        front={eventTypes[event.type].front}
+        type={event.type}
         price={map.resource.pricePerTicket}
         seats={map.seats}
         isGuest={isGuest}

@@ -32,7 +32,9 @@ type CalendarProps = {
 
 export function Calendar({ picked, today, firstDay, onPick }: CalendarProps) {
   const grid = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(picked > firstDay ? picked : firstDay);
+  const [active, setActive] = useState(
+    picked > firstDay ? picked : firstDay || today,
+  );
   const month = monthOf(active);
   const days = daysIn(month);
 

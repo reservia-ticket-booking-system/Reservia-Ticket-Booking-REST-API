@@ -4,6 +4,7 @@ import { ArrowRight, LogIn } from "lucide-react";
 import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { startTransition, useRef, useState, useTransition } from "react";
+import { eventTypes } from "@/components/events/event-types";
 import { Button } from "@/components/ui/button";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
@@ -17,9 +18,9 @@ import {
   type SeatAnswer,
 } from "@/lib/actions/booking";
 import { messageFor } from "@/lib/api/messages";
-import type { Hold, MapSeat } from "@/lib/api/types";
+import type { EventType, Hold, MapSeat } from "@/lib/api/types";
 import type { Problem } from "@/lib/form-state";
-import { formatList } from "@/lib/format";
+import { formatList, formatMoney } from "@/lib/format";
 import {
   firstToEnd,
   toHeldSeat,
@@ -53,7 +54,7 @@ async function safely(answer: Promise<SeatAnswer>): Promise<SeatAnswer> {
 type SeatPickerProps = {
   eventId: number;
   subtitle: string;
-  front: string;
+  type: EventType;
   price: number;
   seats: MapSeat[];
   holds: Hold[];
@@ -63,7 +64,7 @@ type SeatPickerProps = {
 export function SeatPicker({
   eventId,
   subtitle,
-  front,
+  type,
   price,
   seats,
   holds,
@@ -237,7 +238,12 @@ export function SeatPicker({
       )}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
         <Card>
-          <SeatMap rows={rows} front={front} onPick={pick} />
+          <SeatMap
+            rows={rows}
+            front={eventTypes[type].front}
+            type={type}
+            onPick={pick}
+          />
         </Card>
         <div className="flex flex-col gap-4 lg:sticky lg:top-28">
           {problem && (
@@ -266,10 +272,26 @@ export function SeatPicker({
               pick({ id: seatId, seatNumber })
             }
           >
-            {goOnButton}
+            <div className={`grid ${chosen.length > 0 ? "max-lg:hidden" : ""}`}>
+              {goOnButton}
+            </div>
           </ChosenSeats>
         </div>
       </div>
+      {chosen.length > 0 && (
+        <div className="sticky bottom-0 z-20 -mx-4 flex items-center justify-between gap-4 border-t border-line bg-surface px-4 py-3 md:-mx-16 md:px-16 lg:hidden">
+          <p className="min-w-0">
+            <span className="block truncate font-mono font-semibold">
+              {chosen.map((seat) => seat.seatNumber).join(", ")}
+            </span>
+            <span className="text-label text-ink-muted">
+              {chosen.length} {chosen.length === 1 ? "seat" : "seats"} ·{" "}
+              {formatMoney(price * chosen.length)}
+            </span>
+          </p>
+          {goOnButton}
+        </div>
+      )}
     </>
   );
 }

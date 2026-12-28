@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition, type SubmitEvent } from "react";
+import { DayRange } from "@/components/time/day-field";
 import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/select-field";
-import { TextField } from "@/components/ui/text-field";
 import { kinds } from "@/lib/audit-names";
 import { linkWith } from "@/lib/own-event-views";
 
@@ -63,8 +63,7 @@ export function AuditFilter({
           </option>
         ))}
       </SelectField>
-      <TextField label="From" name="from" type="date" defaultValue={from} />
-      <TextField label="To" name="to" type="date" defaultValue={to} />
+      <DayRange from={from} to={to} />
       <Button
         type="submit"
         variant="secondary"

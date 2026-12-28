@@ -60,9 +60,9 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 28 | Walid | Picker for day and time, fixes after the audit | ✅ done, [#95](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/95) |
 | 29 | Walid | Seat map without a login | ✅ done, [#95](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/95) |
 | 30 | Walid | An unpaid booking whose time is over must not lock the date, place and price of an event | 🔄 on `walid` |
-| 31 | Walid | The same easy day picker everywhere: Explore, customer home and the audit log | ⏳ |
-| 32 | Walid | Clear names for the price filter, and a hint to check the end when an event moves | ⏳ |
-| 33 | Walid | Seat numbers and the aisle of a bus on the seat map (audit RSV-UX-001) | ⏳ |
+| 31 | Walid | The same easy day picker everywhere: Explore, customer home and the audit log | 🔄 on `walid` |
+| 32 | Walid | Clear names for the price filter, and a hint to check the end when an event moves | 🔄 on `walid` |
+| 33 | Walid | Seat numbers and the aisle of a bus on the seat map (audit RSV-UX-001) | 🔄 on `walid` |
 | 34 | Walid | Login limit and own key for tickets (audit RSV-AUTH-001, RSV-AUTH-002, RSV-TKT-001) | ⏳ |
 | 35 | Walid | Description and main address for search engines (audit RSV-SEO-001, RSV-SEO-002) | ⏳ |
 
