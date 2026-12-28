@@ -31,7 +31,7 @@ test("an event page shows place, price and free seats", async ({ page }) => {
   await expect(page).toHaveTitle(`${event.name} | Reservia`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(event.name);
   await expect(page.getByText("12 of 12 seats are free")).toBeVisible();
-  await expect(page.getByText(/৳\s750/)).toBeVisible();
+  await expect(page.getByText(/৳\s750/).first()).toBeVisible();
 });
 
 test("the privacy page is one click away", async ({ page }) => {

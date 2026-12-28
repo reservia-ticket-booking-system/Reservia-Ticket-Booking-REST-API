@@ -25,7 +25,7 @@ export function useFormAction(action: FormAction) {
   useEffect(() => {
     if (!state.fields) return;
     formRef.current
-      ?.querySelector<HTMLInputElement>("[aria-invalid=true]")
+      ?.querySelector<HTMLElement>("[aria-invalid=true], [data-invalid]")
       ?.focus();
   }, [state]);
 

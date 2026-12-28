@@ -9,7 +9,7 @@ const questions = [
   {
     ask: "Do I need an account?",
     answer:
-      "Not to look at events. You need one to pick seats, because your tickets are saved in it.",
+      "Not to look at events and their free seats. You need one to pick seats, because your tickets are saved in it.",
   },
   {
     ask: "How long is my seat kept?",
@@ -45,7 +45,7 @@ const questions = [
   {
     ask: "What if my phone is dead at the gate?",
     answer:
-      "Tell the ticket number, for example RSV-7K2M-9QXA. The organizer can find your ticket with it.",
+      "Tell the ticket number, for example RSV-7K2M-9QXA. The organizer finds your ticket with it and checks your name, so bring an ID card.",
   },
   {
     ask: "How can I sell tickets for my event?",

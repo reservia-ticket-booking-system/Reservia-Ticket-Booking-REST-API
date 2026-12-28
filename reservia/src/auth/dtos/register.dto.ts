@@ -18,9 +18,9 @@ export class RegisterDto {
 
   @IsString()
   @IsNotEmpty()
-  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\da-zA-Z]).{8,20}$/, {
+  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\da-zA-Z]).{8,72}$/, {
     message:
-      'password should have at least one lowercase, one uppercase, one number, one special char and length should be between 8 to 20 char',
+      'password should have at least one lowercase, one uppercase, one number, one special char and length should be between 8 to 72 char',
   })
   password: string;
 

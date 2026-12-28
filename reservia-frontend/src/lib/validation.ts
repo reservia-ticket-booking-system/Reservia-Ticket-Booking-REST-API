@@ -1,7 +1,7 @@
 import { rules } from "./rules";
 
 export const passwordRules = [
-  { label: "8 to 20 characters", test: (value: string) => /^.{8,20}$/.test(value) },
+  { label: "8 to 72 characters", test: (value: string) => /^.{8,72}$/.test(value) },
   { label: "A small letter", test: (value: string) => /[a-z]/.test(value) },
   { label: "A capital letter", test: (value: string) => /[A-Z]/.test(value) },
   { label: "A number", test: (value: string) => /\d/.test(value) },

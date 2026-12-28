@@ -56,6 +56,7 @@ export function FilterForm({ filters, cities }: FilterFormProps) {
         type="search"
         icon={Search}
         maxLength={100}
+        placeholder="Name, place or organizer"
         defaultValue={filters.search}
         className="sm:col-span-2 lg:col-span-6"
       />

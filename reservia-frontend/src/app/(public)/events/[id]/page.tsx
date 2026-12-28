@@ -11,7 +11,7 @@ import Image from "next/image";
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { BookingCard } from "@/components/events/booking-card";
+import { BookingBar, BookingCard } from "@/components/events/booking-card";
 import { EventNews } from "@/components/events/event-news";
 import { eventTypes } from "@/components/events/event-types";
 import { TypeMark } from "@/components/events/type-mark";
@@ -22,7 +22,7 @@ import { buttonStyles } from "@/components/ui/button-styles";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { EventDetails, Place } from "@/lib/api/types";
 import { getEvent } from "@/lib/events";
-import { formatDateTime, formatLongDate, formatTime } from "@/lib/format";
+import { formatDateTime, formatLongDate, formatTimes } from "@/lib/format";
 
 type EventPageProps = PageProps<"/events/[id]">;
 
@@ -140,7 +140,7 @@ async function EventContent({ params }: Pick<EventPageProps, "params">) {
             <Fact
               icon={Calendar}
               title={formatLongDate(event.startsAt)}
-              text={`${formatTime(event.startsAt)} to ${formatTime(event.endsAt)}`}
+              text={formatTimes(event.startsAt, event.endsAt)}
             />
             <Fact
               icon={MapPin}
@@ -202,6 +202,7 @@ async function EventContent({ params }: Pick<EventPageProps, "params">) {
         </div>
         <BookingCard event={event} />
       </div>
+      <BookingBar event={event} />
     </>
   );
 }

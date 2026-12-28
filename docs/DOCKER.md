@@ -37,7 +37,7 @@ Linux.
    docker run --rm node:24-alpine node -p "require('crypto').randomBytes(32).toString('hex')"
    ```
 
-3. Choose `SEED_ADMIN_PASSWORD`: 8 to 20 characters with a small letter, a capital
+3. Choose `SEED_ADMIN_PASSWORD`: 8 to 72 characters with a small letter, a capital
    letter, a number and a special character. Do not use `$` or `#` in this file,
    Compose reads them as something else.
 4. Fill in `MAIL_*` and `BKASH_NUMBER`. Without real mail settings nobody gets the
