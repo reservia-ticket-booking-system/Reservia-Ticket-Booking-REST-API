@@ -42,6 +42,7 @@ function MoveForm({ event, onMoved }: MoveFormProps) {
     later(event.startsAt, 7 * day),
   );
   const [endsAt, setEndsAt] = useState(() => later(event.endsAt, 7 * day));
+  const [endMoved, setEndMoved] = useState(false);
   const { state, formAction, formRef, isPending } = useFormAction(
     async (_state, form) => {
       const answer = await postponeEvent(event.id, form);
@@ -55,6 +56,7 @@ function MoveForm({ event, onMoved }: MoveFormProps) {
     const time =
       Date.parse(fromInputTime(value)) - new Date(event.startsAt).getTime();
     setEndsAt(later(event.endsAt, time));
+    setEndMoved(true);
   }
 
   return (
@@ -105,7 +107,11 @@ function MoveForm({ event, onMoved }: MoveFormProps) {
           label="New end"
           name="endsAt"
           value={endsAt}
-          onChange={setEndsAt}
+          onChange={(value) => {
+            setEndsAt(value);
+            setEndMoved(false);
+          }}
+          hint={endMoved ? "It moved with the start. Is it still right?" : undefined}
           after={{ time: startsAt, problem: "The end must be after the start." }}
           error={state.fields?.endsAt}
         />

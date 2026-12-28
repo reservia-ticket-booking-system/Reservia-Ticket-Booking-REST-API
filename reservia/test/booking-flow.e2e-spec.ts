@@ -201,6 +201,28 @@ describe('Booking flow', () => {
     await api.hold(bob, event.seats[0]);
   });
 
+  it('locks date, place and price only while a booking is alive', async () => {
+    const event = await api.event(organizer);
+    const change = (pricePerTicket: number) =>
+      api.call('patch', `/resources/${event.id}`, organizer, {
+        pricePerTicket,
+      });
+    const bookingId = await api.book(alice, [event.seats[0]]);
+    const refused = await change(200);
+    expect(refused.status).toBe(409);
+    expect(refused.body.code).toBe('RESOURCE_HAS_BOOKINGS');
+
+    await api.db.query(
+      `UPDATE seat_holds SET expires_at = now() - interval '1 second' WHERE booking_id = $1`,
+      [bookingId],
+    );
+    expect((await change(200)).status).toBe(200);
+
+    const paidId = await api.book(bob, [event.seats[0]]);
+    expect((await api.pay(bob, paidId)).status).toBe(201);
+    expect((await change(300)).status).toBe(409);
+  });
+
   it('filters bookings by the state that is shown', async () => {
     const person = await api.customer();
     const event = await api.event(organizer);

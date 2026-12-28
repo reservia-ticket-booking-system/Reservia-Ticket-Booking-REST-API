@@ -3,7 +3,12 @@ import { PageTitle } from "@/components/ui/page-title";
 import { toneIcons, toneText, type Tone } from "@/components/ui/tone";
 import { rules } from "@/lib/rules";
 
-export const metadata: Metadata = { title: "Refunds" };
+export const metadata: Metadata = {
+  title: "Refunds",
+  description:
+    "When you get your money back after you cancel a booking or an event is cancelled, and how long it takes.",
+  alternates: { canonical: "/refund" },
+};
 
 const steps: { tone: Tone; title: string; text: string }[] = [
   {

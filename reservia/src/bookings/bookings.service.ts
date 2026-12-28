@@ -37,6 +37,7 @@ import type { JwtPayload } from '../auth/jwt.strategy.js';
 import { ErrorCode } from '../common/enums/error-code.enum.js';
 import { inSeatOrder } from '../seats/seat-rows.js';
 import { secondsUntil } from '../common/seconds-until.js';
+import { seatsAreKept } from './seats-are-kept.js';
 
 type BookingExtras = {
   seatNumbers: string[];
@@ -57,12 +58,6 @@ type ExtrasRow = {
   holdsEndAt: Date | null;
   lastPayment: BookingExtras['lastPayment'];
 };
-
-const seatsAreKept = (bookingId: string) =>
-  `COALESCE((
-     SELECT bool_and(h.status = 'active' AND h.expires_at > now())
-     FROM seat_holds h WHERE ${bookingId} = h.booking_id
-   ), false)`;
 
 @Injectable()
 export class BookingsService {

@@ -8,6 +8,7 @@ import { TypeLinks } from "@/components/events/type-links";
 import { Picture } from "@/components/picture/picture";
 import { SafeArea } from "@/components/states/safe-area";
 import { NextEvent } from "@/components/tickets/next-event";
+import { FirstDayField } from "@/components/time/day-field";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TextField } from "@/components/ui/text-field";
@@ -59,7 +60,7 @@ export default function CustomerHome() {
           icon={Search}
           maxLength={100}
         />
-        <TextField label="From" name="from" type="date" />
+        <FirstDayField />
         <Button type="submit" className="h-13!">
           <Search size={20} aria-hidden />
           Search

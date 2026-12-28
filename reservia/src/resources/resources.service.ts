@@ -1,6 +1,6 @@
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException,} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, In, MoreThan, Repository } from 'typeorm';
+import { DataSource, In, MoreThan, Raw, Repository } from 'typeorm';
 import type { EntityManager, SelectQueryBuilder } from 'typeorm';
 import { Resources } from './entities/resources.entity.js';
 import { PosterStorage } from './poster-storage.service.js';
@@ -20,6 +20,7 @@ import type { JwtPayload } from '../auth/jwt.strategy.js';
 import { Role } from '../common/enums/role.enum.js';
 import { SeatHolds } from '../holds/entities/seat-holds.entity.js';
 import { Bookings } from '../bookings/entities/bookings.entity.js';
+import { seatsAreKept } from '../bookings/seats-are-kept.js';
 import { Tickets } from '../tickets/entities/tickets.entity.js';
 import { HoldStatus } from '../common/enums/hold-status.enum.js';
 import { BookingStatus } from '../common/enums/booking-status.enum.js';
@@ -605,17 +606,21 @@ export class ResourcesService {
       return;
     }
 
-    const bookings = await manager.count(Bookings, {
-      where: {
-        resource: { id: oldResource.id },
-        status: In([
-          BookingStatus.Pending,
-          BookingStatus.Review,
-          BookingStatus.Confirmed,
-        ]),
-      },
+    const resourceId = { resource: { id: oldResource.id } };
+    const hasBookings = await manager.exists(Bookings, {
+      where: [
+        {
+          ...resourceId,
+          status: In([BookingStatus.Review, BookingStatus.Confirmed]),
+        },
+        {
+          ...resourceId,
+          status: BookingStatus.Pending,
+          id: Raw(seatsAreKept),
+        },
+      ],
     });
-    if (bookings > 0) {
+    if (hasBookings) {
       throw new ConflictException(
         `Resource with id ${oldResource.id} has bookings; locationId and pricePerTicket cannot change, and a new date needs /resources/${oldResource.id}/postpone`,
         { errorCode: ErrorCode.ResourceHasBookings },

@@ -1,4 +1,4 @@
-import {BadRequestException,ForbiddenException,Injectable,UnauthorizedException,} from '@nestjs/common';
+import {BadRequestException,ForbiddenException,Injectable,Logger,UnauthorizedException,} from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { LoginAttemptsService } from './login-attempts.service.js';
 import { SessionsService } from './sessions.service.js';
@@ -11,16 +11,21 @@ import { UpdateProfileDto } from './dtos/update-profile.dto.js';
 import { ChangePasswordDto } from './dtos/change-password.dto.js';
 import { EmailVerificationService } from './email-verification.service.js';
 import { GoogleLoginService } from './google-login.service.js';
+import { AuditService } from '../audit/audit.service.js';
+import { AuditAction } from '../common/enums/audit-action.enum.js';
 import { ErrorCode } from '../common/enums/error-code.enum.js';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger('AuthService');
+
   constructor( private readonly usersService: UsersService,
     private readonly sessionsService: SessionsService,
     private readonly loginAttempts: LoginAttemptsService,
     private readonly mailService: MailService,
     private readonly emailVerificationService: EmailVerificationService,
     private readonly googleLoginService: GoogleLoginService,
+    private readonly auditService: AuditService,
   ) {}
 
   async verifyEmail(
@@ -47,6 +52,22 @@ export class AuthService {
       !!user?.passwordHash &&
       (await bcrypt.compare(loginDto.password, user.passwordHash));
     if (!user || !passMatch) {
+      if (user && attempt.isLast) {
+        this.auditService
+          .writeLog({
+            userId: null,
+            action: AuditAction.Update,
+            entityName: 'users',
+            entityId: user.id,
+            newValues: { login: 'Too many wrong tries' },
+            context: { ipAddress: ip, requestId: null },
+          })
+          .catch((error: unknown) => {
+            this.logger.error(
+              `Could not write audit log: ${(error as Error).message}`,
+            );
+          });
+      }
       if (user?.isActive && attempt.isLast) {
         void this.mailService.sendLoginLocked({
           to: user.email,

@@ -1,7 +1,6 @@
 import { Pencil } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { eventTypes } from "@/components/events/event-types";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Notice } from "@/components/ui/notice";
 import type { SeatMap } from "@/lib/api/types";
@@ -59,7 +58,7 @@ export async function EventSeats({
         key={event.id}
         eventId={event.id}
         name={event.name}
-        front={eventTypes[event.type].front}
+        type={event.type}
         sold={sold}
         seats={map.seats}
       />

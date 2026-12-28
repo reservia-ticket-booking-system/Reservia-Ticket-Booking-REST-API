@@ -19,11 +19,19 @@ type ResultPageProps = PageProps<"/bookings/[id]/result">;
 
 export const metadata: Metadata = { title: "Your booking" };
 
-async function Answer({ booking }: { booking: BookingDetails }) {
+type AnswerProps = { booking: BookingDetails; seatsAreGone: boolean };
+
+async function Answer({ booking, seatsAreGone }: AnswerProps) {
   switch (booking.status) {
     case "review": {
       const { bkash } = await getPaymentMethods();
-      return <InReview booking={booking} reviewHours={bkash.reviewHours} />;
+      return (
+        <InReview
+          booking={booking}
+          reviewHours={bkash.reviewHours}
+          seatsAreGone={seatsAreGone && !booking.expiresAt}
+        />
+      );
     }
     case "confirmed":
       return <Confirmed booking={booking} />;
@@ -37,15 +45,16 @@ async function Answer({ booking }: { booking: BookingDetails }) {
   }
 }
 
-async function Result({ params }: ResultPageProps) {
+async function Result({ params, searchParams }: ResultPageProps) {
   const { id } = await params;
+  const { seats } = await searchParams;
   await requireRole("customer");
   const booking = await getBooking(id);
   if (!booking) notFound();
 
   return (
     <>
-      <Answer booking={booking} />
+      <Answer booking={booking} seatsAreGone={seats === "gone"} />
       <BookingStrip booking={booking} />
     </>
   );

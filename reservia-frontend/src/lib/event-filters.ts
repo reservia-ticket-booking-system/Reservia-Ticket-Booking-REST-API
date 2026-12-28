@@ -60,7 +60,7 @@ export function readFilters(params: SearchParams): EventFilters {
 export function filterProblem({ from, to, minPrice, maxPrice }: EventFilters) {
   if (from && to && from > to) return "The first date is after the last date.";
   if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice)) {
-    return "The lowest price is higher than the highest price.";
+    return "“Price from” is higher than “Price up to”.";
   }
   return null;
 }

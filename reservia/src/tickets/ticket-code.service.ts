@@ -15,7 +15,9 @@ export class TicketCode {
   private readonly secret: string;
 
   constructor(config: ConfigService) {
-    this.secret = config.getOrThrow<string>('JWT_SECRET');
+    this.secret =
+      config.get<string>('TICKET_CODE_SECRET') ||
+      config.getOrThrow<string>('JWT_SECRET');
   }
 
   keyOf(ticketNumber: string): string {

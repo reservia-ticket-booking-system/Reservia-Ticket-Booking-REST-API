@@ -11,7 +11,12 @@ import type { Metadata } from "next";
 import { PageTitle } from "@/components/ui/page-title";
 import { helpAddress } from "@/lib/help-address";
 
-export const metadata: Metadata = { title: "Privacy" };
+export const metadata: Metadata = {
+  title: "Privacy",
+  description:
+    "What Reservia saves about you, who can see it and how to have it deleted.",
+  alternates: { canonical: "/privacy" },
+};
 
 const parts: { icon: LucideIcon; title: string; lines: string[] }[] = [
   {

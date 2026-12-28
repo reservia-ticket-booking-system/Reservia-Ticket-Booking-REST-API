@@ -9,6 +9,7 @@ import {
   type ChangeEvent,
   type SubmitEvent,
 } from "react";
+import { DayRange } from "@/components/time/day-field";
 import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
@@ -93,29 +94,16 @@ export function FilterForm({ filters, cities }: FilterFormProps) {
             </option>
           ))}
         </SelectField>
+        <DayRange from={from} to={to} isFuture className="lg:col-span-3" />
         <TextField
-          label="From"
-          name="from"
-          type="date"
-          defaultValue={from}
-          className="lg:col-span-3"
-        />
-        <TextField
-          label="To"
-          name="to"
-          type="date"
-          defaultValue={to}
-          className="lg:col-span-3"
-        />
-        <TextField
-          label="Lowest price, ৳"
+          label="Price from, ৳"
           name="minPrice"
           inputMode="numeric"
           defaultValue={minPrice}
           className="lg:col-span-2"
         />
         <TextField
-          label="Highest price, ৳"
+          label="Price up to, ৳"
           name="maxPrice"
           inputMode="numeric"
           defaultValue={maxPrice}

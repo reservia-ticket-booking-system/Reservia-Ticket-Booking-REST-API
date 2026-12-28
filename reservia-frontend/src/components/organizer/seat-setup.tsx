@@ -15,6 +15,7 @@ import {
   useLiveSeats,
   type LiveSeat,
 } from "@/components/booking/use-live-seats";
+import { eventTypes } from "@/components/events/event-types";
 import { ConfirmDialog } from "@/components/forms/confirm-dialog";
 import { FormError } from "@/components/forms/form-error";
 import { keptForm } from "@/components/forms/kept-form";
@@ -30,7 +31,7 @@ import {
   type SeatChange,
   type SeatsAnswer,
 } from "@/lib/actions/seats";
-import type { MapSeat } from "@/lib/api/types";
+import type { EventType, MapSeat } from "@/lib/api/types";
 import type { Problem } from "@/lib/form-state";
 import { rules } from "@/lib/rules";
 import { changeSeats, toRows, type ShownSeat } from "@/lib/seat-rows";
@@ -39,7 +40,7 @@ import { AddSeat } from "./add-seat";
 type SeatSetupProps = {
   eventId: number;
   name: string;
-  front: string;
+  type: EventType;
   sold: number;
   seats: MapSeat[];
 };
@@ -60,7 +61,7 @@ function count(seats: ShownSeat[], availability: ShownSeat["availability"]) {
 export function SeatSetup({
   eventId,
   name,
-  front,
+  type,
   sold,
   seats,
 }: SeatSetupProps) {
@@ -276,7 +277,8 @@ export function SeatSetup({
       <Card>
         <SeatMap
           rows={shownRows}
-          front={front}
+          front={eventTypes[type].front}
+          type={type}
           mine="Chosen"
           canPickBlocked
           onPick={pick}
