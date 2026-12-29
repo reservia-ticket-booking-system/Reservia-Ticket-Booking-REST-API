@@ -3,7 +3,12 @@ import type { Metadata } from "next";
 import { PageTitle } from "@/components/ui/page-title";
 import { rules } from "@/lib/rules";
 
-export const metadata: Metadata = { title: "Questions" };
+export const metadata: Metadata = {
+  title: "Questions",
+  description:
+    "Answers about picking seats, paying with bKash, tickets on your phone and refunds.",
+  alternates: { canonical: "/faq" },
+};
 
 const questions = [
   {

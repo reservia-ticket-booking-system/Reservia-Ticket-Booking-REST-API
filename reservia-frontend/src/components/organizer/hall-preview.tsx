@@ -1,16 +1,22 @@
 import { useId } from "react";
+import { eventTypes } from "@/components/events/event-types";
+import type { EventType } from "@/lib/api/types";
 import { aisleAfter, rowName } from "@/lib/seat-rows";
 
-type HallPreviewProps = { seats: number; seatsInRow: number; front: string };
+type HallPreviewProps = {
+  seats: number;
+  seatsInRow: number;
+  type: EventType;
+};
 
-export function HallPreview({ seats, seatsInRow, front }: HallPreviewProps) {
+export function HallPreview({ seats, seatsInRow, type }: HallPreviewProps) {
   const id = useId();
   const isReady = seats > 0 && seatsInRow > 0;
   const columns = isReady ? Math.min(seats, seatsInRow) : 1;
   const rows = isReady ? Math.ceil(seats / columns) : 0;
   const fullRows = isReady ? Math.floor(seats / columns) : 0;
   const rest = seats - fullRows * columns;
-  const aisle = aisleAfter(columns);
+  const aisle = aisleAfter(columns, type);
   const halves = [
     { first: 0, count: aisle, x: 0 },
     { first: aisle, count: columns - aisle, x: aisle + 1 },
@@ -24,7 +30,7 @@ export function HallPreview({ seats, seatsInRow, front }: HallPreviewProps) {
         className="h-2 w-3/5 rounded-full bg-line-strong"
       />
       <span className="font-mono text-xs tracking-[0.25em] text-ink-muted uppercase">
-        {front}
+        {eventTypes[type].front}
       </span>
       {isReady && (
         <svg

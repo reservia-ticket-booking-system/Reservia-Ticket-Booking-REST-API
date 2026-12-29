@@ -181,8 +181,11 @@ address. Without these settings all visitors share one limit:
 - A password change or reset ends every login too.
 - Wrong passwords: `LOGIN_TRIES_PER_IP` for one account from one IP, then
   `LOGIN_TRIES_PER_ACCOUNT` from all IPs together. After that login answers `429`
-  with `Retry-After` for `LOGIN_LOCK_MINUTES`. `IP_ALLOWLIST` does not change
-  this.
+  with `Retry-After` for `LOGIN_LOCK_MINUTES` to every IP that typed a wrong one. An
+  IP without a wrong password still gets one try, so nobody can lock out the owner.
+  IPv6 addresses count per `/64` network. `IP_ALLOWLIST` does not change this.
+- Without Redis the server counts wrong passwords in its own memory. Reaching the
+  account limit is in the audit log, under the user.
 - Settings: `JWT_EXPIRES_IN`, `SESSION_DAYS`, `ADMIN_SESSION_DAYS`,
   `LOGIN_TRIES_PER_IP`, `LOGIN_TRIES_PER_ACCOUNT`, `LOGIN_LOCK_MINUTES`. See ADR
   0006.
@@ -431,8 +434,8 @@ live.addEventListener('changed', (e) => update(JSON.parse(e.data).seats));
 - Both ways work from `CHECK_IN_OPENS_HOURS` (6) before the start, for admins too.
   To show a check-in in a demo, make an event that starts within that time or set
   the variable higher.
-- The keys come from `JWT_SECRET`. When that changes, customers must open their
-  ticket once more.
+- The keys come from `TICKET_CODE_SECRET`, or from `JWT_SECRET` when it is empty. When
+  that changes, customers must open their ticket once more.
 
 See ADR 0008 for all three.
 

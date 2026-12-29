@@ -86,6 +86,7 @@ test("a moved event keeps its tickets and can be cancelled late", async ({
   await expect(dialog.getByText("Takes 1 hour")).toBeVisible();
   await dialog.getByRole("button", { name: "1 day" }).click();
   await expect(newStart).not.toHaveValue(inAWeek);
+  await expect(dialog.getByText(/It moved with the start/)).toBeVisible();
   await dialog.getByRole("button", { name: "Move the event" }).click();
   await expect(dialog).toBeHidden();
   await expect(host.getByText("The new date is saved.")).toBeVisible();

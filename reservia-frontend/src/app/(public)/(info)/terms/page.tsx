@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import { PageTitle } from "@/components/ui/page-title";
 import { rules } from "@/lib/rules";
 
-export const metadata: Metadata = { title: "Terms" };
+export const metadata: Metadata = {
+  title: "Terms",
+  description:
+    "The rules for booking seats, paying and using tickets on Reservia.",
+  alternates: { canonical: "/terms" },
+};
 
 export default function TermsPage() {
   return (

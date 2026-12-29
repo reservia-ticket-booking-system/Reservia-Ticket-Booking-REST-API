@@ -4,6 +4,7 @@ import {
   makeEvent,
   takeFreeTickets,
 } from "./support/api";
+import { endHoldsOf } from "./support/database";
 import {
   fillLogin,
   fillPayment,
@@ -260,6 +261,22 @@ test("a lost connection keeps what was typed for the payment", async ({
   ).toBeVisible();
 });
 
+test("seats show their numbers and a bus has an aisle", async ({ page }) => {
+  const [bus, hall] = await Promise.all([
+    makeEvent({ type: "bus", capacity: 8, seatsPerRow: 4 }),
+    makeEvent({ capacity: 20, seatsPerRow: 10 }),
+  ]);
+  await page.goto(`/events/${bus.id}/seats`);
+  await expect(seat(page, "A3")).toHaveText("A3");
+  const left = async (name: string) =>
+    (await seat(page, name).boundingBox())?.x ?? 0;
+  const step = (await left("A2")) - (await left("A1"));
+  expect((await left("A3")) - (await left("A2"))).toBeGreaterThan(step * 1.5);
+
+  await page.goto(`/events/${hall.id}/seats`);
+  await expect(seat(page, "B7")).toHaveText("7");
+});
+
 test("a used transaction ID is refused", async ({ openAs, customer }) => {
   const event = await makeEvent();
   const path = `/events/${event.id}/seats`;
@@ -271,6 +288,25 @@ test("a used transaction ID is refused", async ({ openAs, customer }) => {
   await fillPayment(page, transactionId);
   await page.getByRole("button", { name: "I have paid" }).click();
   await expect(page.getByText("This transaction ID is already used.")).toBeVisible();
+});
+
+test("a payment for seats that are gone says so", async ({
+  openAs,
+  customer,
+}) => {
+  const event = await makeEvent();
+  const page = await openAs(customer, `/events/${event.id}/seats`);
+  await pickSeats(page, "A5");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await fillPayment(page, newTransactionId());
+  await endHoldsOf(event.id);
+  const other = await openAs(await makeCustomer(), `/events/${event.id}/seats`);
+  await pickSeats(other, "A5");
+  await page.getByRole("button", { name: "I have paid" }).click();
+  await expect(
+    page.getByRole("heading", { name: "We could not keep your seats" }),
+  ).toBeVisible();
+  await expect(page.getByText(/sends the money back/)).toBeVisible();
 });
 
 test("a rejected payment shows the reason and can be sent again", async ({

@@ -3,7 +3,12 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { PageTitle } from "@/components/ui/page-title";
 import { helpAddress } from "@/lib/help-address";
 
-export const metadata: Metadata = { title: "Contact" };
+export const metadata: Metadata = {
+  title: "Contact",
+  description:
+    "Write to Reservia about a booking, a payment or an event of your own.",
+  alternates: { canonical: "/contact" },
+};
 
 export default function ContactPage() {
   return (

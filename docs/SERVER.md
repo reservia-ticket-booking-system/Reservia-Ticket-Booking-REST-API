@@ -73,7 +73,7 @@ cp .env.example .env && chmod 600 .env
 Fill in the long passwords by machine:
 
 ```bash
-for name in DATABASE_PASSWORD REDIS_PASSWORD JWT_SECRET GRAFANA_PASSWORD; do sed -i "s/^$name=.*/$name=$(openssl rand -hex 32)/" .env; done
+for name in DATABASE_PASSWORD REDIS_PASSWORD JWT_SECRET TICKET_CODE_SECRET GRAFANA_PASSWORD; do sed -i "s/^$name=.*/$name=$(openssl rand -hex 32)/" .env; done
 ```
 
 Then open the file with `nano .env` and set the rest. Never take over a password that was

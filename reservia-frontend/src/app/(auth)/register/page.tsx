@@ -4,7 +4,12 @@ import { GoogleLogin } from "@/components/account/google-login";
 import { RegisterForm } from "@/components/account/register-form";
 import { nextPageIn } from "@/lib/access";
 
-export const metadata: Metadata = { title: "Create account" };
+export const metadata: Metadata = {
+  title: "Create account",
+  description:
+    "Make a free Reservia account to pick seats, pay and keep your tickets on your phone.",
+  alternates: { canonical: "/register" },
+};
 
 export default function RegisterPage({ searchParams }: PageProps<"/register">) {
   const next = nextPageIn(searchParams);

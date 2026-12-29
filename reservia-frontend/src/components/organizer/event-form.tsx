@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { eventTypes } from "@/components/events/event-types";
 import { FormError } from "@/components/forms/form-error";
 import { keptForm } from "@/components/forms/kept-form";
 import { useFormAction } from "@/components/forms/use-form-action";
@@ -264,7 +263,7 @@ export function EventForm({
                 event?.seatsPerRow ??
                 seatNumber(hall.seatsPerRow, rules.mostSeatsInRow)
               }
-              front={eventTypes[type].front}
+              type={type}
             />
           </Card>
           <div className="sm:col-span-2 xl:col-span-1">

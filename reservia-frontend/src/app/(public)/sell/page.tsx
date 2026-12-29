@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "For organizers",
   description:
     "Sell seats for your concert, movie, bus or seminar with Reservia.",
+  alternates: { canonical: "/sell" },
 };
 
 const steps = [

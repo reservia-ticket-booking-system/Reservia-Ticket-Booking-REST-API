@@ -14,12 +14,14 @@ export const seatLooks: Record<
 type SeatLookProps = {
   availability: SeatAvailability;
   isAccessible?: boolean;
+  label?: string | number;
   className?: string;
 };
 
 export function SeatLook({
   availability,
   isAccessible = false,
+  label,
   className = "",
 }: SeatLookProps) {
   const { style, icon } = seatLooks[availability];
@@ -28,9 +30,16 @@ export function SeatLook({
   return (
     <span
       aria-hidden
-      className={`grid place-items-center rounded-[22%] transition-colors duration-280 ${style} ${className}`}
+      className={`grid place-items-center ${label ? "place-content-center" : ""} rounded-[22%] transition-colors duration-280 ${style} ${className}`}
     >
-      {Icon && <Icon className="size-3/5" />}
+      {Icon && <Icon className={label ? "size-[calc(var(--seat)*0.36)]" : "size-3/5"} />}
+      {label && (
+        <span
+          className={`leading-none font-semibold ${Icon ? "text-(length:--small-label)" : "text-(length:--label)"}`}
+        >
+          {label}
+        </span>
+      )}
     </span>
   );
 }

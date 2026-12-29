@@ -7,7 +7,7 @@ const messages: Record<string, Message> = {
   },
   TOO_MANY_LOGIN_TRIES: {
     title: "Too many wrong passwords",
-    text: "Login is closed for this account for a while.",
+    text: "Login with a password is closed here for a while. Wait, or set a new password.",
   },
   ACCOUNT_DISABLED: {
     title: "This account is switched off",

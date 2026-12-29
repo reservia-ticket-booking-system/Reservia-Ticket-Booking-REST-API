@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SeatPicker } from "@/components/booking/seat-picker";
-import { eventTypes } from "@/components/events/event-types";
 import { BookingSkeleton } from "@/components/states/booking-skeleton";
 import { StateTile } from "@/components/states/state-tile";
 import { BackLink } from "@/components/ui/back-link";
@@ -22,7 +21,18 @@ import { hasPassed } from "@/lib/times";
 
 type SeatsPageProps = PageProps<"/events/[id]/seats">;
 
-export const metadata: Metadata = { title: "Choose your seats" };
+export async function generateMetadata({
+  params,
+}: SeatsPageProps): Promise<Metadata> {
+  const event = await getEvent((await params).id);
+  if (!event) return { title: "Page not found" };
+
+  return {
+    title: `Seats for ${event.name}`,
+    description: `See the free seats for ${event.name} and pick your own.`,
+    alternates: { canonical: `/events/${event.id}` },
+  };
+}
 
 async function Seats({ params }: SeatsPageProps) {
   const { id } = await params;
@@ -70,7 +80,7 @@ async function Seats({ params }: SeatsPageProps) {
       <SeatPicker
         eventId={event.id}
         subtitle={`${event.name} · ${formatDateTime(event.startsAt)}`}
-        front={eventTypes[event.type].front}
+        type={event.type}
         price={map.resource.pricePerTicket}
         seats={map.seats}
         isGuest={isGuest}

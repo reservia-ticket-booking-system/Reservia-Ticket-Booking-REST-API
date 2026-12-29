@@ -6,6 +6,42 @@ Newest changes go under **Unreleased** until a release is tagged.
 
 ## [Unreleased]
 
+### Every public page has its own text in Google
+
+- Every public page has its own description. Before, many pages showed the one of the home
+  page.
+- Every public page names its main address, so a filtered list or a login link with extra
+  parts does not count as another page.
+
+### Nobody can lock you out of your account
+
+- Many wrong passwords from other people no longer stop the owner from logging in. Only
+  the addresses that typed a wrong password have to wait.
+- Wrong passwords are counted when Redis is down too, and IPv6 users cannot get around the
+  limit with new addresses.
+- The audit log shows when somebody tried too many passwords for an account.
+- Tickets can have their own key, `TICKET_CODE_SECRET`. Without it everything works as
+  before.
+
+### Seats and days that are easy to pick
+
+- Every seat on the map shows its number. A seat of a small hall or a bus shows the full
+  name, like "A3". A bus has an aisle in the middle.
+- On a phone the chosen seats, the price and "Continue" stay at the bottom of the screen.
+- Explore, the customer home and the audit log use the same calendar as the event form.
+- The price filter says "Price from" and "Price up to".
+- When the start of an event moves, a hint asks to check the end too.
+
+### A booking that nobody paid does not lock the event
+
+- When the time of an unpaid booking is over, the organizer can change the date, the place
+  and the price of the event again. Before, one such booking locked them for ever.
+- Somebody who sends a bKash payment after the seats are gone reads that at once, and that
+  the money comes back. The transaction ID is still saved, so that the admin finds the
+  payment.
+- `HTTP_PORT` without an address opens the website only for the computer itself. Everybody
+  else goes through HTTPS.
+
 ### Seat map without a login
 
 - Everybody can look at the live seat map of an event. The login comes only when somebody

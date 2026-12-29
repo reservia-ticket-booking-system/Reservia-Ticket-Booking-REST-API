@@ -20,25 +20,34 @@ function MoreEvents({ children }: { children: string }) {
 export function InReview({
   booking,
   reviewHours,
-}: ResultProps & { reviewHours: number }) {
+  seatsAreGone,
+}: ResultProps & { reviewHours: number; seatsAreGone: boolean }) {
   const work =
     booking.lastPayment?.paymentMethod === "sslcommerz"
       ? "looks at your payment"
       : "compares your transaction ID";
+  const wait = `This takes up to ${reviewHours} hours.`;
+  const isLost = seatsAreGone && !booking.resource.cancelledAt;
+
+  function reviewText() {
+    if (booking.resource.cancelledAt) {
+      return `The event is cancelled. An admin looks for your payment and sends it back. ${wait}`;
+    }
+    if (isLost) {
+      return `An admin looks for your payment and sends the money back if the seats stay gone. ${wait}`;
+    }
+    return booking.expiresAt
+      ? `An admin ${work}. ${wait} Your seats are kept.`
+      : `An admin ${work}. ${wait} The time was over, so we also check that your seats are still free.`;
+  }
 
   return (
     <StateTile
       heading="h1"
       tone="warning"
       picture="hourglass"
-      title="We are checking"
-      text={
-        booking.resource.cancelledAt
-          ? `The event is cancelled. An admin looks for your payment and sends it back. This takes up to ${reviewHours} hours.`
-          : booking.expiresAt
-            ? `An admin ${work}. This takes up to ${reviewHours} hours. Your seats are kept.`
-            : `An admin ${work}. This takes up to ${reviewHours} hours. The time was over, so we also check that your seats are still free.`
-      }
+      title={isLost ? "We could not keep your seats" : "We are checking"}
+      text={reviewText()}
     >
       <RefreshEvery seconds={20} />
       <Link href={`/bookings/${booking.id}`} className={buttonStyles()}>

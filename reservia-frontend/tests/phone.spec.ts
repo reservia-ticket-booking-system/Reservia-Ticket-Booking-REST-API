@@ -42,7 +42,11 @@ test("a seat is picked with a finger", async ({ page, customer }) => {
       timeout: 1500,
     });
   }).toPass();
-  await page.getByRole("button", { name: "Continue" }).tap();
+  const goOn = page.getByRole("button", { name: "Continue" });
+  await expect(goOn).toHaveCount(1);
+  await expect(goOn).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText(/^1 seat · ৳\s500$/)).toBeVisible();
+  await goOn.tap();
   await expect(page.getByRole("heading", { name: "Pay with bKash" })).toBeVisible();
 });
 

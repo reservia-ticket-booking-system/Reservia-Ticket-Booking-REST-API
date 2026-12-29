@@ -35,6 +35,7 @@ export async function generateMetadata({
   const text: Metadata = {
     title: event.name,
     description: `${formatDateTime(event.startsAt)} at ${event.location.name}, ${event.location.city}. Pick your own seat.`,
+    alternates: { canonical: `/events/${event.id}` },
   };
   if (!event.posterUrl) return text;
   return {

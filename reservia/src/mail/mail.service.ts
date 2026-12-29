@@ -377,7 +377,7 @@ export class MailService {
   }): Promise<void> {
     const lines = [
       `Hello ${mail.name},`,
-      `Someone typed a wrong password for your account many times. Login with a password is closed for ${mail.minutes} minutes.`,
+      `Someone typed a wrong password for your account many times. Login with a password is closed for ${mail.minutes} minutes for everybody who typed a wrong one.`,
       `If it was you, wait or set a new password: ${this.website()}/forgot-password`,
       'If it was not you, nobody got in. Make sure that your password is long and not used on another site.',
       'Reservia',

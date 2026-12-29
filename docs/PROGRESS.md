@@ -57,8 +57,14 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
 | 25 | Walid | Online payment with SSLCommerz, tickets without waiting | ✅ done, [#87](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/87) |
 | 26 | Walid | Browser tests on GitHub pass again, real contact address | ✅ done, [#88](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/88) |
 | 27 | Walid | Organizers apply without a login, an admin decides | ✅ done, [#93](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/93) |
-| 28 | Walid | Picker for day and time, fixes after the audit | 🔄 on `walid` |
-| 29 | Walid | Seat map without a login | 🔄 on `walid` |
+| 28 | Walid | Picker for day and time, fixes after the audit | ✅ done, [#95](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/95) |
+| 29 | Walid | Seat map without a login | ✅ done, [#95](https://github.com/reservia-ticket-booking-system/Reservia-Ticket-Booking-REST-API/pull/95) |
+| 30 | Walid | An unpaid booking whose time is over must not lock the date, place and price of an event | 🔄 on `walid` |
+| 31 | Walid | The same easy day picker everywhere: Explore, customer home and the audit log | 🔄 on `walid` |
+| 32 | Walid | Clear names for the price filter, and a hint to check the end when an event moves | 🔄 on `walid` |
+| 33 | Walid | Seat numbers and the aisle of a bus on the seat map (audit RSV-UX-001) | 🔄 on `walid` |
+| 34 | Walid | Login limit and own key for tickets (audit RSV-AUTH-001, RSV-AUTH-002, RSV-TKT-001) | 🔄 on `walid` |
+| 35 | Walid | Description and main address for search engines (audit RSV-SEO-001, RSV-SEO-002) | 🔄 on `walid` |
 
 ## Daily log
 
@@ -68,6 +74,8 @@ Status: ✅ done (merged into `dev`) · 🔄 in progress / PR open · ⏳ next
   tickets and payments of other people stay closed, and one seat cannot be sold twice.
 - A bus had the wrong time because it was typed wrong. The form now has a picker that makes
   this hard.
+- Parts 30 to 35: booking lock, day picker, seat numbers, login limit, ticket key, search
+  texts.
 
 ### 2026-12-27
 
